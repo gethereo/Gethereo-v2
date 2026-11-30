@@ -204,3 +204,32 @@ describe('helpers', () => {
     expect(estimateSandboxUsd(3600, { vcpus: 0, memoryGib: 0, diskGib: 10 })).toBeCloseTo(5 * 0.000108, 6)
   })
 })
+
+describe('the default fetch', () => {
+  it('is called without the provider as `this` (the Workers runtime refuses that), and a network failure says which call failed', async () => {
+    const original = globalThis.fetch
+    let seenThis: unknown = 'unset'
+    globalThis.fetch = function (this: unknown) {
+      seenThis = this
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation')
+      return Promise.resolve(new Response(JSON.stringify({ id: 's1', state: 'started' }), { status: 200 }))
+    } as typeof fetch
+    try {
+      const { DaytonaClient } = await import('../../src/server/sandbox/daytona')
+      // the way the app builds it: the global fetch is handed in (selectProvider's default)
+      const { selectProvider } = await import('../../src/server/sandbox/provider')
+      const provider = selectProvider({ DAYTONA_API_KEY: 'k'.repeat(20) } as never) as unknown as { client: InstanceType<typeof DaytonaClient> }
+      await expect(provider.client.getSandbox('s1')).resolves.toMatchObject({ id: 's1' })
+      expect(seenThis === undefined || seenThis === globalThis).toBe(true)
+      const client = new DaytonaClient({ apiKey: 'k'.repeat(20), fetchImpl: globalThis.fetch })
+      await expect(client.getSandbox('s1')).resolves.toMatchObject({ id: 's1' })
+    } finally {
+      globalThis.fetch = original
+    }
+  })
+  it('names the failing call in the detail of a network error', async () => {
+    const { DaytonaClient } = await import('../../src/server/sandbox/daytona')
+    const client = new DaytonaClient({ apiKey: 'k'.repeat(20), fetchImpl: (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch })
+    await expect(client.createSandbox({ ttlMs: 60_000, autoStopMinutes: 5 } as never)).rejects.toMatchObject({ code: 'network_error', detail: expect.stringContaining('POST /api/sandbox TypeError: fetch failed') })
+  })
+})

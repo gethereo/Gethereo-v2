@@ -68,7 +68,9 @@ export class DaytonaClient {
 
   constructor(private readonly cfg: DaytonaConfig) {
     this.apiUrl = (cfg.apiUrl ?? DAYTONA_API_URL).replace(/\/+$/, '')
-    this.f = cfg.fetchImpl ?? fetch
+    // Not `fetch` itself: stored on an object and called as `this.f(...)`, the Workers runtime refuses it ("Illegal invocation").
+    const impl = cfg.fetchImpl
+    this.f = impl ? (input, init) => impl(input, init) : (input, init) => fetch(input, init)
     this.sleep = cfg.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
   }
 
@@ -83,7 +85,15 @@ export class DaytonaClient {
       })
     } catch (err) {
       const timeout = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
-      throw Object.assign(new DaytonaError('network_error'), { timedOut: timeout })
+      // which call failed and how (no ids, no headers, so never the key)
+      let where = 'request'
+      try {
+        where = `${(rest.method ?? 'GET').toUpperCase()} ${new URL(url).pathname.replace(/[0-9a-f]{8}-[0-9a-f-]{20,}/gi, ':id')}`
+      } catch {
+        /* keep the generic label */
+      }
+      const what = err instanceof Error ? `${err.name}: ${err.message}` : 'error'
+      throw Object.assign(new DaytonaError('network_error', undefined, scrubSecrets(`${where} ${what}`).slice(0, 200)), { timedOut: timeout })
     }
   }
 
