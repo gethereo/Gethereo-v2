@@ -1,4 +1,5 @@
 import { CheckCircle2, Circle, Loader2, Square, XCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import type { MessageKey } from '~/i18n'
@@ -19,6 +20,18 @@ const TONE: Record<StepState, 'neutral' | 'accent' | 'success' | 'danger'> = { p
  * The live process monitor: what the engine is doing right now, a real progress bar made from the real
  * step states, a terminal with the build steps, and one honest line about cost. It replaces the old receipt box.
  */
+/** Seconds since the build started, ticking every second while it runs (a plain clock, so the screen is never still). */
+function useElapsed(startedAt: string, running: boolean): number {
+  const start = Date.parse(startedAt)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!running) return
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(id)
+  }, [running])
+  return Number.isFinite(start) ? Math.max(0, Math.round((now - start) / 1000)) : 0
+}
+
 export function ProcessMonitor(props: {
   build: BuildView
   steps: StepView[]
@@ -42,6 +55,7 @@ export function ProcessMonitor(props: {
   const err = describeError(build.errorCode)
   const failedEnd = build.status === 'failed' || build.status === 'timed_out'
   const terminalSteps = steps.filter((s) => s.id !== 'plan' && s.id !== 'write')
+  const elapsed = useElapsed(build.startedAt, active)
   const overall: StepState = active ? 'running' : build.status === 'succeeded' ? 'passed' : 'failed'
 
   return (
@@ -53,6 +67,7 @@ export function ProcessMonitor(props: {
             <p className="truncate text-sm font-semibold leading-tight">{t('monitor.title')}</p>
             <p className="num text-[11px] leading-tight text-muted-foreground">
               {t(`build.status.${build.status}` as MessageKey)}
+              {active ? ` · ${elapsed}${t('build.seconds')}` : ''}
               {tokens > 0 ? ` · ${formatTokens(tokens)} ${t('monitor.tokens')}` : ''}
             </p>
           </div>
@@ -78,7 +93,7 @@ export function ProcessMonitor(props: {
 
       <ol className="mt-4 flex flex-col gap-2.5">
         {phases.map((ph) => (
-          <Phase key={ph.id} phase={ph} stopped={stopped} />
+          <Phase key={ph.id} phase={ph} stopped={stopped} blueprint={ph.id === 'design' ? blueprint : undefined} />
         ))}
       </ol>
 
@@ -142,7 +157,7 @@ export function ProcessMonitor(props: {
           <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />
           {t('receipt.charged')} {build.chargedCredits}
           {build.refundedCredits > 0 ? <span className="text-success"> · ↩ {t('receipt.refunded')} {build.refundedCredits}</span> : ''}
-          {build.sandboxSeconds > 0 ? ` · ${build.sandboxSeconds}${t('build.seconds')}` : ''}
+          {!active && build.finishedAt ? ` · ${Math.max(0, Math.round((Date.parse(build.finishedAt) - Date.parse(build.startedAt)) / 1000))}${t('build.seconds')}` : ''}
           {fixes.length > 0 ? <span className="text-warning"> · {t('receipt.repairs')} {fixes.length}</span> : ''}
         </p>
         <div className="flex items-center gap-1">
@@ -168,13 +183,23 @@ export function ProcessMonitor(props: {
   )
 }
 
-function Phase({ phase, stopped }: { phase: PhaseView; stopped: boolean }) {
+function Phase({ phase, stopped, blueprint }: { phase: PhaseView; stopped: boolean; blueprint?: BlueprintInfo }) {
   const t = useT()
   return (
     <li className="flex items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-2.5 text-sm">
         <StateIcon state={phase.state} stopped={stopped && phase.state === 'failed'} />
-        <span className={`min-w-0 ${phase.state === 'pending' ? 'text-muted-foreground' : ''}`}>{t(`monitor.phase.${phase.id}` as MessageKey)}</span>
+        <span className={`min-w-0 ${phase.state === 'pending' ? 'text-muted-foreground' : ''}`}>
+          {t(`monitor.phase.${phase.id}` as MessageKey)}
+          {blueprint && phase.state === 'passed' && <span className="block truncate text-[11px] text-muted-foreground">{blueprint.name} · {blueprint.screens} {t('monitor.screens')} · {blueprint.files} {t('monitor.files')}</span>}
+        </span>
+        {phase.state === 'running' && (
+          <span aria-hidden className="flex h-4 items-end gap-0.5">
+            {[0, 150, 300].map((d) => (
+              <span key={d} className="w-1 animate-pulse rounded-full bg-primary motion-reduce:animate-none" style={{ height: `${60 + d / 6}%`, animationDelay: `${d}ms` }} />
+            ))}
+          </span>
+        )}
       </span>
       <Badge tone={TONE[phase.state]} className="shrink-0">
         {t(`build.step.${phase.state}` as MessageKey)}

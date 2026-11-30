@@ -164,13 +164,13 @@ export function buildProgress(steps: StepView[], status: string): number {
   return Math.max(0, Math.min(99, Math.round((done / total) * 100)))
 }
 
-export type PhaseId = 'plan' | 'write' | 'verify'
+export type PhaseId = 'plan' | 'design' | 'write' | 'verify'
 export interface PhaseView {
   id: PhaseId
   state: StepState
 }
 
-/** Three phases for the monitor: planning, coding, building and verifying. Starter builds have only the last one; edits skip planning. */
+/** Four phases for the monitor: planning, design system, coding, building and verifying. Starter builds have only the last one; edits skip planning. */
 export function derivePhases(steps: StepView[], build: { status: string; mode?: string; kind?: string }): PhaseView[] {
   const final = isFinalStatus(build.status)
   const get = (id: StepId) => steps.find((s) => s.id === id)?.state
@@ -184,7 +184,12 @@ export function derivePhases(steps: StepView[], build: { status: string; mode?: 
   if (final && build.status !== 'succeeded' && verify === 'running') verify = 'failed'
   const phases: PhaseView[] = []
   if (build.mode === 'ai') {
-    if (build.kind !== 'edit') phases.push({ id: 'plan', state: get('plan') ?? 'pending' })
+    if (build.kind !== 'edit') {
+      const plan = get('plan') ?? 'pending'
+      phases.push({ id: 'plan', state: plan })
+      // the design system (palette, file plan) is set the moment the blueprint arrives, so this stage follows the plan
+      phases.push({ id: 'design', state: plan === 'passed' ? 'passed' : plan === 'failed' ? 'failed' : 'pending' })
+    }
     phases.push({ id: 'write', state: get('write') ?? 'pending' })
   }
   phases.push({ id: 'verify', state: verify })

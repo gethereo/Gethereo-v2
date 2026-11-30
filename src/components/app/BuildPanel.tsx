@@ -227,7 +227,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
           await navigator.clipboard.writeText(
             receiptText({
               id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
-              charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
+              charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.finishedAt ? Math.max(0, Math.round((Date.parse(build.finishedAt) - Date.parse(build.startedAt)) / 1000)) : 0, steps,
               errorCode: build.errorCode, detail: lastDetail(events),
             }),
           )

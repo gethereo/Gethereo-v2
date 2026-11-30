@@ -75,7 +75,9 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
     // A success always leaves a saved version behind; if that fails the build is not a success.
     let versionNumber: number | undefined
     if (status === 'succeeded') versionNumber = await deps.store.createVersion(rec.id, summary)
-    const sandboxSeconds = rec.sandboxId ? Math.max(0, Math.ceil((now() - rec.startedAt) / 1000)) : 0
+    // the in-browser runtime has no machine behind it: only a remote sandbox has seconds and a price
+    const remote = !!rec.sandboxId && !rec.sandboxId.startsWith('browser-')
+    const sandboxSeconds = remote ? Math.max(0, Math.ceil((now() - rec.startedAt) / 1000)) : 0
     await deps.store.settle(rec.id, {
       finalStatus: status,
       actualCredits: status === 'succeeded' ? rec.reservedCredits : 0,
@@ -83,7 +85,7 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       sandboxSeconds,
       breakdown: {
         sandboxSeconds,
-        sandboxUsdEstimate: rec.sandboxId
+        sandboxUsdEstimate: remote
           ? estimateSandboxUsd(sandboxSeconds, { vcpus: LIMITS.sandbox.vcpus, memoryGib: LIMITS.sandbox.memoryMb / 1024, diskGib: LIMITS.sandbox.diskGb })
           : 0,
         stepsCompleted: rec.stepIndex,

@@ -159,13 +159,13 @@ describe('process monitor logic', () => {
     expect(p).toBeLessThan(100)
   })
   it('has three phases for a new AI build, two for an edit, one for a starter build', () => {
-    expect(derivePhases(steps('queued', []), { status: 'queued', mode: 'ai', kind: 'create' }).map((p) => p.id)).toEqual(['plan', 'write', 'verify'])
+    expect(derivePhases(steps('queued', []), { status: 'queued', mode: 'ai', kind: 'create' }).map((p) => p.id)).toEqual(['plan', 'design', 'write', 'verify'])
     expect(derivePhases(steps('generating', [], 'ai', 'edit'), { status: 'generating', mode: 'ai', kind: 'edit' }).map((p) => p.id)).toEqual(['write', 'verify'])
     expect(derivePhases(steps('queued', [], 'starter'), { status: 'queued', mode: 'starter', kind: 'create' }).map((p) => p.id)).toEqual(['verify'])
   })
   it('phase states follow the steps: done, running, waiting', () => {
     const s = steps('checking', [st('status', 'planning', 1), st('status', 'generating', 2), st('status', 'building', 3), ev(4, 'install', 'running')], 'ai', 'create', 0)
-    expect(derivePhases(s, { status: 'checking', mode: 'ai', kind: 'create' }).map((p) => p.state)).toEqual(['passed', 'passed', 'running'])
+    expect(derivePhases(s, { status: 'checking', mode: 'ai', kind: 'create' }).map((p) => p.state)).toEqual(['passed', 'passed', 'passed', 'running'])
     const f = steps('failed', [st('status', 'building', 1), ev(2, 'build', 'failed')], 'ai', 'create', 3, 'check_failed:build')
     expect(derivePhases(f, { status: 'failed', mode: 'ai', kind: 'create' }).at(-1)?.state).toBe('failed')
   })
