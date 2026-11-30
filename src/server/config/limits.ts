@@ -76,7 +76,7 @@ export const LIMITS = {
     maxTotalTokensPerBuild: 90_000,
     maxModelUsdPerBuild: 0.5,
     /** The first build is a lean core (App, main components, style and data); details come in later rounds. */
-    maxPlannedFiles: 6,
+    maxPlannedFiles: 4,
     minPlannedFiles: 3,
     /** Characters of project files sent along with an edit or a fix request. */
     maxContextChars: 60_000,

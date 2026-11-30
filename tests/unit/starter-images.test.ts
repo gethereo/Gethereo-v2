@@ -59,3 +59,15 @@ describe('starter building blocks', () => {
     expect(app).toContain('<IconBadge')
   })
 })
+
+describe('ready-made interaction blocks', () => {
+  const ui = readFileSync('templates/base-app/src/components/ui.tsx', 'utf8')
+  it('ui.tsx exports Modal, Tabs, Input, Textarea, Badge and Toast', () => {
+    for (const n of ['Modal', 'Tabs', 'Input', 'Textarea', 'Badge', 'Toast']) expect(ui).toMatch(new RegExp(`export function ${n}\\b`))
+  })
+  it('the starter page uses Modal and Toast for real actions', () => {
+    const app = readFileSync('templates/base-app/src/App.tsx', 'utf8')
+    expect(app).toContain('<Modal')
+    expect(app).toContain('<Toast')
+  })
+})

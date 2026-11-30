@@ -418,7 +418,7 @@ describe('architect and worker', () => {
     const a = ctx([SPEC])
     await designBlueprint(a.ctx, 'x')
     expect(a.calls[0]?.messages[0]?.content).toContain(`${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files`)
-    expect(LIMITS.ai.maxPlannedFiles).toBeLessThanOrEqual(6)
+    expect(LIMITS.ai.maxPlannedFiles).toBeLessThanOrEqual(4)
     const b = ctx([filesJson({ 'src/App.tsx': 'x' })])
     await writeProject(b.ctx, JSON.parse(SPEC), 'x', starter)
     const rules = b.calls[0]?.messages[0]?.content ?? ''

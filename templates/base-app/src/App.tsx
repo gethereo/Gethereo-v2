@@ -1,27 +1,8 @@
 import { useState } from 'react'
-import { Rocket, ShieldCheck, Sparkles, X } from 'lucide-react'
+import { Rocket, ShieldCheck, Sparkles } from 'lucide-react'
 import Photo from './components/Photo'
-import { Button, ButtonLink, Card, Container, IconBadge, Section } from './components/ui'
+import { Badge, Button, ButtonLink, Card, Container, IconBadge, Input, Modal, Section, Toast } from './components/ui'
 import { photo } from './lib/images'
-
-type DetailProps = { title: string; text: string; onClose: () => void }
-
-// A dialog the parent opens: the parent owns the state, the child only calls the callback it was given (onClose).
-function Detail({ title, text, onClose }: DetailProps) {
-  return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="text-lg font-semibold">{title}</h3>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-100">
-            <X aria-hidden className="size-5" />
-          </button>
-        </div>
-        <p className="mt-2 text-sm text-slate-400">{text}</p>
-      </div>
-    </div>
-  )
-}
 
 const FEATURES = [
   { id: 'fast', icon: Rocket, title: 'Fast', text: 'Built and checked automatically.' },
@@ -33,7 +14,7 @@ const FEATURES = [
 export default function App() {
   const [selected, setSelected] = useState<string | null>(null)
   const [clicks, setClicks] = useState(0)
-  const [sent, setSent] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
   const open = FEATURES.find((f) => f.id === selected)
 
   return (
@@ -70,15 +51,18 @@ export default function App() {
           className="flex max-w-md flex-col gap-3 sm:flex-row"
           onSubmit={(e) => {
             e.preventDefault()
-            setSent(true)
+            setToast('Thank you, we will be in touch.')
           }}
         >
-          <input required type="email" placeholder="you@example.com" className="min-h-11 flex-1 rounded-xl border border-slate-800 bg-slate-900 px-4" />
+          <div className="flex-1"><Input required type="email" placeholder="you@example.com" aria-label="Email" /></div>
           <Button type="submit">Send</Button>
         </form>
-        {sent && <p role="status" className="mt-3 text-sm text-primary">Thank you, we will be in touch.</p>}
       </Section>
-      {open && <Detail title={open.title} text={open.text} onClose={() => setSelected(null)} />}
+      <Modal open={open !== undefined} title={open?.title ?? ''} onClose={() => setSelected(null)}>
+        <Badge tone="primary">New</Badge>
+        <p className="mt-3 text-sm text-slate-400">{open?.text}</p>
+      </Modal>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </main>
   )
 }
