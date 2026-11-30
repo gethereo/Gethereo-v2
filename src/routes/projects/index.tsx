@@ -78,11 +78,11 @@ function Projects() {
     <div className="flex min-h-dvh flex-col">
       <Header signedIn balance={balance} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
-        <section className="mx-auto max-w-2xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.title')}</h1>
-          <p className="mt-2 text-muted-foreground">{t('home.subtitle')}</p>
-          <form onSubmit={(e) => void onCreate(e)} className="mt-6 text-left">
-            <div className="rounded-lg border bg-card p-3 shadow-sm focus-within:ring-2 focus-within:ring-ring">
+        <section className="studio-glow relative mx-auto max-w-2xl pt-6 text-center sm:pt-12">
+          <h1 className="relative text-3xl font-semibold tracking-tight sm:text-4xl">{t('home.title')}</h1>
+          <p className="relative mt-2 text-muted-foreground">{t('home.subtitle')}</p>
+          <form onSubmit={(e) => void onCreate(e)} className="relative mt-8 text-left">
+            <div className="studio-panel rounded-3xl p-2 focus-within:ring-2 focus-within:ring-ring">
               <Label htmlFor="new-idea" className="sr-only">
                 {t('idea.label')}
               </Label>
@@ -95,21 +95,20 @@ function Projects() {
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
                 placeholder={t('projects.new.placeholder')}
-                className="w-full resize-none bg-transparent text-base outline-none placeholder:text-muted-foreground"
+                className="w-full resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground"
               />
-              <div className="mt-2 flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between gap-3 px-2 pb-1">
                 <span className="num text-xs text-muted-foreground">{idea.length} / 2000</span>
-                <Button type="submit" disabled={busy || idea.trim().length < 3} aria-busy={busy}>
+                <Button type="submit" className="rounded-full" disabled={busy || idea.trim().length < 3} aria-busy={busy}>
                   {t('projects.new.submit')}
                 </Button>
               </div>
             </div>
             {message && (
-              <p role="alert" className="mt-3 rounded-md bg-danger-subtle p-3 text-sm text-danger">
+              <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">
                 {message}
               </p>
             )}
-            <p className="mt-3 text-center text-xs text-muted-foreground">{t('projects.new.free')}</p>
           </form>
           <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label={t('home.example')}>
             {(['home.example.1', 'home.example.2', 'home.example.3'] as const).map((k) => (

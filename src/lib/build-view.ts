@@ -132,3 +132,46 @@ export function lastDetail(events: { type: string; payload: Record<string, unkno
   }
   return undefined
 }
+
+const WEIGHTS: Record<StepId, number> = { plan: 10, write: 25, sandbox: 10, install: 15, typecheck: 10, lint: 8, build: 12, smoke: 10 }
+
+/** Real progress from the real step states (0 to 100): finished steps count fully, the running one half. */
+export function buildProgress(steps: StepView[], status: string): number {
+  if (status === 'succeeded') return 100
+  const total = steps.reduce((n, s) => n + WEIGHTS[s.id], 0)
+  if (total === 0) return 0
+  const done = steps.reduce((n, s) => n + (s.state === 'passed' ? WEIGHTS[s.id] : s.state === 'running' && !isFinalStatus(status) ? WEIGHTS[s.id] / 2 : 0), 0)
+  return Math.max(0, Math.min(99, Math.round((done / total) * 100)))
+}
+
+export type PhaseId = 'plan' | 'write' | 'verify'
+export interface PhaseView {
+  id: PhaseId
+  state: StepState
+}
+
+/** Three phases for the monitor: planning, coding, building and verifying. Starter builds have only the last one; edits skip planning. */
+export function derivePhases(steps: StepView[], build: { status: string; mode?: string; kind?: string }): PhaseView[] {
+  const final = isFinalStatus(build.status)
+  const get = (id: StepId) => steps.find((s) => s.id === id)?.state
+  const verifySteps = steps.filter((s) => s.id !== 'plan' && s.id !== 'write')
+  let verify: StepState
+  if (verifySteps.some((s) => s.state === 'failed')) verify = 'failed'
+  else if (build.status === 'succeeded' || verifySteps.every((s) => s.state === 'passed')) verify = 'passed'
+  else if (verifySteps.some((s) => s.state === 'running' || s.state === 'passed')) verify = 'running'
+  else if (build.mode === 'ai' ? get('write') === 'passed' && !final : !final) verify = 'running'
+  else verify = 'pending'
+  if (final && build.status !== 'succeeded' && verify === 'running') verify = 'failed'
+  const phases: PhaseView[] = []
+  if (build.mode === 'ai') {
+    if (build.kind !== 'edit') phases.push({ id: 'plan', state: get('plan') ?? 'pending' })
+    phases.push({ id: 'write', state: get('write') ?? 'pending' })
+  }
+  phases.push({ id: 'verify', state: verify })
+  return phases
+}
+
+export function formatTokens(n: number): string {
+  if (n < 1000) return String(n)
+  return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k`
+}

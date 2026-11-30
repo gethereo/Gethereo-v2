@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { ReceiptExample } from '~/components/app/ReceiptExample'
+import { MonitorExample } from '~/components/app/MonitorExample'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { saveDraft } from '~/lib/draft'
@@ -76,7 +76,7 @@ function Landing() {
             <p className="mt-3 text-muted-foreground">{t('example.body')}</p>
             <p className="mt-3 text-sm text-muted-foreground">{t('feature.cost.body')}</p>
           </div>
-          <ReceiptExample />
+          <MonitorExample />
         </section>
       </main>
       <footer className="px-4 py-6 text-center text-xs text-muted-foreground">{t('footer.note')}</footer>

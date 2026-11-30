@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { highlight, langOf } from '../../src/lib/highlight'
-import { THEMES, isTheme, nextTheme, themeAttribute } from '../../src/lib/theme'
+import { DEFAULT_THEME, THEMES, isTheme, nextTheme, themeAttribute } from '../../src/lib/theme'
 
 const kinds = (line: ReturnType<typeof highlight>[number]) => line.map((t) => `${t.kind}:${t.text}`)
 const joined = (code: string, lang: Parameters<typeof highlight>[1]) => highlight(code, lang).map((l) => l.map((t) => t.text).join('')).join('\n')
@@ -49,16 +49,18 @@ describe('syntax colouring', () => {
 })
 
 describe('theme helpers', () => {
-  it('cycles system, light, dark and back', () => {
-    expect(nextTheme('system')).toBe('light')
-    expect(nextTheme('light')).toBe('dark')
-    expect(nextTheme('dark')).toBe('system')
+  it('starts dark and cycles dark, light, system and back', () => {
+    expect(DEFAULT_THEME).toBe('dark')
+    expect(nextTheme('dark')).toBe('light')
+    expect(nextTheme('light')).toBe('system')
+    expect(nextTheme('system')).toBe('dark')
   })
-  it('only accepts known themes and writes an attribute only for an explicit choice', () => {
-    for (const t of THEMES) expect(isTheme(t)).toBe(true)
+  it('only accepts known themes and always writes the attribute', () => {
+    for (const t of THEMES) {
+      expect(isTheme(t)).toBe(true)
+      expect(themeAttribute(t)).toBe(t)
+    }
     expect(isTheme('blue')).toBe(false)
     expect(isTheme(undefined)).toBe(false)
-    expect(themeAttribute('system')).toBeUndefined()
-    expect(themeAttribute('dark')).toBe('dark')
   })
 })

@@ -26,6 +26,8 @@ export type BuildView = {
   chargedCredits: number
   refundedCredits: number
   sandboxSeconds: number
+  tokensIn: number
+  tokensOut: number
   stopRequested: boolean
   startedAt: string
   finishedAt: string | null
@@ -38,12 +40,12 @@ export type FileView = { path: string; content: string }
 const idInput = z.object({ id: z.string().uuid() })
 
 const COLUMNS =
-  'id, kind, mode, prompt, status, step_index, fix_round, error_code, estimated_credits, reserved_credits, charged_credits, refunded_credits, sandbox_seconds, stop_requested, started_at, finished_at'
+  'id, kind, mode, prompt, status, step_index, fix_round, error_code, estimated_credits, reserved_credits, charged_credits, refunded_credits, sandbox_seconds, tokens_in, tokens_out, stop_requested, started_at, finished_at'
 
 type BuildRow = {
   id: string; kind: 'create' | 'edit'; mode: 'starter' | 'ai'; prompt: string; status: BuildStatus; step_index: number
   fix_round: number; error_code: string | null; estimated_credits: number; reserved_credits: number
-  charged_credits: number; refunded_credits: number; sandbox_seconds: number; stop_requested: boolean
+  charged_credits: number; refunded_credits: number; sandbox_seconds: number; tokens_in: number; tokens_out: number; stop_requested: boolean
   started_at: string; finished_at: string | null
 }
 
@@ -52,6 +54,7 @@ function toView(r: BuildRow): BuildView {
     id: r.id, kind: r.kind, mode: r.mode ?? 'starter', prompt: r.prompt ?? '', status: r.status, stepIndex: r.step_index,
     fixRound: r.fix_round ?? 0, errorCode: r.error_code, estimatedCredits: r.estimated_credits, reservedCredits: r.reserved_credits,
     chargedCredits: r.charged_credits, refundedCredits: r.refunded_credits, sandboxSeconds: r.sandbox_seconds,
+    tokensIn: r.tokens_in ?? 0, tokensOut: r.tokens_out ?? 0,
     stopRequested: r.stop_requested, startedAt: r.started_at, finishedAt: r.finished_at,
   }
 }

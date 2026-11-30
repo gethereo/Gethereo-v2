@@ -4,105 +4,106 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Deep titanium + sapphire. Dark is the default; light is an optional choice from the theme switch. */
 :root {
-  --background: #fafaf9;
-  --foreground: #14141a;
-  --card: #ffffff;
-  --card-foreground: #14141a;
-  --surface-subtle: #f4f4f2;
-  --primary: #4338ca;
-  --primary-foreground: #ffffff;
-  --accent-subtle: #eef0ff;
-  --secondary: #f4f4f2;
-  --secondary-foreground: #14141a;
-  --muted: #f4f4f2;
-  --muted-foreground: #5f5f6b;
-  --accent: #eef0ff;
-  --accent-foreground: #14141a;
-  --border: #e7e5e1;
-  --input: #d2d0ca;
-  --ring: #4338ca;
-  --success: #15803d;
-  --success-subtle: #eaf7ee;
-  --warning: #b45309;
-  --warning-subtle: #fff6e5;
-  --danger: #b91c1c;
-  --danger-subtle: #fdecec;
-  --tok-comment: #6b7280;
-  --tok-string: #0f766e;
-  --tok-keyword: #6d28d9;
-  --tok-number: #b45309;
-  --tok-tag: #be123c;
-  --tok-punct: #6b7280;
+  --background: oklch(0.115 0.012 265);
+  --foreground: oklch(0.965 0.005 265);
+  --card: oklch(0.16 0.014 265);
+  --card-foreground: oklch(0.965 0.005 265);
+  --surface-subtle: oklch(0.195 0.015 265);
+  --primary: oklch(0.72 0.17 250);
+  --primary-foreground: oklch(0.14 0.02 265);
+  --accent-subtle: oklch(0.72 0.17 250 / 0.14);
+  --secondary: oklch(0.21 0.016 265);
+  --secondary-foreground: oklch(0.965 0.005 265);
+  --muted: oklch(0.21 0.016 265);
+  --muted-foreground: oklch(0.72 0.016 265);
+  --accent: oklch(0.72 0.17 250 / 0.12);
+  --accent-foreground: oklch(0.965 0.005 265);
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(1 0 0 / 0.14);
+  --ring: oklch(0.72 0.17 250);
+  --success: oklch(0.79 0.16 155);
+  --success-subtle: oklch(0.79 0.16 155 / 0.13);
+  --warning: oklch(0.83 0.14 80);
+  --warning-subtle: oklch(0.83 0.14 80 / 0.13);
+  --danger: oklch(0.76 0.15 18);
+  --danger-subtle: oklch(0.7 0.18 18 / 0.14);
+  --tok-comment: #8b93a1;
+  --tok-string: #5eead4;
+  --tok-keyword: #93c5fd;
+  --tok-number: #fbbf24;
+  --tok-tag: #fda4af;
+  --tok-punct: #8b93a1;
   --radius-sm-px: 6px;
   --radius-md-px: 10px;
   --radius-lg-px: 14px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --background: #0b0b0f;
-    --foreground: #f2f2f5;
-    --card: #121218;
-    --card-foreground: #f2f2f5;
-    --surface-subtle: #16161d;
-    --primary: #8b8cf8;
-    --primary-foreground: #0b0b0f;
-    --accent-subtle: #1e1f3a;
-    --secondary: #181820;
-    --secondary-foreground: #f2f2f5;
-    --muted: #16161d;
-    --muted-foreground: #a0a0ac;
-    --accent: #1e1f3a;
-    --accent-foreground: #f2f2f5;
-    --border: #25252e;
-    --input: #34343f;
-    --ring: #8b8cf8;
-    --success: #4ade80;
-    --success-subtle: #10261a;
-    --warning: #fbbf24;
-    --warning-subtle: #2a2008;
-    --danger: #f87171;
-    --danger-subtle: #2d1212;
-    --tok-comment: #8b93a1;
-    --tok-string: #5eead4;
-    --tok-keyword: #c4b5fd;
-    --tok-number: #fbbf24;
-    --tok-tag: #fda4af;
-    --tok-punct: #8b93a1;
-  }
+/* The optional light theme, with the same sapphire accent. */
+:root[data-theme='light'] {
+  --background: oklch(0.985 0.003 250);
+  --foreground: oklch(0.2 0.02 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.02 265);
+  --surface-subtle: oklch(0.965 0.005 250);
+  --primary: oklch(0.52 0.19 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent-subtle: oklch(0.52 0.19 255 / 0.1);
+  --secondary: oklch(0.955 0.006 250);
+  --secondary-foreground: oklch(0.2 0.02 265);
+  --muted: oklch(0.955 0.006 250);
+  --muted-foreground: oklch(0.46 0.02 265);
+  --accent: oklch(0.52 0.19 255 / 0.08);
+  --accent-foreground: oklch(0.2 0.02 265);
+  --border: oklch(0 0 0 / 0.09);
+  --input: oklch(0 0 0 / 0.16);
+  --ring: oklch(0.52 0.19 255);
+  --success: oklch(0.48 0.14 155);
+  --success-subtle: oklch(0.48 0.14 155 / 0.1);
+  --warning: oklch(0.5 0.12 65);
+  --warning-subtle: oklch(0.6 0.14 70 / 0.12);
+  --danger: oklch(0.5 0.19 20);
+  --danger-subtle: oklch(0.55 0.2 20 / 0.1);
+  --tok-comment: #6b7280;
+  --tok-string: #0f766e;
+  --tok-keyword: #1d4ed8;
+  --tok-number: #b45309;
+  --tok-tag: #be123c;
+  --tok-punct: #6b7280;
 }
-
-:root[data-theme='dark'] {
-  --background: #0b0b0f;
-  --foreground: #f2f2f5;
-  --card: #121218;
-  --card-foreground: #f2f2f5;
-  --surface-subtle: #16161d;
-  --primary: #8b8cf8;
-  --primary-foreground: #0b0b0f;
-  --accent-subtle: #1e1f3a;
-  --secondary: #181820;
-  --secondary-foreground: #f2f2f5;
-  --muted: #16161d;
-  --muted-foreground: #a0a0ac;
-  --accent: #1e1f3a;
-  --accent-foreground: #f2f2f5;
-  --border: #25252e;
-  --input: #34343f;
-  --ring: #8b8cf8;
-  --success: #4ade80;
-  --success-subtle: #10261a;
-  --warning: #fbbf24;
-  --warning-subtle: #2a2008;
-  --danger: #f87171;
-  --danger-subtle: #2d1212;
-  --tok-comment: #8b93a1;
-  --tok-string: #5eead4;
-  --tok-keyword: #c4b5fd;
-  --tok-number: #fbbf24;
-  --tok-tag: #fda4af;
-  --tok-punct: #8b93a1;
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --background: oklch(0.985 0.003 250);
+    --foreground: oklch(0.2 0.02 265);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.02 265);
+    --surface-subtle: oklch(0.965 0.005 250);
+    --primary: oklch(0.52 0.19 255);
+    --primary-foreground: oklch(0.99 0 0);
+    --accent-subtle: oklch(0.52 0.19 255 / 0.1);
+    --secondary: oklch(0.955 0.006 250);
+    --secondary-foreground: oklch(0.2 0.02 265);
+    --muted: oklch(0.955 0.006 250);
+    --muted-foreground: oklch(0.46 0.02 265);
+    --accent: oklch(0.52 0.19 255 / 0.08);
+    --accent-foreground: oklch(0.2 0.02 265);
+    --border: oklch(0 0 0 / 0.09);
+    --input: oklch(0 0 0 / 0.16);
+    --ring: oklch(0.52 0.19 255);
+    --success: oklch(0.48 0.14 155);
+    --success-subtle: oklch(0.48 0.14 155 / 0.1);
+    --warning: oklch(0.5 0.12 65);
+    --warning-subtle: oklch(0.6 0.14 70 / 0.12);
+    --danger: oklch(0.5 0.19 20);
+    --danger-subtle: oklch(0.55 0.2 20 / 0.1);
+    --tok-comment: #6b7280;
+    --tok-string: #0f766e;
+    --tok-keyword: #1d4ed8;
+    --tok-number: #b45309;
+    --tok-tag: #be123c;
+    --tok-punct: #6b7280;
+  }
 }
 
 @theme inline {
@@ -138,9 +139,9 @@
 
 @layer base {
   * { border-color: var(--border); }
-  html { color-scheme: light dark; }
+  html { color-scheme: dark; }
   :root[data-theme='light'] { color-scheme: light; }
-  :root[data-theme='dark'] { color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root[data-theme='system'] { color-scheme: light; } }
   body {
     background: var(--background);
     color: var(--foreground);
@@ -163,3 +164,21 @@
 
 @keyframes gh-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* Glass panels: used sparingly (header, prompt dock, monitor), not on every card, to keep phones smooth. */
+.studio-panel {
+  background: color-mix(in oklab, var(--card) 72%, transparent);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.studio-glow { position: relative; isolation: isolate; }
+.studio-glow::before {
+  content: '';
+  position: absolute;
+  inset: -2.5rem -3rem;
+  z-index: -1;
+  background: radial-gradient(60% 70% at 50% 40%, color-mix(in oklab, var(--primary) 22%, transparent), transparent 70%);
+  filter: blur(24px);
+  pointer-events: none;
+}

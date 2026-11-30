@@ -22,6 +22,7 @@ async function audit(p, name) {
   for (const scheme of ['light', 'dark']) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'en-US', colorScheme: scheme, extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
     const p = await ctx.newPage()
+    await ctx.addCookies([{ name: 'gh_theme', value: scheme, url: 'http://localhost:4173' }])
     await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} landing`)
     await p.goto(U + '/pricing'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} pricing`)
     await p.goto(U + '/login'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} login`)

@@ -1,0 +1,166 @@
+import { CheckCircle2, Circle, Loader2, Square, XCircle } from 'lucide-react'
+import { Badge, toneForStatus } from '~/components/ui/badge'
+import { Button } from '~/components/ui/button'
+import type { MessageKey } from '~/i18n'
+import { useT } from '~/i18n/context'
+import { buildProgress, derivePhases, describeError, formatTokens, isFinalStatus, type FixView, type PhaseView, type StepState, type StepView } from '~/lib/build-view'
+import type { BuildView } from '~/server/builds'
+
+function StateIcon({ state, stopped = false, className = 'size-4' }: { state: StepState; stopped?: boolean; className?: string }) {
+  if (state === 'running') return <Loader2 aria-hidden className={`${className} animate-spin text-primary motion-reduce:animate-none`} />
+  if (state === 'passed') return <CheckCircle2 aria-hidden className={`${className} text-success`} />
+  if (state === 'failed') return stopped ? <Square aria-hidden className={`${className} text-muted-foreground`} /> : <XCircle aria-hidden className={`${className} text-danger`} />
+  return <Circle aria-hidden className={`${className} text-muted-foreground/60`} />
+}
+
+const TONE: Record<StepState, 'neutral' | 'accent' | 'success' | 'danger'> = { pending: 'neutral', running: 'accent', passed: 'success', failed: 'danger' }
+
+/**
+ * The live process monitor: what the engine is doing right now, a real progress bar made from the real
+ * step states, a terminal with the build steps, and one honest line about cost. It replaces the old receipt box.
+ */
+export function ProcessMonitor(props: {
+  build: BuildView
+  steps: StepView[]
+  fixes: FixView[]
+  detail?: string
+  when: string
+  stopping: boolean
+  copied: boolean
+  onStop: () => void
+  onCopy: () => void
+  onOpenPreview?: () => void
+}) {
+  const { build, steps, fixes, detail, stopping, copied } = props
+  const t = useT()
+  const active = !isFinalStatus(build.status)
+  const stopped = build.status === 'stopped'
+  const phases = derivePhases(steps, build)
+  const progress = buildProgress(steps, build.status)
+  const tokens = build.tokensIn + build.tokensOut
+  const err = describeError(build.errorCode)
+  const failedEnd = build.status === 'failed' || build.status === 'timed_out'
+  const terminalSteps = steps.filter((s) => s.id !== 'plan' && s.id !== 'write')
+  const overall: StepState = active ? 'running' : build.status === 'succeeded' ? 'passed' : 'failed'
+
+  return (
+    <div className="studio-panel rounded-xl p-4" data-testid="process-monitor" aria-live="polite">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <StateIcon state={overall} stopped={stopped} className="size-5" />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold leading-tight">{t('monitor.title')}</p>
+            <p className="num text-[11px] leading-tight text-muted-foreground">
+              {t(`build.status.${build.status}` as MessageKey)}
+              {tokens > 0 ? ` · ${formatTokens(tokens)} ${t('monitor.tokens')}` : ''}
+            </p>
+          </div>
+        </div>
+        <Badge tone={toneForStatus(build.status)} dot>
+          {t(`build.status.${build.status}` as MessageKey)}
+        </Badge>
+      </div>
+
+      <div
+        role="progressbar"
+        aria-label={t('monitor.progress')}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-primary/50 to-primary transition-[width] duration-700 ease-out motion-reduce:transition-none"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
+      <ol className="mt-4 flex flex-col gap-2.5">
+        {phases.map((ph) => (
+          <Phase key={ph.id} phase={ph} stopped={stopped} />
+        ))}
+      </ol>
+
+      <details className="group mt-3 rounded-lg border bg-background/40" open={active || failedEnd}>
+        <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground">{t('monitor.terminal')}</summary>
+        <div className="num space-y-0.5 border-t px-3 py-2 text-xs" role="log">
+          {terminalSteps.map((s) => (
+            <div key={s.id}>
+              <div className="flex items-center justify-between gap-3">
+                <span className={s.state === 'failed' ? 'text-danger' : s.state === 'passed' ? 'text-success' : s.state === 'running' ? 'text-primary' : 'text-muted-foreground'}>
+                  {s.state === 'passed' ? '✓' : s.state === 'failed' ? '✕' : s.state === 'running' ? '›' : '·'} {t(`build.step.${s.id}` as MessageKey)}
+                </span>
+                <span className="text-muted-foreground">{s.durationMs !== undefined ? `${(s.durationMs / 1000).toFixed(1)}${t('build.seconds')}` : s.state === 'running' ? '…' : ''}</span>
+              </div>
+              {fixes.filter((f) => f.step === s.id).map((f) => (
+                <div key={f.round} className="pl-4 text-warning">
+                  ↻ {t('build.fix.round')} {f.round} · {t(f.state === 'running' ? 'build.fix.running' : 'build.fix.applied')}
+                </div>
+              ))}
+              {s.state === 'failed' && s.log && (
+                <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md bg-background/60 p-2 text-[11px] text-muted-foreground">{s.log}</pre>
+              )}
+            </div>
+          ))}
+        </div>
+      </details>
+
+      {build.errorCode && !stopped && (
+        <div role="alert" className="mt-3 rounded-lg border border-danger/25 bg-danger-subtle p-3 text-xs text-danger">
+          {t(`build.error.${err.key}` as MessageKey)}
+          {err.step ? `: ${t(`build.step.${err.step}` as MessageKey)}` : ''}.
+          {build.chargedCredits === 0 ? ` ${t('build.error.nocharge')}` : ''}
+          {detail && (
+            <details className="mt-2 text-muted-foreground">
+              <summary className="cursor-pointer">{t('build.error.detail')}</summary>
+              <pre className="num mt-1 max-h-32 overflow-auto whitespace-pre-wrap break-words text-[11px]">{detail}</pre>
+            </details>
+          )}
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <p className="num text-xs text-muted-foreground">
+          <span aria-hidden className="mr-1.5 inline-block size-1.5 rounded-full bg-primary align-middle" />
+          {t('receipt.charged')} {build.chargedCredits}
+          {build.refundedCredits > 0 ? <span className="text-success"> · ↩ {t('receipt.refunded')} {build.refundedCredits}</span> : ''}
+          {build.sandboxSeconds > 0 ? ` · ${build.sandboxSeconds}${t('build.seconds')}` : ''}
+          {fixes.length > 0 ? <span className="text-warning"> · {t('receipt.repairs')} {fixes.length}</span> : ''}
+        </p>
+        <div className="flex items-center gap-1">
+          {active ? (
+            <Button variant="outline" size="sm" disabled={stopping || build.stopRequested} onClick={props.onStop}>
+              {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
+            </Button>
+          ) : (
+            <>
+              {props.onOpenPreview && build.status === 'succeeded' && (
+                <Button variant="outline" size="sm" className="lg:hidden" onClick={props.onOpenPreview}>
+                  {t('build.openPreview')}
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={props.onCopy}>
+                {copied ? t('receipt.copied') : t('receipt.copy')}
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Phase({ phase, stopped }: { phase: PhaseView; stopped: boolean }) {
+  const t = useT()
+  return (
+    <li className="flex items-center justify-between gap-3">
+      <span className="flex min-w-0 items-center gap-2.5 text-sm">
+        <StateIcon state={phase.state} stopped={stopped && phase.state === 'failed'} />
+        <span className={`min-w-0 ${phase.state === 'pending' ? 'text-muted-foreground' : ''}`}>{t(`monitor.phase.${phase.id}` as MessageKey)}</span>
+      </span>
+      <Badge tone={TONE[phase.state]} className="shrink-0">
+        {t(`build.step.${phase.state}` as MessageKey)}
+      </Badge>
+    </li>
+  )
+}

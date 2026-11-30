@@ -1,14 +1,15 @@
-export const THEMES = ['system', 'light', 'dark'] as const
+export const THEMES = ['dark', 'light', 'system'] as const
 export type Theme = (typeof THEMES)[number]
 export const THEME_COOKIE = 'gh_theme'
+export const DEFAULT_THEME: Theme = 'dark'
 
 export function isTheme(v: unknown): v is Theme {
   return typeof v === 'string' && (THEMES as readonly string[]).includes(v)
 }
 
-/** The value for the <html data-theme> attribute: only an explicit choice is written. */
-export function themeAttribute(theme: Theme): 'light' | 'dark' | undefined {
-  return theme === 'system' ? undefined : theme
+/** The value of <html data-theme>. Always written, so the stylesheet never has to guess. */
+export function themeAttribute(theme: Theme): Theme {
+  return theme
 }
 
 export function nextTheme(current: Theme): Theme {

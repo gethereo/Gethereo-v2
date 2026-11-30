@@ -1,10 +1,10 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie, setCookie } from '@tanstack/react-start/server'
-import { THEME_COOKIE, isTheme, type Theme } from '~/lib/theme'
+import { DEFAULT_THEME, THEME_COOKIE, isTheme, type Theme } from '~/lib/theme'
 
 export const getTheme = createServerFn({ method: 'GET' }).handler(async (): Promise<Theme> => {
   const saved = getCookie(THEME_COOKIE)
-  return isTheme(saved) ? saved : 'system'
+  return isTheme(saved) ? saved : DEFAULT_THEME
 })
 
 export const setTheme = createServerFn({ method: 'POST' })

@@ -6,6 +6,7 @@ const OUT = process.argv[2]
   for (const [scheme, lang] of [['light', 'tr-TR'], ['dark', 'en-US']]) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], locale: lang, colorScheme: scheme, extraHTTPHeaders: { 'Accept-Language': lang } })
     const p = await ctx.newPage()
+    await ctx.addCookies([{ name: 'gh_theme', value: scheme, url: 'http://localhost:4173' }])
     const U = 'http://localhost:4173'
     await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${scheme}-0-landing.png`, fullPage: true })
     await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123')
@@ -25,7 +26,7 @@ const OUT = process.argv[2]
     await ctx.close()
   }
   {
-    const ctx = await b.newContext({ viewport: { width: 1360, height: 820 }, locale: 'en-US', colorScheme: 'light', extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
+    const ctx = await b.newContext({ viewport: { width: 1360, height: 820 }, locale: 'en-US', colorScheme: 'dark', extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
     const p = await ctx.newPage(); const U = 'http://localhost:4173'
     await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 's-desktop@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
     await p.waitForURL('**/projects')

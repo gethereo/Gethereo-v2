@@ -1,13 +1,14 @@
 import { useRouter } from '@tanstack/react-router'
-import { CheckCircle2, Circle, Loader2, SendHorizontal, XCircle } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { ProcessMonitor } from '~/components/app/ProcessMonitor'
+import { PromptDock } from '~/components/app/PromptDock'
 import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { useToast } from '~/components/ui/toast'
 import { Textarea } from '~/components/ui/input'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
-import { deriveFixes, deriveSteps, describeError, isFinalStatus, lastDetail, receiptText, type FixView, type StepView } from '~/lib/build-view'
+import { deriveFixes, deriveSteps, isFinalStatus, lastDetail, receiptText } from '~/lib/build-view'
 import { formatDate } from '~/lib/format'
 import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildView, type EventView } from '~/server/builds'
 import { dismissAction, sendMessage, type MessageView } from '~/server/chat'
@@ -166,71 +167,41 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
   const cost = isChange ? initial.costs.edit : initial.costs.create
   const notEnough = balance < cost
 
-  const timeline = build ? (
-    <ol className="divide-y rounded-md border bg-card">
-      {steps.map((s) => (
-        <Fragment key={s.id}>
-          <StepRow step={s} />
-          {fixes.filter((f) => f.step === s.id).map((f) => (
-            <FixRow key={`fix-${f.round}`} fix={f} />
-          ))}
-        </Fragment>
-      ))}
-    </ol>
-  ) : null
-
   const promptOf = (b: BuildView) => (b.mode === 'ai' ? b.prompt || b.kind : t('build.badge.test'))
   const chatMode = initial.chatReady
   const canCompose = initial.dbReady && initial.canBuild && !active
   const actionLabel = t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')
   const buildDisabled = !initial.canBuild || active || starting
 
-  /** The live view of the newest build: progress while it runs, the receipt when it is done. */
+  /** The live monitor of the newest build: progress while it runs, the outcome and cost when it is done. */
   const latestInner = build ? (
-    active ? (
-      <div aria-live="polite">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">{t('build.timeline')}</h3>
-          <span className="text-xs text-muted-foreground">{t(`build.status.${build.status}` as MessageKey)}</span>
-        </div>
-        <div className="mt-2">{timeline}</div>
-        <Button variant="outline" className="mt-3 w-full" disabled={stopping || build.stopRequested} onClick={() => void onStop()}>
-          {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
-        </Button>
-      </div>
-    ) : (
-      <div aria-live="polite" className="flex flex-col gap-3">
-        <Receipt
-          build={build}
-          steps={steps}
-          fixes={fixes}
-          detail={lastDetail(events)}
-          onOpenPreview={build.status === 'succeeded' ? onOpenPreview : undefined}
-          when={formatDate(build.startedAt, locale)}
-          onCopy={async () => {
-            try {
-              await navigator.clipboard.writeText(
-                receiptText({
-                  id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
-                  charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
-                  errorCode: build.errorCode, detail: lastDetail(events),
-                }),
-              )
-              setCopied(true)
-              notify(t('toast.copied'))
-              setTimeout(() => setCopied(false), 2000)
-            } catch {
-              /* clipboard can be blocked */
-            }
-          }}
-          copied={copied}
-        />
-        <details className="rounded-md border bg-card">
-          <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('build.steps')}</summary>
-          <div className="border-t p-2">{timeline}</div>
-        </details>
-      </div>
-    )
+    <ProcessMonitor
+      build={build}
+      steps={steps}
+      fixes={fixes}
+      detail={lastDetail(events)}
+      when={formatDate(build.startedAt, locale)}
+      stopping={stopping}
+      copied={copied}
+      onStop={() => void onStop()}
+      onOpenPreview={onOpenPreview}
+      onCopy={async () => {
+        try {
+          await navigator.clipboard.writeText(
+            receiptText({
+              id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
+              charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
+              errorCode: build.errorCode, detail: lastDetail(events),
+            }),
+          )
+          setCopied(true)
+          notify(t('toast.copied'))
+          setTimeout(() => setCopied(false), 2000)
+        } catch {
+          /* clipboard can be blocked */
+        }
+      }}
+    />
   ) : null
 
   const olderSummary = (b: BuildView) => (
@@ -386,31 +357,14 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
       </div>
 
       {chatMode && initial.dbReady && (
-        <div className="shrink-0 border-t bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
-          {chatError && <p role="alert" className="mb-2 rounded-md bg-danger-subtle p-2 text-sm text-danger">{chatError}</p>}
-          <label htmlFor="chat-input" className="sr-only">{t('chat.label')}</label>
-          <div className="flex items-end gap-2">
-            <Textarea
-              id="chat-input"
-              rows={2}
-              className="min-h-12 flex-1 resize-none"
-              value={text}
-              maxLength={2000}
-              placeholder={t('chat.placeholder')}
-              onChange={(e) => setText(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                  e.preventDefault()
-                  void onSend()
-                }
-              }}
-            />
-            <Button size="lg" aria-label={t('chat.send')} disabled={sending || text.trim().length < 1} aria-busy={sending} onClick={() => void onSend()}>
-              <SendHorizontal aria-hidden className="size-5" />
-            </Button>
-          </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">{t('chat.free')}</p>
-        </div>
+        <PromptDock
+          value={text}
+          onChange={setText}
+          onSend={() => void onSend()}
+          sending={sending}
+          error={chatError}
+          chips={[t('dock.chip.1'), t('dock.chip.2'), t('dock.chip.3')]}
+        />
       )}
 
       {!chatMode && canCompose && (
@@ -467,123 +421,4 @@ function UserBubble({ children }: { children: React.ReactNode }) {
 
 function Assistant({ children }: { children: React.ReactNode }) {
   return <div className="max-w-full rounded-lg rounded-bl-sm border bg-card p-3">{children}</div>
-}
-
-function FixRow({ fix }: { fix: FixView }) {
-  const t = useT()
-  return (
-    <li className="flex items-center justify-between gap-3 bg-warning-subtle px-4 py-3 text-sm">
-      <span className="flex items-center gap-2 text-warning">
-        <Loader2 aria-hidden className={`size-4 ${fix.state === 'running' ? 'animate-spin motion-reduce:animate-none' : 'hidden'}`} />
-        {fix.state === 'applied' && <CheckCircle2 aria-hidden className="size-4" />}
-        {t('build.fix.round')} {fix.round}
-        {fix.step ? ` · ${t(`build.step.${fix.step}` as MessageKey)}` : ''}
-      </span>
-      <span className="text-xs text-warning">{t(fix.state === 'running' ? 'build.fix.running' : 'build.fix.applied')}</span>
-    </li>
-  )
-}
-
-function StepRow({ step }: { step: StepView }) {
-  const t = useT()
-  const label = t(`build.step.${step.id}` as MessageKey)
-  const icon =
-    step.state === 'passed' ? <CheckCircle2 aria-hidden className="size-4 text-success" /> :
-    step.state === 'failed' ? <XCircle aria-hidden className="size-4 text-danger" /> :
-    step.state === 'running' ? <Loader2 aria-hidden className="size-4 animate-spin text-primary motion-reduce:animate-none" /> :
-    <Circle aria-hidden className="size-4 text-muted-foreground" />
-  return (
-    <li className="px-4 py-3">
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-sm">
-          {icon}
-          {label}
-        </span>
-        <span className="num text-xs text-muted-foreground">
-          {step.durationMs !== undefined ? `${(step.durationMs / 1000).toFixed(1)} ${t('build.seconds')}` : t(`build.step.${step.state}` as MessageKey)}
-        </span>
-      </div>
-      {step.state === 'failed' && step.log && (
-        <details className="mt-2">
-          <summary className="cursor-pointer text-xs text-muted-foreground">{t('build.log')}</summary>
-          <pre className="num mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-surface-subtle p-2 text-xs">{step.log}</pre>
-        </details>
-      )}
-    </li>
-  )
-}
-
-function Receipt({ build, steps, fixes, detail, when, onCopy, copied, onOpenPreview }: { build: BuildView; steps: StepView[]; fixes: FixView[]; detail?: string; when: string; onCopy: () => void; copied: boolean; onOpenPreview?: () => void }) {
-  const t = useT()
-  const err = describeError(build.errorCode)
-  const tone = build.status === 'succeeded' ? 'text-success border-success' : build.status === 'stopped' ? 'text-muted-foreground border-border' : 'text-danger border-danger'
-  const lines: [MessageKey, number][] = [
-    ['receipt.estimated', build.estimatedCredits], ['receipt.reserved', build.reservedCredits],
-    ['receipt.charged', build.chargedCredits], ['receipt.refunded', build.refundedCredits],
-  ]
-  return (
-    <section aria-label={t('receipt.title')} className="num rounded-lg border bg-card p-4 text-sm" style={{ background: 'var(--surface-subtle)' }}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="font-medium">{t('receipt.title')} · {build.id.slice(0, 8)}</span>
-        <span className="text-xs text-muted-foreground">{when}</span>
-      </div>
-      <dl className="mt-3 border-t border-dashed pt-3">
-        {steps.map((s) => (
-          <div key={s.id} className="flex justify-between py-0.5">
-            <dt>{t(`build.step.${s.id}` as MessageKey)}</dt>
-            <dd className={s.state === 'failed' ? 'text-danger' : s.state === 'passed' ? 'text-success' : 'text-muted-foreground'}>
-              {t(`build.step.${s.state}` as MessageKey)}{s.durationMs !== undefined ? ` · ${(s.durationMs / 1000).toFixed(1)}${t('build.seconds')}` : ''}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <dl className="mt-3 border-t border-dashed pt-3">
-        {lines.map(([k, v]) => (
-          <div key={k} className={`flex justify-between py-0.5 ${k === 'receipt.refunded' && v > 0 ? 'text-success' : ''}`}>
-            <dt>{t(k)}</dt>
-            <dd>{k === 'receipt.refunded' && v > 0 ? '↩ ' : ''}{v}</dd>
-          </div>
-        ))}
-        {fixes.length > 0 && (
-          <div className="flex justify-between py-0.5 text-warning">
-            <dt>{t('receipt.repairs')}</dt>
-            <dd>{fixes.length}</dd>
-          </div>
-        )}
-        <div className="flex justify-between py-0.5 text-muted-foreground">
-          <dt>{t('receipt.sandbox')}</dt>
-          <dd>{build.sandboxSeconds} {t('build.seconds')}</dd>
-        </div>
-      </dl>
-      {build.errorCode && (
-        <div className="mt-3 border-t border-dashed pt-3 font-sans text-sm">
-          <p role="alert" className="text-danger">
-            {t(`build.error.${err.key}` as MessageKey)}{err.step ? `: ${t(`build.step.${err.step}` as MessageKey)}` : ''}.
-            {build.chargedCredits === 0 ? ` ${t('build.error.nocharge')}` : ''}
-          </p>
-          {detail && (
-            <details className="mt-2">
-              <summary className="cursor-pointer text-xs text-muted-foreground">{t('build.error.detail')}</summary>
-              <pre className="num mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-card p-2 text-xs">{detail}</pre>
-            </details>
-          )}
-        </div>
-      )}
-      <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed pt-3">
-        <span className={`rounded-sm border px-2 py-0.5 text-xs font-semibold tracking-wide ${tone}`}>
-          {t(`receipt.stamp.${build.status}` as MessageKey)}
-        </span>
-        <span className="flex items-center gap-1">
-          {onOpenPreview && (
-            <Button variant="outline" size="sm" className="lg:hidden" onClick={onOpenPreview}>
-              {t('build.openPreview')}
-            </Button>
-          )}
-          <Button variant="ghost" size="sm" onClick={onCopy}>
-            {copied ? t('receipt.copied') : t('receipt.copy')}
-          </Button>
-        </span>
-      </div>
-    </section>
-  )
 }

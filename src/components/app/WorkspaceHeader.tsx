@@ -11,7 +11,7 @@ export function WorkspaceHeader({ name, version, balance }: { name: string; vers
   const t = useT()
   const { theme } = rootApi.useRouteContext()
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl">
       <Link to="/projects" aria-label={t('project.back')} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
         <ChevronLeft aria-hidden className="size-5" />
       </Link>

@@ -33,7 +33,7 @@ const stats = async () => (await fetch('http://localhost:54399/__stats')).json()
   await p.locator('[data-testid=action-card]').last().locator('button:has-text("Build")').click()
   await p.waitForSelector('text=Build started'); await p.waitForTimeout(500)
   ok((await stats()).builds === 1, 'confirming starts exactly one build')
-  ok(await p.isVisible('text=Progress'), 'the live progress appears in the conversation')
+  ok(await p.isVisible('[data-testid="process-monitor"]') && await p.isVisible('[role=progressbar]'), 'the live process monitor appears in the conversation')
   ok(await p.isEnabled('#chat-input'), 'chat stays open while the build runs')
 
   await p.reload(); await p.waitForSelector('#chat-input')

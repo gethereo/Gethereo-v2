@@ -239,3 +239,14 @@ Cost is shown **before** anything is spent, everywhere, in the same way.
 - [ ] Cost shown before any action that spends credits
 - [ ] Keyboard, screen reader and reduced-motion checked
 - [ ] No "unlimited", no competitor comparison, no tool wording in copy
+
+
+## 9. Deep Titanium and Sapphire studio look (current, owner suggestion)
+
+Supersedes the colour values and the paper look of the Build Receipt above wherever they differ. The tokens live in `src/styles.css`.
+
+- **Default theme is dark.** Background `oklch(0.115 0.012 265)`, cards `oklch(0.16 0.014 265)`, hairline borders `oklch(1 0 0 / 8%)`, single accent sapphire `oklch(0.72 0.17 250)`. The light theme stays as an option (toggle cycles dark, light, match device). No pale purple.
+- **Glass panels** (`.studio-panel`): translucent card plus blur. Used sparingly: the process monitor, the prompt dock and the home prompt box only.
+- **Process monitor** replaces the paper receipt on screen: header with spinner and token count, three phases (plan and component tree, code and state, build and verification) with icon and status badge, a thin sapphire progress bar made from real steps, a terminal section for details. A failure shows one terminal-style danger line. Cost stays visible in a compact footer. The plain-text receipt is still available through Copy receipt.
+- **Prompt dock** (project chat): floating translucent capsule, auto-growing field, working voice input (hidden when the browser has no speech recognition), round send button, quick suggestion chips above. No attach button until file upload really exists.
+- **Home prompt box:** centred, one glass field, soft sapphire glow behind the heading, no extra notes.
