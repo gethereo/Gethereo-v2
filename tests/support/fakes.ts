@@ -39,6 +39,12 @@ export function fakeProvider(sandbox: FakeSandbox): SandboxProvider & { creates:
       p.creates += 1
       return sandbox
     },
+    async connect() {
+      return sandbox
+    },
+    async destroy() {
+      sandbox.killCount += 1
+    },
   }
   return p
 }
@@ -48,6 +54,10 @@ export const failingProvider: SandboxProvider = {
   async create() {
     throw new SandboxUnavailableError()
   },
+  async connect() {
+    throw new SandboxUnavailableError()
+  },
+  async destroy() {},
 }
 
 export class MemoryStore implements BuildStore {

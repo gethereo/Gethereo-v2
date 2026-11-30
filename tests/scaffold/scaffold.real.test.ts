@@ -16,7 +16,7 @@ describe('starter project (real install, real checks)', () => {
     const sandbox = await LocalDirSandbox.create()
     const store = new MemoryStore()
     const result = await runBuild(
-      { provider: { name: 'e2b', create: async () => sandbox }, store },
+      { provider: { name: 'e2b', create: async () => sandbox, connect: async () => sandbox, destroy: async () => undefined }, store },
       { files, costCredits: 2 },
     )
     const summary = result.results.map((r) => `${r.id}:${r.ok ? 'ok' : 'FAIL'}\n${r.ok ? '' : r.log}`).join('\n')
@@ -32,7 +32,7 @@ describe('starter project (real install, real checks)', () => {
     )
     const sandbox = await LocalDirSandbox.create()
     const store = new MemoryStore()
-    const result = await runBuild({ provider: { name: 'e2b', create: async () => sandbox }, store }, { files, costCredits: 2 })
+    const result = await runBuild({ provider: { name: 'e2b', create: async () => sandbox, connect: async () => sandbox, destroy: async () => undefined }, store }, { files, costCredits: 2 })
     expect(result.status).toBe('failed')
     expect(result.errorCode).toBe('check_failed:typecheck')
     expect(store.settled[0]?.actualCredits).toBe(0)

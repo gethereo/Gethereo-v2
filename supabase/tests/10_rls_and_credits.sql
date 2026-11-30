@@ -149,4 +149,92 @@ reset role;
 -- keys never collide across users even with the same bucket name
 select pg_temp.assert((select count(distinct key) from public.rate_limits where key like '%:build_start') = 2, 'one counter per user and bucket');
 
+-- 9. build runner: server-only functions, leases, events, settle, stop, stale finder, admin list
+create function pg_temp.as_server() returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', '', false); execute 'set role service_role'; end $$;
+
+update public.builds set status = 'succeeded' where status = 'queued';  -- tidy builds left over from earlier sections
+-- fresh project and enough credits for user A (balance now 7 from earlier tests)
+insert into public.projects (id, user_id, name, idea) values ('11111111-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'Runner project', 'idea');
+
+select pg_temp.as_server();
+create temp table t_ids (n int, id uuid);
+grant all on t_ids to public;
+insert into t_ids select 1, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'go', 2);
+select pg_temp.assert((select count(*) from public.builds where id = (select id from t_ids where n = 1) and status = 'queued' and reserved_credits = 2) = 1, 'start_build creates a queued build with reserved credits');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'create', 'x', 2) $q$), 'cannot build in someone elses project');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'x', 999) $q$), 'insufficient credits rejects and creates nothing');
+select pg_temp.assert((select count(*) from public.builds where project_id = '11111111-0000-0000-0000-000000000001') = 1, 'failed start left no build behind');
+insert into t_ids select 2, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'edit', 'go2', 1);
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'edit', 'go3', 1) $q$), 'at most 2 running builds per user');
+
+-- claim: first wins, second sees nothing, expired lease can be taken over
+select pg_temp.assert((select count(*) from public.server_claim_build((select id from t_ids where n = 1), 60)) = 1, 'first claim succeeds');
+select pg_temp.assert((select count(*) from public.server_claim_build((select id from t_ids where n = 1), 60)) = 0, 'second claim is refused while the lease is valid');
+reset role;
+update public.builds set lease_until = now() - interval '1 second' where id = (select id from t_ids where n = 1);
+select pg_temp.as_server();
+select pg_temp.assert((select count(*) from public.server_claim_build((select id from t_ids where n = 1), 60)) = 1, 'expired lease can be taken over');
+
+-- events: increasing seq, cap, scrubbed size
+select public.server_append_event((select id from t_ids where n = 1), 'status', '{"status":"building"}');
+select public.server_append_event((select id from t_ids where n = 1), 'check', '{"id":"install"}');
+select pg_temp.assert((select array_agg(seq order by seq) from public.build_events where build_id = (select id from t_ids where n = 1)) = array[0,1], 'event seq counts up from 0');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_append_event((select id from t_ids where n = 1), 'nonsense', '{}') $q$), 'unknown event type rejected');
+do $$ begin for i in 1..450 loop perform public.server_append_event((select id from t_ids where n = 1), 'log', '{"i":1}'); end loop; end $$;
+select pg_temp.assert((select count(*) from public.build_events where build_id = (select id from t_ids where n = 1)) = 400, 'events stop at 400 per build');
+
+-- progress updates are limited to the granted columns
+update public.builds set status = 'checking', step_index = 2, sandbox_id = 'sbx-1' where id = (select id from t_ids where n = 1);
+select pg_temp.assert(pg_temp.fails($q$ update public.builds set charged_credits = 99 $q$), 'server cannot edit money columns directly');
+select pg_temp.assert(pg_temp.fails($q$ update public.builds set user_id = user_id $q$), 'server cannot reassign builds');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.credit_ledger $q$), 'server has no direct ledger access');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.builds (project_id,user_id,kind,prompt) values (gen_random_uuid(),gen_random_uuid(),'create','x') $q$), 'server cannot insert builds directly');
+
+-- settle: success keeps the cost, repeat does nothing
+select pg_temp.assert((select public.server_settle_build((select id from t_ids where n = 1), 2, true, 'succeeded', null, 40, '{"x":1}')) = 0, 'success settle refunds nothing when actual = reserved');
+select pg_temp.assert((select public.server_settle_build((select id from t_ids where n = 1), 2, true, 'succeeded', null, 40, '{"x":1}')) = 0, 'settle is repeatable');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_settle_build((select id from t_ids where n = 2), 1, true, 'failed', 'x', 1, '{}') $q$), 'status and success flag must agree');
+select pg_temp.assert((select public.server_settle_build((select id from t_ids where n = 2), 0, false, 'stopped', null, 5, '{}')) = 1, 'stopped build is refunded in full');
+select pg_temp.assert((select status from public.builds where id = (select id from t_ids where n = 2)) = 'stopped', 'build row shows the final status');
+select pg_temp.assert((select count(*) from public.server_claim_build((select id from t_ids where n = 2), 60)) = 0, 'finished builds cannot be claimed');
+reset role;
+select pg_temp.assert((select sum(credits) from public.credit_ledger where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 5, 'ledger: 7 - 2 charged = 5 (the 1-credit build was refunded)');
+
+-- stale finder
+insert into public.builds (id, project_id, user_id, kind, prompt, status, last_progress_at)
+values ('22222222-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'create', 'old', 'building', now() - interval '1 hour');
+select pg_temp.as_server();
+select pg_temp.assert((select count(*) from public.server_find_stale_builds(600, 10)) = 1, 'stale finder returns the idle build');
+select pg_temp.assert((select count(*) from public.server_find_stale_builds(7200, 10)) = 0, 'and not recent ones');
+reset role;
+
+-- users cannot call server functions, but can stop only their own build
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build(auth.uid(), '11111111-0000-0000-0000-000000000001', 'create', 'x', 1) $q$), 'users cannot start builds through the server function');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_settle_build(gen_random_uuid(), 0, false, 'failed', null, 0, '{}') $q$), 'users cannot settle builds');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_claim_build(gen_random_uuid(), 60) $q$), 'users cannot claim builds');
+select pg_temp.assert((select public.request_build_stop('22222222-0000-0000-0000-000000000002')), 'user can stop own running build');
+select pg_temp.assert((select stop_requested from public.builds where id = '22222222-0000-0000-0000-000000000002'), 'stop flag is set');
+select pg_temp.assert(not (select public.request_build_stop((select id from t_ids where n = 1))), 'finished build cannot be stopped');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert(not (select public.request_build_stop('22222222-0000-0000-0000-000000000002')), 'user B cannot stop user A build');
+select pg_temp.assert(pg_temp.fails($q$ update public.builds set stop_requested = true $q$), 'no direct update on builds for users');
+reset role;
+select pg_temp.as_anon();
+select pg_temp.assert(pg_temp.fails($q$ select public.request_build_stop(gen_random_uuid()) $q$), 'anon cannot stop builds');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_find_stale_builds(1, 1) $q$), 'anon cannot list builds');
+reset role;
+
+-- admin list: own row only, no writes through the API
+insert into public.admin_users (user_id) values ('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.admin_users) = 1, 'admin sees own admin row');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.admin_users (user_id) values (auth.uid()) $q$), 'users cannot make themselves admin');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select count(*) from public.admin_users) = 0, 'non-admin sees no admin rows');
+reset role;
+
 \echo 'DB TESTS PASSED'

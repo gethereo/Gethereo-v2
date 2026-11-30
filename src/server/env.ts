@@ -4,6 +4,10 @@ import { env } from 'cloudflare:workers'
 export interface AppEnv {
   SUPABASE_URL?: string
   SUPABASE_ANON_KEY?: string
+  /** Server-only. Acts as the service_role database role; used only in src/server/db/admin.ts. */
+  SUPABASE_SECRET_KEY?: string
+  /** Server-only. Used only by the Daytona provider. */
+  DAYTONA_API_KEY?: string
 }
 
 export function getEnv(): AppEnv {

@@ -15,5 +15,6 @@ P="psql -h $D -p $PORT -U postgres -d postgres -v ON_ERROR_STOP=1 -q"
 cat supabase/tests/00_supabase_stub.sql | $RUN $P
 cat supabase/bundles/block-2.sql | $RUN $P >/dev/null
 cat supabase/bundles/block-3.sql | $RUN $P >/dev/null
+cat supabase/bundles/block-3b.sql | $RUN $P >/dev/null
 out=$(cat supabase/tests/10_rls_and_credits.sql | $RUN $P 2>&1) || { echo "$out" | grep -E 'ERROR|FAILED|LINE' ; echo "test-db: FAILED"; exit 1; }
 echo "$out" | grep -q 'DB TESTS PASSED' && echo "test-db: PASSED" || { echo "test-db: FAILED (no pass marker)"; exit 1; }

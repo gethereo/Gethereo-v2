@@ -1,4 +1,4 @@
-import { createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-router'
 import { FolderOpen } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
@@ -118,7 +118,11 @@ function Projects() {
               <li key={p.id}>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="break-words">{p.name}</CardTitle>
+                    <CardTitle className="break-words">
+                      <Link to="/projects/$id" params={{ id: p.id }} className="underline-offset-4 hover:underline">
+                        {p.name}
+                      </Link>
+                    </CardTitle>
                     <CardDescription className="line-clamp-2 break-words">{p.idea}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex items-center justify-between gap-3">

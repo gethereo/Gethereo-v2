@@ -6,7 +6,8 @@
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  // Supabase keep-alive: every 3 days at 06:00 UTC (docs/SUPABASE-KEEPALIVE.md). Remove on the Pro plan.
-  "triggers": { "crons": ["0 6 */3 * *"] }
+  // Cron 1: Supabase keep-alive, every 3 days at 06:00 UTC (docs/SUPABASE-KEEPALIVE.md, removable on the Pro plan).
+  // Cron 2: build watchdog, every 5 minutes.
+  "triggers": { "crons": ["0 6 */3 * *", "*/5 * * * *"] }
   // No "routes" here on purpose: the custom domain beta.gethereo.com is added by the owner in the dashboard.
 }

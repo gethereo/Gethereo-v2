@@ -9,10 +9,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "secret-scan": "bash scripts/secret-scan.sh",
+    "bundle-scan": "bash scripts/bundle-scan.sh",
     "test:db": "bash scripts/test-db.sh",
     "test:e2e": "bash scripts/test-e2e.sh",
     "test:scaffold": "vitest run --config vitest.scaffold.config.ts",
-    "check": "npm run secret-scan && npm run typecheck && npm run test && npm run test:db && npm run test:scaffold && npm run build",
+    "check": "npm run secret-scan && npm run typecheck && npm run test && npm run test:db && npm run test:scaffold && npm run build && npm run bundle-scan",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

@@ -22,6 +22,9 @@ export const LIMITS = {
     ttlMs: 20 * 60_000,
     memoryMb: 2048,
     vcpus: 2,
+    diskGb: 3,
+    /** Daytona stops an idle sandbox after this many minutes (the hard stop is ttlMs). */
+    autoStopMinutes: 5,
     /** How long a preview link stays open. */
     previewTtlMs: 15 * 60_000,
   },

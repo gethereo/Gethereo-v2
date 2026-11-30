@@ -1,6 +1,7 @@
 import type { AppEnv } from '../env'
 import type { SandboxProvider } from './types'
 import { SandboxUnavailableError } from './types'
+import { createDaytonaProvider } from './daytona'
 
 /** Default provider: refuses clearly. Builds never run "pretend" in production. */
 export const unavailableProvider: SandboxProvider = {
@@ -8,17 +9,21 @@ export const unavailableProvider: SandboxProvider = {
   async create() {
     throw new SandboxUnavailableError()
   },
+  async connect() {
+    throw new SandboxUnavailableError()
+  },
+  async destroy() {
+    /* nothing was ever created */
+  },
 }
 
-/**
- * Chooses the provider from the environment. Today only "unavailable" is real:
- * the E2B connection is a separate, owner-approved step (ROADMAP, Block 4 gate).
- */
-export function selectProvider(env: AppEnv): SandboxProvider {
-  void env
-  return unavailableProvider
+/** Chooses the provider from the environment: Daytona when its key is present, otherwise "unavailable". */
+export function selectProvider(env: AppEnv, fetchImpl: typeof fetch = fetch): SandboxProvider {
+  const apiKey = env.DAYTONA_API_KEY?.trim()
+  if (!apiKey) return unavailableProvider
+  return createDaytonaProvider({ apiKey, fetchImpl })
 }
 
 export function isSandboxReady(env: AppEnv): boolean {
-  return selectProvider(env).name !== 'unavailable'
+  return Boolean(env.DAYTONA_API_KEY?.trim())
 }

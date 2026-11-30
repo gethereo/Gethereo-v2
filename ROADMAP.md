@@ -1,10 +1,9 @@
 # ROADMAP.md — Gethereo v2
 
 ## Open owner items (kept current)
-- Sandbox provider: **Daytona first** (replaces E2B; free credits, no payment). Needs the owner's Daytona sign-up and an API key stored as the Cloudflare Secret `DAYTONA_API_KEY` (steps in `docs/BLOCK-3-OWNER-STEPS.md`). Not connected yet. Must be settled before Block 4 starts.
-- `SUPABASE_SECRET_KEY` is stored (owner confirmed). The database-backed build store can now be written.
-- Server-side database access for builds and ledger: owner choice pending (docs/BLOCK-3-OWNER-STEPS.md).
-- Apply `supabase/bundles/block-3.sql` in the Supabase SQL editor.
+- Sandbox provider: **Daytona first** (replaces E2B). Connected on the server; real behaviour is proven only after the owner runs the sandbox check and a starter build (Block 3 proof items).
+- `SUPABASE_SECRET_KEY` and `DAYTONA_API_KEY` are stored (owner confirmed). Daytona: $100 free credit, expires 2027-11-30, no card, no auto top-up; the API key expires 2027-02-28 (renew before then).
+- Apply `supabase/bundles/block-3.sql` and then `block-3b.sql` in the Supabase SQL editor, add yourself as admin, run the sandbox check (docs/BLOCK-3-OWNER-STEPS.md).
 - Before any public launch: Supabase email confirmation back ON with a proper sender (Block 6).
 
 Rule: one block at a time. After each block the owner gets the four-line report (Çalışan / Bozuk / Test linki / Sıradaki blok) and must say OK before the next block starts.
@@ -42,19 +41,23 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 
 ## Block 3 — Sandbox build pipeline (no AI yet)
 - [x] `limits.ts` with all hard caps (+ `pricing.ts`), covered by tests
-- [x] Rate limiter: per-user fixed window in the database, fails closed, tested (database tests + unit tests)
-- [x] Sandbox interface (one door for all model-written code) with a provider switch; the default provider is "unavailable" and refuses clearly, so nothing pretends to build
+- [x] Rate limiter: per-user fixed window in the database, fails closed, tested (needs `block-3.sql` applied)
+- [x] Sandbox interface (one door for all model-written code); default provider is "unavailable" and refuses clearly
 - [x] Base scaffold (Vite + React + TS + Tailwind + Supabase) really installs, type-checks, lints, builds and serves (`npm run test:scaffold`)
-- [x] Checks: install, tsc, lint, vite build, smoke test (in order, each with its own time cap, logs scrubbed and size-capped)
-- [x] Build pipeline logic: file caps, wall-clock budget, stop, sandbox always killed, settled exactly once, full refund on anything but success (unit tests)
-- [ ] Apply `supabase/bundles/block-3.sql` in Supabase (owner step; adds the rate-limit function)
-- [ ] Server-side database access for builds, events and ledger (owner decision needed, see `docs/BLOCK-3-OWNER-STEPS.md`)
-- [ ] Durable job + `builds` / `build_events` store + live timeline in UI (waits for the line above)
-- [ ] Stop button + watchdog for stuck builds with auto refund (stop logic exists; button and watchdog wait for database access)
-- [ ] Live preview of the scaffold (auth-gated, short TTL) (needs the real sandbox)
-- [ ] **Daytona connection (free credits, no payment): owner signs up and stores `DAYTONA_API_KEY`. Must be done BEFORE Block 4 starts**
-- [ ] Daytona provider behind the sandbox interface (REST first, SDK only if it proves to run on the Worker), with `ttlMinutes` as a hard server-side lifetime, auto-stop, cpu/memory/disk from `limits.ts`, and cleanup in `finally`
-- [ ] Measure real cost per build while free credits last (see the cost note below)
+- [x] Checks: install, tsc, lint, vite build, smoke test (each time-capped, logs scrubbed and size-capped)
+- [x] Daytona provider behind the interface (plain REST, runs on the Worker; hard `ttlMinutes`, auto-stop, always deleted). Unit-tested against a fake HTTP server
+- [x] Server-side database access (decision A): the Supabase secret key lives only in `src/server/db/admin.ts`; the `service_role` database role has minimal grants and named functions only (migration 0004, database tests)
+- [x] Durable job: a lease-based step runner (one small step per call), so closing the phone never strands a build; settled exactly once; refund on anything but success
+- [x] Stop button (user can only stop their own build) and the 5-minute watchdog cron that drives idle builds to an end
+- [x] Live timeline and Build Receipt on the project page, honest "coming soon" state when builds are unavailable
+- [x] Owner-only sandbox check page (`/admin/sandbox`): creates one small sandbox, runs a command, deletes it, verifies deletion, shows estimated cost
+- [x] Browser bundle scan: no server key names in code sent to browsers (`npm run bundle-scan`)
+- [ ] Apply `block-3.sql` and `block-3b.sql` in Supabase (owner, in that order)
+- [ ] Owner: add yourself as admin (one SQL line) and run the quick check on beta; report the numbers
+- [ ] **Proof against real Daytona**: quick check passes and the sandbox is verified deleted
+- [ ] **Proof of a real starter build** on beta (all five checks pass on Daytona), with measured real cost recorded in the cost note below
+- [ ] Live preview of the scaffold (auth-gated, short TTL): deferred, needs a signed preview-link flow
+- Block 3 stays open until the three proof items above are done.
 
 ### Daytona cost note (to be filled with measurements)
 Verified on the official pricing and billing pages (2026-11-30): $200 free compute for new accounts, no credit card for the free trial, billed per second on reserved resources: vCPU $0.0504/h, memory $0.0162/GiB/h, storage $0.000108/GiB/h (first 5 GiB free). Our planned sandbox (2 vCPU, 2 GiB) is about $0.133/h, which is about $0.0022 per minute, so a 3-minute build is about $0.007 by that formula (estimate, not a measurement). Tier 1 (email verified) pool: 10 vCPU / 10 GiB RAM / 30 GiB disk in total, so about 5 sandboxes of our size at once. The npm registry is reachable on every tier. Free credits have an expiry date: the owner checks it in the Daytona Wallet ("See breakdown and expiration") and writes it here.

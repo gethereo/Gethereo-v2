@@ -1,0 +1,83 @@
+// Pure helpers for showing a build: step states, error wording, receipt text. No server code here.
+export const STEP_IDS = ['install', 'typecheck', 'lint', 'build', 'smoke'] as const
+export type CheckStepId = (typeof STEP_IDS)[number]
+export type StepId = 'sandbox' | CheckStepId
+export type StepState = 'pending' | 'running' | 'passed' | 'failed'
+
+export interface StepView {
+  id: StepId
+  state: StepState
+  durationMs?: number
+  log?: string
+}
+
+type EventLike = { seq: number; type: string; payload: Record<string, unknown> }
+export const FINAL_STATUSES = ['succeeded', 'failed', 'stopped', 'timed_out'] as const
+export const isFinalStatus = (s: string) => (FINAL_STATUSES as readonly string[]).includes(s)
+
+export function deriveSteps(
+  build: { status: string; stepIndex: number; errorCode: string | null },
+  events: EventLike[],
+): StepView[] {
+  const final = isFinalStatus(build.status)
+  const checks = new Map<string, EventLike>()
+  for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
+    if (e.type === 'check' && typeof e.payload.id === 'string') checks.set(e.payload.id, e)
+  }
+  const sandboxProblem = build.errorCode?.startsWith('sandbox_') || build.errorCode?.startsWith('files_')
+  let sandbox: StepState
+  if (checks.size > 0 || build.stepIndex > 0) sandbox = 'passed'
+  else if (final) sandbox = sandboxProblem ? 'failed' : build.status === 'succeeded' ? 'passed' : 'pending'
+  else sandbox = build.status === 'queued' || build.status === 'building' ? 'running' : 'pending'
+
+  const steps: StepView[] = [{ id: 'sandbox', state: sandbox }]
+  for (const id of STEP_IDS) {
+    const e = checks.get(id)
+    let state: StepState = 'pending'
+    if (e) {
+      const p = e.payload.state
+      state = p === 'passed' ? 'passed' : p === 'failed' ? 'failed' : 'running'
+      if (state === 'running' && final) state = 'failed' // stopped or timed out while this step ran
+    }
+    steps.push({
+      id, state,
+      durationMs: typeof e?.payload.durationMs === 'number' ? e.payload.durationMs : undefined,
+      log: typeof e?.payload.log === 'string' ? e.payload.log : undefined,
+    })
+  }
+  return steps
+}
+
+/** Maps a stored error code to a translation key suffix and, for failed checks, the step. */
+export function describeError(code: string | null): { key: string; step?: CheckStepId } {
+  if (!code) return { key: 'unknown' }
+  if (code.startsWith('check_failed:')) {
+    const id = code.slice('check_failed:'.length)
+    return { key: 'check_failed', step: (STEP_IDS as readonly string[]).includes(id) ? (id as CheckStepId) : undefined }
+  }
+  if (code.startsWith('files_rejected')) return { key: 'files_rejected' }
+  const known = ['sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'build_time_limit', 'internal_error']
+  return { key: known.includes(code) ? code : 'unknown' }
+}
+
+export function receiptText(input: {
+  id: string
+  status: string
+  estimated: number
+  reserved: number
+  charged: number
+  refunded: number
+  sandboxSeconds: number
+  steps: StepView[]
+}): string {
+  const pad = (s: string, n: number) => s.padEnd(n, ' ')
+  const lines = [`Gethereo build ${input.id.slice(0, 8)}  ${input.status}`, '']
+  for (const s of input.steps) {
+    const ms = s.durationMs !== undefined ? `${(s.durationMs / 1000).toFixed(1)}s` : ''
+    lines.push(`${pad(s.id, 10)} ${pad(s.state, 8)} ${ms}`.trimEnd())
+  }
+  lines.push('', `${pad('estimated', 10)} ${input.estimated}`, `${pad('reserved', 10)} ${input.reserved}`,
+    `${pad('charged', 10)} ${input.charged}`, `${pad('refunded', 10)} ${input.refunded}`,
+    `${pad('sandbox', 10)} ${input.sandboxSeconds}s`)
+  return lines.join('\n')
+}

@@ -36,11 +36,15 @@ export interface CreateSandboxOptions {
   vcpus: number
 }
 
-export type SandboxProviderName = 'unavailable' | 'e2b'
+export type SandboxProviderName = 'unavailable' | 'daytona' | 'e2b'
 
 export interface SandboxProvider {
   readonly name: SandboxProviderName
   create(options: CreateSandboxOptions): Promise<Sandbox>
+  /** Re-attach to a sandbox created earlier (a build runs over several requests). Throws if it is gone. */
+  connect(id: string): Promise<Sandbox>
+  /** Delete a sandbox by id without attaching to it. Safe to repeat; a missing sandbox counts as deleted. */
+  destroy(id: string): Promise<void>
 }
 
 export class SandboxUnavailableError extends Error {

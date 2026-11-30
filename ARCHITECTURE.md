@@ -168,7 +168,11 @@ Open decision for Block 3: server-side writes to builds/ledger need a privileged
 - `src/server/agent/pipeline.ts`: runs a build against a `BuildStore` interface. Guarantees: sandbox always killed, settled exactly once, refund on anything but success, wall-clock budget, stop support.
 - `templates/base-app/`: the real starter project (installed and built in a real test).
 - `src/server/ratelimit.ts` + `public.rate_limit_hit` (migration 0003): per-user fixed-window limiter that fails closed.
-- Not built yet: the database-backed `BuildStore`, the job runner, the watchdog and the timeline UI. They need server-side database access (see docs/BLOCK-3-OWNER-STEPS.md) and the Daytona connection.
+- `src/server/sandbox/daytona.ts`: the Daytona provider (REST with fetch: sandbox create/get/delete on the control plane, command and file calls through the per-sandbox toolbox address). Hard time-to-live, auto-stop, deletion in every end path.
+- `src/server/builds/advance.ts`: the durable build runner. One small step per call (set up, then one check at a time), progress stored in the database, a lease so only one worker moves a build, so closing the browser never strands it. `src/server.ts` runs a 5-minute watchdog cron that drives idle builds to an end.
+- `src/server/db/admin.ts`: the only file that uses the Supabase secret key. The `service_role` database role has minimal grants and named functions only (migration 0004).
+- Pages: `/projects/$id` (starter build, timeline, Build Receipt, stop) and `/admin/sandbox` (owner-only real sandbox check).
+- Not built yet: live preview (needs a signed preview-link flow) and everything AI (Block 4).
 
 ## 5. Which parts need which secrets
 

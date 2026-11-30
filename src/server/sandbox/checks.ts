@@ -48,6 +48,36 @@ export interface RunChecksOutcome {
   results: CheckResult[]
 }
 
+/** Runs ONE check with a time cap. Never throws: a sandbox error becomes a failed result. */
+export async function runCheck(
+  sandbox: Sandbox,
+  check: CheckDef,
+  options: { timeoutMs: number; now?: () => number },
+): Promise<CheckResult> {
+  const now = options.now ?? Date.now
+  const started = now()
+  try {
+    const r = await sandbox.exec(check.command, { timeoutMs: options.timeoutMs })
+    return {
+      id: check.id,
+      ok: r.exitCode === 0 && !r.timedOut,
+      durationMs: now() - started,
+      exitCode: r.exitCode,
+      timedOut: r.timedOut,
+      log: safeLog(`${r.stdout}\n${r.stderr}`.trim(), LIMITS.output.maxLogBytesPerStep),
+    }
+  } catch (err) {
+    return {
+      id: check.id,
+      ok: false,
+      durationMs: now() - started,
+      exitCode: -1,
+      timedOut: false,
+      log: safeLog(`sandbox error: ${err instanceof Error ? err.message : 'unknown'}`, LIMITS.output.maxLogBytesPerStep),
+    }
+  }
+}
+
 export async function runChecks(sandbox: Sandbox, options: RunChecksOptions = {}): Promise<RunChecksOutcome> {
   const now = options.now ?? Date.now
   const results: CheckResult[] = []
@@ -56,29 +86,8 @@ export async function runChecks(sandbox: Sandbox, options: RunChecksOptions = {}
     const left = options.remainingMs ? options.remainingMs() : Number.POSITIVE_INFINITY
     if (left <= 0) return { ok: false, budgetExhausted: true, results }
     await options.onStart?.(check.id)
-    const started = now()
     const timeoutMs = Math.max(1, Math.min(check.timeoutMs, left))
-    let result: CheckResult
-    try {
-      const r = await sandbox.exec(check.command, { timeoutMs })
-      result = {
-        id: check.id,
-        ok: r.exitCode === 0 && !r.timedOut,
-        durationMs: now() - started,
-        exitCode: r.exitCode,
-        timedOut: r.timedOut,
-        log: safeLog(`${r.stdout}\n${r.stderr}`.trim(), LIMITS.output.maxLogBytesPerStep),
-      }
-    } catch (err) {
-      result = {
-        id: check.id,
-        ok: false,
-        durationMs: now() - started,
-        exitCode: -1,
-        timedOut: false,
-        log: safeLog(`sandbox error: ${err instanceof Error ? err.message : 'unknown'}`, LIMITS.output.maxLogBytesPerStep),
-      }
-    }
+    const result = await runCheck(sandbox, check, { timeoutMs, now })
     results.push(result)
     await options.onResult?.(result)
     if (!result.ok) {
