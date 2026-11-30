@@ -58,6 +58,7 @@ const RULES = `Rules for all code you write:
 - Write only files under src/ or public/, plus index.html. Entry files src/main.tsx and src/App.tsx must keep working.
 - Code must compile with TypeScript strict and pass ESLint (no unused variables, no any, hooks rules).
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
+- Types: the build uses isolatedModules, so import types with 'import type { X } from ...' and export shared types with 'export type'. Define every type used by more than one file ONCE in src/types.ts and import it from there. Never give a component and a type the same name (for example a component MenuItem and a type MenuItem): name types like MenuItemData. Give every callback parameter an explicit type and make every prop a component receives part of its props type.
 - Quality bar, even for a single counter or card: the finish of shadcn/ui. Design tokens as CSS variables in src/index.css; rounded-xl or rounded-2xl surfaces, thin low-contrast borders, a clear type scale, generous spacing, visible focus rings (focus-visible:ring-2), hover and active states (transition-colors or transition-all with duration-200, active:scale-[0.98]), and small purposeful micro-animations (a short fade or slide-in defined as @keyframes in src/index.css, honouring prefers-reduced-motion). Every control must have enough contrast on its background.
 - Responsive and mobile-first. Real copy in the person's language, never lorem ipsum. Keep every file small and readable.
 - Data: if the app stores or lists data, put all access in src/lib/data.ts. When getSupabase() returns null (no database connected), it must fall back to a localStorage-backed demo store with believable seeded sample data, so the app always works in the live preview. Never show an empty or broken screen because a service is missing.
@@ -100,7 +101,7 @@ Answer with ONE compact JSON object and nothing else. Keep every string short (u
  "components": component hierarchy as one short line, for example "App > Header, Counter(Display, Controls)",
  "state": state shape as one short line,
  "files": [{"path": "src/...", "purpose": up to 8 words}]}
-At most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure. Choose a premium, trustworthy look that fits the idea.`
+At most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure. Include src/types.ts when more than one file shares data shapes. Choose a premium, trustworthy look that fits the idea.`
   const { data } = await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)
   const parsed = specSchema.safeParse(stripNulls(data))
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, `blueprint did not match the expected shape (${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}:${i.code}`).join(', ')})`)

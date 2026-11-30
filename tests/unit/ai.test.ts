@@ -215,6 +215,7 @@ describe('architect and worker', () => {
     expect(sys).toContain('senior software architect')
     expect(sys).toContain('Never switch to English on your own')
     expect(sys).toContain('Never open with canned examples')
+    expect(sys).toContain('src/types.ts')
   })
   it('accepts a blueprint with a design identity and still parses older ones without it', async () => {
     const withDesign = JSON.stringify({ ...JSON.parse(SPEC), design: { mood: 'calm luxury', palette: { background: '#0b0d12', accent: '#4aa3ff' }, typography: 'Inter, tight headings' }, dataFlow: 'App holds state' })
@@ -250,6 +251,9 @@ describe('architect and worker', () => {
     expect(files.some((f) => f.path === 'package.json')).toBe(true)
     expect(c.meter.totalTokens).toBe(1500)
     expect(calls[0]?.model).toBe('work/m')
+    expect(calls[0]?.messages[0]?.content).toContain('import type')
+    expect(calls[0]?.messages[0]?.content).toContain('localStorage-backed demo store')
+    expect(calls[0]?.messages[0]?.content).toContain('shadcn/ui')
     expect(calls[0]?.messages[1]?.content).toContain("Architect's blueprint")
     expect(calls[0]?.messages[1]?.content).toContain('calm luxury')
     expect(calls[0]?.maxTokens).toBe(LIMITS.ai.coderMaxOutputTokens)
