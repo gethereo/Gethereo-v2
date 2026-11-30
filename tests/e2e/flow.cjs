@@ -7,6 +7,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const p = await ctx.newPage(); const errs = []
   p.on('pageerror', e => errs.push(String(e))); p.on('console', m => m.type() === 'error' && !/401|Failed to load resource/.test(m.text()) && errs.push(m.text()))
   const U = 'http://localhost:4173'
+  await p.goto(U + '/'); await p.waitForSelector('text=Nasıl çalışır'); ok(await p.isVisible('text=Örnek') && (await p.locator('ol > li').count()) >= 3, 'landing shows the three steps and a receipt clearly labelled as an example')
   await p.goto(U + '/projects'); await p.waitForURL('**/login'); ok(true, 'anon /projects -> /login')
   await p.fill('#email', 'x@example.test'); await p.fill('#password', 'wrongpass1'); await p.click('button[type=submit]')
   await p.waitForSelector('[role=alert]'); ok((await p.textContent('[role=alert]')).includes('yanlış'), 'wrong login shows Turkish error')

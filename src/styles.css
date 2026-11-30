@@ -160,3 +160,6 @@
 .tok-number { color: var(--tok-number); }
 .tok-tag { color: var(--tok-tag); }
 .tok-punct { color: var(--tok-punct); }
+
+@keyframes gh-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }

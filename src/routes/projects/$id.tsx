@@ -1,6 +1,7 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Header } from '~/components/app/Header'
+import { PageSkeleton } from '~/components/app/Skeleton'
 import { BuildPanel } from '~/components/app/BuildPanel'
 import { CodeView } from '~/components/app/CodeView'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
@@ -13,6 +14,7 @@ export const Route = createFileRoute('/projects/$id')({
     if (!context.session.user) throw redirect({ to: '/login' })
   },
   loader: ({ params }) => getProjectPage({ data: { id: params.id } }),
+  pendingComponent: () => <PageSkeleton />,
   component: ProjectPage,
 })
 

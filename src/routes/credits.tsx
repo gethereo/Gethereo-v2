@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from '@tanstack/react-router'
 import { Link } from '@tanstack/react-router'
 import { Header } from '~/components/app/Header'
+import { PageSkeleton } from '~/components/app/Skeleton'
 import { Card, CardContent, CardHeader } from '~/components/ui/card'
 import { useLocale, useT } from '~/i18n/context'
 import { translate, type MessageKey } from '~/i18n'
@@ -12,6 +13,7 @@ export const Route = createFileRoute('/credits')({
     if (!context.session.user) throw redirect({ to: '/login' })
   },
   loader: () => getCredits(),
+  pendingComponent: () => <PageSkeleton />,
   component: Credits,
 })
 

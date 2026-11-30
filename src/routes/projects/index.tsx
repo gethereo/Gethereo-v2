@@ -2,6 +2,7 @@ import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tansta
 import { ChevronRight, FolderOpen } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
+import { PageSkeleton } from '~/components/app/Skeleton'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Label, Textarea } from '~/components/ui/input'
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/projects/')({
     const [projects, balance] = await Promise.all([listProjects(), getBalance()])
     return { projects, balance }
   },
+  pendingComponent: () => <PageSkeleton />,
   component: Projects,
 })
 

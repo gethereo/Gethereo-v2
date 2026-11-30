@@ -237,5 +237,16 @@
   "nav.theme": "Theme",
   "theme.system": "Match device",
   "theme.light": "Light",
-  "theme.dark": "Dark"
+  "theme.dark": "Dark",
+  "how.title": "How it works",
+  "how.1.title": "Describe it",
+  "how.1.body": "Write what you want in plain words.",
+  "how.2.title": "We build and test it",
+  "how.2.body": "Real code is written, built in an isolated sandbox and checked. A failed check is repaired automatically, up to 3 times.",
+  "how.3.title": "You own the code",
+  "how.3.body": "Read every file, download a .zip, take it anywhere.",
+  "example.badge": "Example",
+  "example.title": "A receipt for every build",
+  "example.body": "Every build ends with a receipt: which checks passed, how many repairs it needed, and exactly what was charged or refunded.",
+  "example.note": "Sample numbers, for illustration."
 }

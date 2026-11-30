@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { ReceiptExample } from '~/components/app/ReceiptExample'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { saveDraft } from '~/lib/draft'
@@ -22,10 +23,10 @@ function Landing() {
     void navigate({ to: signedIn ? '/projects' : '/login' })
   }
 
-  const features = [
-    { title: t('feature.tested.title'), body: t('feature.tested.body') },
-    { title: t('feature.code.title'), body: t('feature.code.body') },
-    { title: t('feature.cost.title'), body: t('feature.cost.body') },
+  const steps = [
+    { n: 1, title: t('how.1.title'), body: t('how.1.body') },
+    { n: 2, title: t('how.2.title'), body: t('how.2.body') },
+    { n: 3, title: t('how.3.title'), body: t('how.3.body') },
   ]
 
   return (
@@ -53,15 +54,29 @@ function Landing() {
             <p className="text-center text-sm text-muted-foreground">{t('idea.cost')}</p>
           </form>
         </section>
-        <section className="mt-14 grid gap-4 sm:grid-cols-3">
-          {features.map((f) => (
-            <Card key={f.title}>
-              <CardHeader>
-                <CardTitle>{f.title}</CardTitle>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">{f.body}</CardContent>
-            </Card>
-          ))}
+        <section className="mt-16" aria-labelledby="how-title">
+          <h2 id="how-title" className="text-center text-2xl font-bold tracking-tight">{t('how.title')}</h2>
+          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+            {steps.map((st) => (
+              <li key={st.n}>
+                <Card className="h-full">
+                  <CardHeader>
+                    <span className="num inline-flex size-7 items-center justify-center rounded-full bg-accent-subtle text-sm font-semibold text-primary">{st.n}</span>
+                    <CardTitle className="mt-2">{st.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-sm text-muted-foreground">{st.body}</CardContent>
+                </Card>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section className="mt-16 grid items-center gap-8 md:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight">{t('example.title')}</h2>
+            <p className="mt-3 text-muted-foreground">{t('example.body')}</p>
+            <p className="mt-3 text-sm text-muted-foreground">{t('feature.cost.body')}</p>
+          </div>
+          <ReceiptExample />
         </section>
       </main>
       <footer className="px-4 py-6 text-center text-xs text-muted-foreground">{t('footer.note')}</footer>

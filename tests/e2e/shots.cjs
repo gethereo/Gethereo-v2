@@ -7,6 +7,7 @@ const OUT = process.argv[2]
     const ctx = await b.newContext({ ...devices['iPhone 13'], locale: lang, colorScheme: scheme, extraHTTPHeaders: { 'Accept-Language': lang } })
     const p = await ctx.newPage()
     const U = 'http://localhost:4173'
+    await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${scheme}-0-landing.png`, fullPage: true })
     await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123')
     await p.click('button:has-text("Hesap oluştur"), button[type=submit]').catch(() => {})
     // switch to sign-up mode

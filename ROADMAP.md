@@ -122,7 +122,7 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, light and dark, EN and TR.
 - [ ] Design tokens, Inter + JetBrains Mono (self-hosted), spacing, radius, shadow and motion tokens in `src/styles.css`
 - [ ] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar
-- [ ] Landing page (hero, proof section, honest cost explanation)
+- [x] Landing page (hero with idea box, three-step explanation, receipt example clearly labelled as a sample, honest cost line)
 - [ ] Login / sign-up screens
 - [ ] Projects home (list, cards, search, new project)
 - [ ] Chat / idea-to-build screen with pre-action cost bar
@@ -130,8 +130,8 @@ Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, 
 - [ ] Versions list and version detail
 - [ ] Build Receipt card (live while building, stored with each version)
 - [ ] Cost indicator, live cost meter and balance chip
-- [ ] Empty, error, loading and offline states on every screen
-- [ ] Motion polish with `prefers-reduced-motion` support
+- [~] Empty, error and loading states: loading skeletons on projects, project and credits pages; error and 404 screens; empty states. Still to do: offline banner
+- [x] Motion: 200 ms rise-in on page content, spinners and skeletons, all switched off by `prefers-reduced-motion`
 - [ ] EN/TR copy review for every screen (strings fit, no "unlimited", no competitor claims)
 - [ ] Accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom)
 - [ ] Owner review on a real phone

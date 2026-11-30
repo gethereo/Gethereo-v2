@@ -237,5 +237,16 @@
   "nav.theme": "Tema",
   "theme.system": "Cihaza uy",
   "theme.light": "Açık",
-  "theme.dark": "Koyu"
+  "theme.dark": "Koyu",
+  "how.title": "Nasıl çalışır",
+  "how.1.title": "Anlat",
+  "how.1.body": "Ne istediğini sade kelimelerle yaz.",
+  "how.2.title": "Biz yazıp test ederiz",
+  "how.2.body": "Gerçek kod yazılır, izole bir sandbox'ta derlenir ve kontrol edilir. Başarısız bir kontrol otomatik onarılır, en fazla 3 kez.",
+  "how.3.title": "Kod senindir",
+  "how.3.body": "Her dosyayı oku, .zip olarak indir, istediğin yere götür.",
+  "example.badge": "Örnek",
+  "example.title": "Her build için bir makbuz",
+  "example.body": "Her build bir makbuzla biter: hangi kontroller geçti, kaç onarım gerekti, tam olarak ne harcandı ya da iade edildi.",
+  "example.note": "Örnek rakamlar, açıklama amaçlı."
 }
