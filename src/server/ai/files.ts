@@ -90,3 +90,21 @@ export function mergeEdit(base: SandboxFile[], answer: unknown): FilesResult {
   }
   return finalize(current)
 }
+
+/**
+ * The files a repair needs: the ones a failure report names (compiler, linter and bundler reports all print file
+ * paths), plus the main file for context. Everything else is only listed by path. Falls back to all files when the
+ * report names none, so a repair never has to guess blind.
+ */
+export function relevantFiles(files: SandboxFile[], report: string, always: string[] = ['src/App.tsx']): SandboxFile[] {
+  const known = new Set(files.map((f) => f.path))
+  const wanted = new Set<string>(always.filter((p) => known.has(p)))
+  const mentioned = new Set<string>()
+  for (const m of report.matchAll(/(?:^|[\s('"`=:\/])((?:src|public)\/[\w@./-]+\.[a-z0-9]+|index\.html)/gm)) {
+    const path = m[1]!.replace(/[.,;:)]+$/, '')
+    if (known.has(path)) mentioned.add(path)
+  }
+  if (mentioned.size === 0) return files
+  for (const p of mentioned) wanted.add(p)
+  return files.filter((f) => wanted.has(f.path))
+}

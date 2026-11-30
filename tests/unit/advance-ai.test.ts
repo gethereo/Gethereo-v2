@@ -129,6 +129,39 @@ describe('automatic repair rounds', () => {
     expect(s.store.statuses).toContain('fixing')
   })
 
+  it('type check, lint and build all failing cost ONE repair round: one combined repair call, and the checks run again after it', async () => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), filesJson({ 'src/App.tsx': APP_V2 })] })
+    // each of the three fails the first time it runs and passes after the repair
+    for (const cmd of [typecheck, CHECKS[2]!.command, CHECKS[3]!.command]) {
+      let n = 0
+      s.sandbox.script.set(cmd, async () => (++n === 1 ? { ...FAIL, stdout: `error in ${cmd}` } : { exitCode: 0, stdout: 'ok', stderr: '', timedOut: false }))
+    }
+    const r = await s.run()
+    expect(r).toMatchObject({ status: 'succeeded' })
+    expect(s.store.settled[0]?.breakdown).toMatchObject({ fixRounds: 1 })
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m']) // blueprint, code, ONE repair
+    const repairPrompt = s.calls[2]?.messages[1]?.content ?? ''
+    for (const step of ['typecheck', 'lint', 'build']) expect(repairPrompt).toContain(`=== ${step} ===`)
+    // the three checks ran BEFORE the one repair, not one per round
+    const firstRepairAt = s.sandbox.commands.indexOf(CHECKS[3]!.command)
+    expect(firstRepairAt).toBeGreaterThan(-1)
+    const fixEvents = s.store.events.filter((e) => e.type === 'fix')
+    expect(fixEvents.map((e) => e.payload.state)).toEqual(['running', 'applied'])
+    expect(fixEvents[0]?.payload.steps).toEqual(['typecheck', 'lint', 'build'])
+  })
+
+  it('a failing build alone (type check and lint passed) is one repair too, and the smoke test is not run before the repair', async () => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), filesJson({ 'src/App.tsx': APP_V2 })] })
+    let n = 0
+    const build = CHECKS[3]!.command
+    s.sandbox.script.set(build, async () => (++n === 1 ? FAIL : { exitCode: 0, stdout: 'ok', stderr: '', timedOut: false }))
+    expect(await s.run()).toMatchObject({ status: 'succeeded' })
+    expect(s.store.settled[0]?.breakdown).toMatchObject({ fixRounds: 1 })
+    const order = s.sandbox.commands
+    expect(order.indexOf(build)).toBeGreaterThan(-1)
+    expect(order.slice(0, order.indexOf(build) + 1).some((c) => c === CHECKS[4]!.command)).toBe(false)
+  })
+
   it('gives up after 3 rounds, refunds everything and says how many were used', async () => {
     // repairs 1 and 2: the worker alone; before repair 3 the architect gives one short piece of advice
     const answers = [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), filesJson({ 'src/App.tsx': `// try 1\n${APP_V1}` }), filesJson({ 'src/App.tsx': `// try 2\n${APP_V1}` }), JSON.stringify({ advice: 'Check the prop types.' }), filesJson({ 'src/App.tsx': `// try 3\n${APP_V1}` })]

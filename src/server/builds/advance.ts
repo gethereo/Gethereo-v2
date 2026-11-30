@@ -1,7 +1,7 @@
 import type { OpenRouter } from '../ai/openrouter'
 import { AiError, UsageMeter } from '../ai/openrouter'
 import { changedFiles } from '../ai/files'
-import { blueprintSummary, designBlueprint, editProject, fixProject, writeProject, type Spec } from '../ai/generate'
+import { blueprintSummary, designBlueprint, editProject, fixProject, writeProject, type CheckFailure, type Spec } from '../ai/generate'
 import type { Models } from '../config/models'
 import { prepareEventPayload } from '../agent/events'
 import type { FinalStatus } from '../agent/types'
@@ -16,6 +16,9 @@ import type { AdvanceResult, BuildRecord, FilesProvider, JobStore } from './type
 
 /** How long one worker keeps a build before another may take over (a step can take up to 3 minutes). */
 export const LEASE_SECONDS = 240
+
+/** Checks that do not depend on each other: all of them are run before the model is asked to repair anything. */
+const GATE = new Set(['typecheck', 'lint', 'build'])
 
 export interface AiDeps {
   client: OpenRouter
@@ -182,18 +185,35 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       // The model may repair code problems. A failed install is about packages, which it may not change.
       const repairable = rec.mode === 'ai' && deps.ai && files && check.id !== 'install' && rec.fixRound < LIMITS.maxFixRounds
       if (repairable) {
+        // ONE repair round for ALL the problems: the type check, the lint and the build do not depend on each other,
+        // so the ones after the first failure are run now, and the model gets one combined report.
+        const failures: CheckFailure[] = [{ step: result.id, log: result.log }]
+        if (GATE.has(check.id)) {
+          for (let j = rec.stepIndex + 1; j < CHECKS.length && GATE.has(CHECKS[j]!.id); j++) {
+            const next = CHECKS[j]!
+            const room = LIMITS.build.wallClockMs - (now() - rec.startedAt)
+            if (room <= 0) return await finish('timed_out', 'build_time_limit')
+            await emit('check', { id: next.id, state: 'running' })
+            const r = await runCheck(sandbox, next, { timeoutMs: Math.max(1, Math.min(next.timeoutMs, room)), now })
+            await emit('check', { id: r.id, state: r.ok ? 'passed' : 'failed', ok: r.ok, durationMs: r.durationMs, log: r.log })
+            if (!r.ok) {
+              if (r.timedOut && room < next.timeoutMs) return await finish('timed_out', 'build_time_limit')
+              failures.push({ step: r.id, log: r.log })
+            }
+          }
+        }
         const round = rec.fixRound + 1
         await deps.store.update(rec.id, { status: 'fixing', fixRound: round }, false)
-        await emit('fix', { round, step: check.id, state: 'running' })
+        await emit('fix', { round, step: failures[0]!.step, steps: failures.map((f) => f.step), state: 'running' })
         try {
-          const fixed = await fixProject({ ai: deps.ai!.client, meter, models: deps.ai!.models }, check.id, result.log, files!, round)
+          const fixed = await fixProject({ ai: deps.ai!.client, meter, models: deps.ai!.models }, failures, files!, round)
           const changed = changedFiles(files!, fixed)
           const fileCheck = checkFileSet(fixed)
           if (!fileCheck.ok) return await finish('failed', `files_rejected:${fileCheck.reason}`)
           await sandbox.writeFiles(changed)
           await deps.store.saveArtifacts(rec.id, rec.userId, { files: fixed })
           await saveUsage()
-          await emit('fix', { round, step: check.id, state: 'applied', changed: changed.map((f) => f.path).slice(0, 20) })
+          await emit('fix', { round, step: failures[0]!.step, steps: failures.map((f) => f.step), state: 'applied', changed: changed.map((f) => f.path).slice(0, 20) })
         } catch (err) {
           await saveUsage().catch(() => undefined)
           return await failAi(err)

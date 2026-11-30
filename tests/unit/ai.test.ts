@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AiError, UsageMeter, createOpenRouter, extractJson, parseChat } from '../../src/server/ai/openrouter'
-import { changedFiles, filesForPrompt, isWritablePath, mergeEdit, mergeFiles } from '../../src/server/ai/files'
+import { changedFiles, filesForPrompt, isWritablePath, mergeEdit, mergeFiles, relevantFiles } from '../../src/server/ai/files'
 import { designBlueprint, editProject, fixProject, writeProject } from '../../src/server/ai/generate'
 import { DEFAULT_MODELS, resolveModel, resolveModels } from '../../src/server/config/models'
 import { LIMITS } from '../../src/server/config/limits'
@@ -225,6 +225,50 @@ describe('the icon list in the rules', () => {
   })
 })
 
+describe('repair with one combined report and only the relevant files', () => {
+  const proj = [
+    ...starter.filter((f) => !f.path.startsWith('src/components/') && f.path !== 'src/lib/images.ts'),
+    { path: 'src/components/A.tsx', content: 'export const A = 1' },
+    { path: 'src/components/B.tsx', content: 'export const B = 2' },
+    { path: 'src/components/C.tsx', content: 'export const C = 3' },
+  ]
+  it('finds the files a report names, in compiler, linter and bundler formats, and always keeps the main file', () => {
+    const report = "src/components/A.tsx(3,1): error TS2322\n/home/daytona/app/src/components/B.tsx\n  13:20  error  Unexpected any\n[plugin x] /home/daytona/app/src/index.css"
+    expect(relevantFiles(proj, report).map((f) => f.path).sort()).toEqual(['src/App.tsx', 'src/components/A.tsx', 'src/components/B.tsx', 'src/index.css'])
+  })
+  it('falls back to all files when the report names none, and ignores paths that do not exist', () => {
+    expect(relevantFiles(proj, 'something failed')).toHaveLength(proj.length)
+    expect(relevantFiles(proj, 'src/components/Nope.tsx(1,1): error')).toHaveLength(proj.length)
+  })
+  it('sends ONE combined report for all failures and shows only the named files in full', async () => {
+    const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
+    await fixProject(c, [
+      { step: 'typecheck', log: "src/components/A.tsx(3,1): error TS2322: bad" },
+      { step: 'lint', log: "/home/daytona/app/src/components/B.tsx\n  1:1 error no-any" },
+      { step: 'build', log: 'Error: Cannot apply unknown utility class bg-background in /home/daytona/app/src/index.css' },
+    ], proj, 1)
+    expect(calls).toHaveLength(1)
+    const user = calls[0]?.messages[1]?.content ?? ''
+    expect(user).toContain('Failed checks: typecheck, lint, build (repair attempt 1 of 3)')
+    expect(user).toContain('=== typecheck ===')
+    expect(user).toContain('=== lint ===')
+    expect(user).toContain('=== build ===')
+    expect(user).toContain('--- src/components/A.tsx')
+    expect(user).toContain('--- src/components/B.tsx')
+    expect(user).toContain('--- src/index.css')
+    expect(user).not.toContain('--- src/components/C.tsx') // not named in the report: listed by path only
+    expect(user).toContain('src/components/C.tsx') // ...but the model still knows it exists
+    expect(calls[0]?.messages[0]?.content).toContain('ALL the failures in this one answer')
+  })
+  it('gives every failure its own share of the report, so a noisy one cannot crowd out the others', async () => {
+    const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
+    await fixProject(c, [{ step: 'typecheck', log: 'x'.repeat(20_000) }, { step: 'lint', log: 'LINT-ERROR-AT-THE-END' }], proj, 1)
+    const user = calls[0]?.messages[1]?.content ?? ''
+    expect(user).toContain('LINT-ERROR-AT-THE-END')
+    expect(user.length).toBeLessThan(LIMITS.ai.maxContextChars + 12_000)
+  })
+})
+
 describe('architect and worker', () => {
   it('stage 1: the architect gets the idea fenced as data, a small output limit, and writes no code', async () => {
     const { ctx: c, calls } = ctx([SPEC])
@@ -369,7 +413,7 @@ describe('architect and worker', () => {
   it('repairs 1 and 2 are the worker alone', async () => {
     for (const round of [1, 2]) {
       const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
-      await fixProject(c, 'lint', 'log', starter, round)
+      await fixProject(c, [{ step: 'lint', log: 'log' }], starter, round)
       expect(calls).toHaveLength(1)
       expect(calls[0]?.model).toBe('work/m')
       expect(calls[0]?.messages[1]?.content).not.toContain("Architect's advice")
@@ -377,7 +421,7 @@ describe('architect and worker', () => {
   })
   it('after two failed repairs the architect gives short advice and the worker uses it', async () => {
     const { ctx: c, calls } = ctx([JSON.stringify({ advice: 'The type error comes from the props of Card; align the types.' }), filesJson({ 'src/App.tsx': 'fixed' })])
-    await fixProject(c, 'typecheck', 'error TS2322', starter, 3)
+    await fixProject(c, [{ step: 'typecheck', log: 'error TS2322' }], starter, 3)
     expect(calls).toHaveLength(2)
     expect(calls[0]?.model).toBe('arch/m')
     expect(calls[0]?.maxTokens).toBe(LIMITS.ai.adviceMaxOutputTokens)
@@ -388,15 +432,15 @@ describe('architect and worker', () => {
   })
   it('a failing advice call never fails the repair: the worker simply goes on without it', async () => {
     const { ctx: c, calls } = ctx([new Error('network'), filesJson({ 'src/App.tsx': 'fixed' })])
-    const out = await fixProject(c, 'build', 'log', starter, 3)
+    const out = await fixProject(c, [{ step: 'build', log: 'log' }], starter, 3)
     expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('fixed')
     expect(calls[1]?.messages[1]?.content).not.toContain("Architect's advice")
   })
   it('a fix request carries the failing step and the end of the log', async () => {
     const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
-    await fixProject(c, 'typecheck', 'x'.repeat(10_000) + 'error TS2322 at the end', starter, 2)
+    await fixProject(c, [{ step: 'typecheck', log: 'x'.repeat(10_000) + 'error TS2322 at the end' }], starter, 2)
     const user = calls[0]?.messages[1]?.content ?? ''
-    expect(user).toContain('Failed check: typecheck')
+    expect(user).toContain('Failed checks: typecheck')
     expect(user).toContain('attempt 2 of 3')
     expect(user).toContain('error TS2322 at the end')
     expect(user.length).toBeLessThan(LIMITS.ai.maxContextChars + 9000)
