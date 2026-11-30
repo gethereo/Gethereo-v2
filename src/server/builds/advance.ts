@@ -269,7 +269,10 @@ async function setup(
   await emit('status', { status: 'building' })
   try {
     await sandbox.writeFiles(files)
-  } catch {
+  } catch (err) {
+    const detail = safeLog(sandboxErrorDetail(err) ?? (err instanceof Error ? `${err.name}: ${err.message}` : 'no detail'), 400)
+    console.error('sandbox write FAILED', JSON.stringify({ detail }))
+    await emit('log', { reason: 'sandbox_write_failed', detail })
     return finish('failed', 'sandbox_write_failed')
   }
   await deps.store.update(rec.id, { stepIndex: 0 }, true)

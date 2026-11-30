@@ -162,7 +162,7 @@ class DaytonaSandbox implements Sandbox {
   async writeFiles(files: SandboxFile[]): Promise<void> {
     const dirs = [...new Set(files.map((f) => f.path.split('/').slice(0, -1).join('/')).filter(Boolean))]
     const mk = await this.exec(`mkdir -p ${['', ...dirs].map((d) => shellQuote(`${WORKDIR}/${d}`)).join(' ')}`, { timeoutMs: 30_000 })
-    if (mk.exitCode !== 0) throw new DaytonaError('http_error', 500)
+    if (mk.exitCode !== 0) throw new DaytonaError('http_error', 500, scrubSecrets(`mkdir exit ${mk.exitCode}${mk.timedOut ? ' (timed out)' : ''}: ${(mk.stderr || mk.stdout).replace(/\s+/g, ' ').slice(0, 150)}`))
     for (let i = 0; i < files.length; i += 40) {
       const form = new FormData()
       files.slice(i, i + 40).forEach((f, idx) => {
