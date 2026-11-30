@@ -35,3 +35,27 @@ describe('starter packages', () => {
     expect(photo).toContain("from 'lucide-react'")
   })
 })
+
+describe('starter building blocks', () => {
+  const ui = readFileSync('templates/base-app/src/components/ui.tsx', 'utf8')
+  it('ships filled buttons, an icon badge, bento cards, a container and sections with the agreed classes', () => {
+    for (const name of ['Container', 'Button', 'ButtonLink', 'IconBadge', 'Card', 'Section']) expect(ui).toContain(`export function ${name}(`)
+    expect(ui).toContain('px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-lg hover:opacity-90 active:scale-95 transition-all')
+    expect(ui).toContain('w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4')
+    expect(ui).toContain('rounded-2xl p-6 bg-slate-900/60 border border-slate-800 shadow-sm hover:border-primary/40 transition-all')
+    expect(ui).toContain('max-w-7xl px-4 sm:px-6 lg:px-8')
+  })
+  it('declares the primary colours the blocks use, so the build never fails on an unknown utility', () => {
+    const css = readFileSync('templates/base-app/src/index.css.tpl', 'utf8')
+    expect(css).toContain('@theme')
+    expect(css).toContain('--color-primary:')
+    expect(css).toContain('--color-primary-foreground:')
+  })
+  it('the starter page itself follows the pattern (two-column hero with a photo, filled button, cards with icons)', () => {
+    const app = readFileSync('templates/base-app/src/App.tsx', 'utf8')
+    expect(app).toContain('lg:grid-cols-2')
+    expect(app).toContain('<Photo')
+    expect(app).toContain('<Button>')
+    expect(app).toContain('<IconBadge')
+  })
+})
