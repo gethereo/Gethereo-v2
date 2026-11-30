@@ -111,6 +111,42 @@ export function undefinedNames(js: string): string[] {
   return missing
 }
 
+/** End index of a JSX opening tag that starts at `from` (its `<`), skipping braces and quotes. */
+function tagEnd(src: string, from: number): number {
+  let depth = 0
+  let quote = ''
+  for (let i = from; i < src.length && i < from + 2_000; i++) {
+    const ch = src[i]!
+    if (quote) { if (ch === quote && src[i - 1] !== '\\') quote = ''; continue }
+    if (depth > 0 && (ch === '"' || ch === "'" || ch === '`')) { quote = ch; continue }
+    if (ch === '{') depth++
+    else if (ch === '}') depth--
+    else if (ch === '>' && depth === 0 && src[i - 1] !== '=') return i
+  }
+  return -1
+}
+
+/**
+ * Fake or dead controls, the usual sign of a page that only looks finished: console.log as an action, an empty
+ * handler, a TODO, a button without any action. Found in the source text, reported like a compiler error so the repair fixes it.
+ */
+export function deadControls(src: string): string[] {
+  const out: string[] = []
+  if (/\bconsole\.(log|info|debug)\s*\(/.test(src)) out.push('console.log is not an action: the control must really do something (open a modal, change state, filter, add, show a toast)')
+  if (/\bon[A-Z]\w*\s*=\s*\{\s*(?:async\s*)?\(\s*[\w\s,:]*\)\s*=>\s*\{\s*\}\s*\}/.test(src)) out.push('empty event handler (() => {}): give it a real action')
+  if (/(?:\/\/|\/\*|\{\/\*)\s*TODO\b|\bTODO:/.test(src)) out.push('TODO left in the code: finish the feature')
+  if (!/<form\b/.test(src)) {
+    let dead = 0
+    for (const m of src.matchAll(/<(?:button|Button)(?=[\s>/])/g)) {
+      const end = tagEnd(src, m.index!)
+      const tag = end > 0 ? src.slice(m.index!, end) : ''
+      if (tag && !/\bon[A-Z]\w*\s*=|\.\.\.|\bdisabled\b|\btype\s*=\s*["']submit|\bhref\s*=|\basChild\b/.test(tag)) dead++
+    }
+    if (dead > 0) out.push(`${dead} button${dead > 1 ? 's have' : ' has'} no onClick: every button must do a real action`)
+  }
+  return out
+}
+
 /** Syntax and import problems of the project, without building the page. */
 export function checkProject(files: BundleFile[]): BundleIssue[] {
   const r = bundleProject(files, { onlyCheck: true })
@@ -159,6 +195,7 @@ export function bundleProject(files: BundleFile[], opts: { title?: string; onlyC
     for (const name of undefinedNames(js)) {
       issues.push({ path: f.path, message: `Cannot find name '${name}'${LUCIDE_NAMES.has(name) ? " (import it from 'lucide-react')" : /^use(State|Effect|Memo|Callback|Ref|Context|Reducer|Id|LayoutEffect)$/.test(name) ? " (import it from 'react')" : ''}` })
     }
+    if (f.path !== 'src/components/ui.tsx') for (const message of deadControls(f.content)) issues.push({ path: f.path, message })
     // 2. do the imported names exist?
     for (const imp of importsOf(f.content)) {
       if (imp.source === 'lucide-react') {
@@ -213,7 +250,7 @@ function __load(p){
 }
 globalThis.__ENV__={};
 __load('src/main.tsx');`
-  const overlay = `window.addEventListener('error',function(e){gh(e.message)});window.addEventListener('unhandledrejection',function(e){gh(String(e.reason&&e.reason.message||e.reason))});function gh(m){var d=document.getElementById('gh-error')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'gh-error'}));d.style.cssText='position:fixed;inset:auto 0 0 0;margin:0;padding:12px;background:#2a0f14;color:#ffb4bd;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;z-index:99999';d.textContent='Preview error: '+m}`
+  const overlay = `window.addEventListener('error',function(e){gh(e.message)});window.addEventListener('unhandledrejection',function(e){gh(String(e.reason&&e.reason.message||e.reason))});function gh(m){m=String(m);if(globalThis.__GH_PUBLIC__||/SecurityError|origin|cross-origin|Blocked a frame|sandboxed|localStorage|sessionStorage|Script error/i.test(m))return;var d=document.getElementById('gh-error')||document.body.appendChild(Object.assign(document.createElement('pre'),{id:'gh-error'}));d.style.cssText='position:fixed;inset:auto 0 0 0;margin:0;padding:12px;background:#2a0f14;color:#ffb4bd;font:12px/1.4 ui-monospace,monospace;white-space:pre-wrap;z-index:99999';d.textContent='Preview error: '+m}`
   const title = (opts.title ?? 'Preview').replace(/[<>&"]/g, '')
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title>

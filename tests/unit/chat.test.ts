@@ -144,3 +144,12 @@ describe('the chat knows how the latest build went', () => {
     expect(calls[0]?.messages[1]?.content).toContain('FAILED')
   })
 })
+
+describe('one turn to a build', () => {
+  it('the opening prompt asks for a build with defaults, at most one question', () => {
+    const p = buildChatPrompt({ idea: 'x', files: null, history: [], message: 'a car rental site with booking', opening: true })
+    expect(p).toContain('do NOT start an interview')
+    expect(p).toContain('exactly ONE short question')
+    expect(p).not.toContain('at most two short questions')
+  })
+})

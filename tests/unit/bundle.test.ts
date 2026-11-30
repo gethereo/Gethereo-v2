@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { EXTERNAL_URLS, VERSIONS, bundleProject, checkProject, issueReport } from '../../src/server/preview/bundle'
+import { EXTERNAL_URLS, VERSIONS, bundleProject, checkProject, issueReport, deadControls } from '../../src/server/preview/bundle'
 import { LUCIDE_NAMES, LUCIDE_VERSION } from '../../src/server/preview/lucide-names'
 import { getScaffoldFiles } from '../../src/server/templates/scaffold'
 
@@ -144,5 +144,28 @@ describe('the page it writes', () => {
       expect(n in lucide).toBe(true)
     }
     expect(LUCIDE_NAMES.has('Tooth')).toBe(false)
+  })
+})
+
+describe('dead and fake controls', () => {
+  it('finds console.log, empty handlers, TODO and buttons without an action', () => {
+    expect(deadControls('<button onClick={() => console.log("x")}>a</button>').join()).toMatch(/console\.log/)
+    expect(deadControls('<Button onClick={() => {}}>a</Button>').join()).toMatch(/empty event handler/)
+    expect(deadControls('// TODO: later\nconst a = 1').join()).toMatch(/TODO/)
+    expect(deadControls('<Button variant="secondary">Book</Button>').join()).toMatch(/no onClick/)
+  })
+  it('accepts real controls', () => {
+    expect(deadControls('<Button onClick={() => setOpen(true)}>Open</Button>')).toEqual([])
+    expect(deadControls('<button type="button" onClick={(e) => { go(e) }}>a</button>')).toEqual([])
+    expect(deadControls('<form onSubmit={send}><Button>Send</Button></form>')).toEqual([])
+  })
+  it('the starter itself has none', () => {
+    const app = getScaffoldFiles().find((f) => f.path === 'src/App.tsx')!.content
+    expect(deadControls(app)).toEqual([])
+  })
+  it('a project with a dead button is reported as an issue', () => {
+    const app = "import { Button } from './components/ui'\nexport default function App() { return <Button>Book</Button> }\n"
+    const files = getScaffoldFiles().map((f) => (f.path === 'src/App.tsx' ? { ...f, content: app } : f))
+    expect(checkProject(files).map((i) => i.message).join()).toMatch(/no onClick/)
   })
 })

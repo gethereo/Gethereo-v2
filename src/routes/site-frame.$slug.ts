@@ -19,7 +19,7 @@ export const Route = createFileRoute('/site-frame/$slug')({
         const { data: version } = await admin.from('versions').select('preview_html').eq('id', s.version_id).maybeSingle()
         const html = (version as { preview_html: string | null } | null)?.preview_html
         if (!html) return notFound()
-        return new Response(buildSrcDoc(html), { headers: { ...previewResponseHeaders(), 'cache-control': 'public, max-age=60, s-maxage=300' } })
+        return new Response(buildSrcDoc(html, { public: true }), { headers: { ...previewResponseHeaders(), 'cache-control': 'public, max-age=60, s-maxage=300' } })
       },
     },
   },

@@ -40,7 +40,7 @@ describe('site shell', () => {
     expect(html).toContain('My &lt;b&gt;&quot;site&quot;&lt;/b&gt; &amp; co')
   })
   it('puts the site in a sandboxed frame without same-origin, and the badge in its own strip below it', () => {
-    expect(html).toContain('sandbox="allow-scripts allow-forms allow-popups"')
+    expect(html).toContain('sandbox="allow-scripts allow-forms allow-popups allow-modals"')
     expect(html).not.toContain('allow-same-origin')
     expect(html.indexOf('<iframe')).toBeLessThan(html.indexOf('<footer>'))
     expect(html).not.toMatch(/position:\s*(fixed|absolute)/)

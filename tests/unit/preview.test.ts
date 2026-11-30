@@ -42,7 +42,7 @@ import { previewResponseHeaders } from '../../src/lib/preview'
 describe('stand-alone preview page headers', () => {
   const h = previewResponseHeaders()
   it('sandboxes the page without same-origin, so model-written code cannot reach our cookies or storage', () => {
-    expect(h['content-security-policy']).toMatch(/^sandbox allow-scripts allow-forms allow-popups;/)
+    expect(h['content-security-policy']).toMatch(/^sandbox allow-scripts allow-forms allow-popups allow-modals;/)
     expect(h['content-security-policy']).not.toContain('allow-same-origin')
     expect(h['content-security-policy']).not.toContain('allow-top-navigation')
     expect(h['content-security-policy']).toContain("default-src 'none'")
@@ -62,5 +62,13 @@ describe('images in the preview', () => {
     expect(img).toContain('data:')
     expect(img).not.toContain('http:')
     expect(img).not.toContain('*')
+  })
+})
+
+describe('published pages never show the debug strip', () => {
+  it('marks a public document and keeps the strip logic quiet for origin errors', async () => {
+    const { buildSrcDoc } = await import('../../src/lib/preview')
+    expect(buildSrcDoc('<html><head></head><body></body></html>', { public: true })).toContain('__GH_PUBLIC__=true')
+    expect(buildSrcDoc('<html><head></head><body></body></html>')).not.toContain('__GH_PUBLIC__')
   })
 })

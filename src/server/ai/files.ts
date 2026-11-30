@@ -9,7 +9,7 @@ import type { SandboxFile } from '../sandbox/types'
  */
 export function isWritablePath(path: string): boolean {
   if (!checkPath(path).ok) return false
-  return path === 'index.html' || path.startsWith('src/') || path.startsWith('public/')
+  return path === 'index.html' || path === 'supabase/schema.sql' || path.startsWith('src/') || path.startsWith('public/')
 }
 
 export const fileSchema = z.object({ path: z.string().min(1).max(LIMITS.output.maxPathLength), content: z.string().max(LIMITS.output.maxFileBytes) })

@@ -5,7 +5,7 @@
  */
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
-export const SITE_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups'
+export const SITE_FRAME_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals'
 
 export function buildSiteShell(o: { title: string; appSrc: string; badge: string; lang: string }): string {
   return `<!doctype html>

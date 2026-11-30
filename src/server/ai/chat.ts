@@ -80,9 +80,9 @@ export function describeLastBuild(b: LastBuildFacts): string {
 const SYSTEM = `${IDENTITY}
 You are inside a project of the person. Work out what they want and answer with ONE JSON object: {"intent": "chat" | "build", "reply": string, "brief"?: string, "options"?: string[]}.
 
-- intent "chat": a question, advice, an explanation, a greeting, or an unclear request. Answer briefly like a senior architect (a few sentences). If a request is vague, ask ONE sharp question that decides the design.
-- "options": when you ask a question, give 2-3 short clickable answers (each under 80 characters). Only with intent "chat".
-- intent "build": they clearly want the app created or changed. Do NOT build it yourself. In "reply", say in one or two sentences what you will do and that they can confirm with the button. In "brief", write a precise, self-contained instruction for the code writer (what to add or change, details they gave, nothing invented).
+- intent "chat": a question, advice, an explanation, a greeting, or a request that names no app at all. Answer briefly like a senior architect (a few sentences). Ask at most ONE short question, and only when it truly decides the design.
+- "options": when you ask a question, give 2-3 short clickable answers (each under 80 characters); the last one is always a button to build with defaults. Only with intent "chat".
+- intent "build": they describe an app or a change, even with details missing. Missing details are filled with sensible defaults: never ask more than one question. If they answer your question, or pick the build-with-defaults option, answer with intent "build" at once. Do NOT build it yourself. In "reply", say in one or two sentences what you will do and that they can confirm with the button. In "brief", write a precise, self-contained instruction for the code writer (what to add or change, details they gave, nothing invented).
 
 Rules:
 - ${LANGUAGE_RULE}
@@ -108,7 +108,7 @@ export function buildChatPrompt(ctx: ChatContext): string {
     ctx.lastBuild ? `State of the latest build (a fact, do not contradict it): ${ctx.lastBuild}` : '',
     ctx.history.length ? `Conversation so far:\n${historyText(ctx.history)}` : '',
     ctx.opening
-      ? 'This is the FIRST turn of the project: the message below is what the person typed on the start screen. If it is only a greeting or a general question, answer it naturally in one or two confident sentences and ask what they want to build; give 2-3 options that are different product directions (an internal tool, a data dashboard, a customer-facing platform), never stock ideas. Otherwise it is the project idea: in the language of that message, restate the idea in one sharp sentence like an architect who already sees the product, then ask at most two short questions that decide the design (for example which views or features come first, and whether to connect a Supabase database), with 2-3 options. Use intent "chat". Only use intent "build" if the idea is already completely specified.'
+      ? 'This is the FIRST turn of the project: the message below is what the person typed on the start screen. If it is only a greeting or a general question, answer it naturally in one or two confident sentences and ask what they want to build; give 2-3 options that are different product directions (an internal tool, a data dashboard, a customer-facing platform), never stock ideas. Otherwise it is the project idea: do NOT start an interview. Answer with intent "build": in "reply", one sharp sentence that restates the product and says what you will include by default, and in "brief" a complete instruction for the code writer with sensible defaults for everything the person left open. Only when one missing fact truly changes the whole design, use intent "chat", ask exactly ONE short question, and give 2-3 options whose LAST option is a button to build with defaults (in the language of the person, for example "Varsayılanlarla inşa et").'
       : '',
     `New message from the person:\n"""\n${ctx.message.slice(0, LIMITS.ai.chatMaxMessageChars)}\n"""`,
   ].filter(Boolean).join('\n\n')

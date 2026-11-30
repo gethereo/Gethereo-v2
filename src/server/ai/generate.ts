@@ -41,6 +41,10 @@ export const specSchema = z.object({
   components: clip(600).optional(),
   state: clip(400).optional(),
   dataFlow: clip(500).optional(),
+  /** Which control does what: "button -> state change -> callback prop passed down". Keeps the screens wired together. */
+  interactions: z.array(clip(200)).transform((a) => a.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 10)).optional(),
+  /** True when the app stores or lists data: the worker then also writes supabase/schema.sql. */
+  database: z.unknown().transform((v) => v === true || v === 'true').optional(),
 })
 export type Spec = z.output<typeof specSchema>
 
@@ -58,7 +62,7 @@ const RULES = `Rules for all code you write:
 - Use ONLY these packages: react, react-dom, @supabase/supabase-js, lucide-react. Do not import anything else. Do not change package.json or config files.
 - Icons: ALWAYS use lucide-react components (import { Search, Receipt, User } from 'lucide-react'; <Search className="size-5" aria-hidden />). NEVER use Material Symbols or Material Icons, icon fonts, emoji as icons, or icon names written as plain text (a word like search or person on screen is a bug). Use ONLY icon names from this list (anything else may not exist and breaks the build; if no icon fits, pick the closest one or Sparkles): ${SAFE_ICONS.join(', ')}.
 - Images: NEVER write a local image path (like /placeholder.jpg) and never invent a photo address. For photos import { photo } from './lib/images' and use photo(category, index), with category one of cars, food, realestate, people, tech, business, fashion, health, travel, fitness, education, finance, music, nature, interior (pick the one that fits the app's field; use different indexes for different items). Always render pictures with the Photo component from src/components/Photo.tsx: <Photo src={photo('cars', 2)} alt="..." className="h-full w-full object-cover" />. It shows a calm placeholder instead of a broken picture if an address does not load. If you must write a plain <img>, add onError={(e) => { e.currentTarget.style.display = 'none' }}. For illustrations without a photo use inline SVG or CSS gradients.
-- Write only files under src/ or public/, plus index.html. Entry files src/main.tsx and src/App.tsx must keep working.
+- Write only files under src/ or public/, plus index.html (and supabase/schema.sql when the app stores data). Entry files src/main.tsx and src/App.tsx must keep working.
 - Code must compile with TypeScript strict and pass ESLint (no unused variables, no any, hooks rules).
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
 - Tailwind v4 (not v3): there is NO tailwind.config.js. A custom colour or font used as a class (bg-brand, text-ink, font-display) must be declared inside an @theme block in src/index.css, for example @theme { --color-brand: #4aa3ff; --color-ink: #0b0d12; }, then bg-brand and text-ink work. Never use @apply with a class that is not built in or declared in @theme (an unknown utility breaks the build). For a one-off value use an arbitrary value like bg-[#0b0d12] or bg-[var(--surface)].
@@ -74,6 +78,9 @@ const RULES = `Rules for all code you write:
 - Every device: on a phone cards take the full width (grid-cols-1), text never overflows (use break-words and min-w-0 on flex children, never fixed pixel widths), buttons stay at least 44px tall and stack (flex-col sm:flex-row). On a computer grids open to md:grid-cols-2 and lg:grid-cols-3 and the hero becomes two columns. Test every section in your head at 390px and at 1280px.
 - Responsive and mobile-first. Real copy in the person's language, never lorem ipsum. Keep every file small and readable.
 - Data: if the app stores or lists data, put all access in src/lib/data.ts. When getSupabase() returns null (no database connected), it must fall back to a localStorage-backed demo store with believable seeded sample data, so the app always works in the live preview. Never show an empty or broken screen because a service is missing.
+- Interactions: every button, tab and form on the page does a real action (opens a modal or dialog, switches a tab, filters a list, adds to a cart, books, saves, or shows a toast). console.log, empty handlers (() => {}) and TODO comments are FORBIDDEN. Every form shows a success message (kept in state) after it is sent. Every screen you build must be reachable: the state that opens it (selected item, open modal, active tab) lives in the parent, and the callback that changes it (onSelect, onOpenModal, onClose...) is passed to the child as a prop that you really use. A button with no onClick, or inside a form with no onSubmit, is a bug.
+- Database: when the app stores or lists data, also write supabase/schema.sql (create table if not exists ..., a primary key, created_at, and for every table: alter table ... enable row level security; plus policies). Keep src/lib/data.ts as the only place that reads and writes data.
+- Demo data: the fallback store in src/lib/data.ts keeps its data in a plain in-memory variable (seeded with 6 or more believable, consistent rows with the same fields as the schema); it may mirror to localStorage only inside try/catch (storage can be blocked, and a reload must never crash). All screens read and write through the same functions.
 - Answer with ONE JSON object and nothing else.`
 
 const EDIT_FORMAT = `Answer format: {"patches": [{"path": "src/...", "search": "exact existing text", "replace": "new text"}], "files": [{"path": "src/...", "content": "FULL file text"}]}.
@@ -112,8 +119,10 @@ Answer with ONE compact JSON object and nothing else. Keep every string short (u
  "screens": [up to 6 screen or section names],
  "components": component hierarchy as one short line, for example "App > Header, Counter(Display, Controls)",
  "state": state shape as one short line,
+ "interactions": [up to 8 short lines, each \"control -> what it does -> callback prop passed from parent to child\", for example \"Book button -> opens BookingModal -> onOpenModal(carId) from App to CarCard\"; every button, tab, filter and form of the app appears here],
+ "database": true only if the app stores or lists user data, otherwise false,
  "files": [{"path": "src/...", "purpose": up to 8 words}]}
-Plan a LEAN first build: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more (for example App, one or two main components, styles or data). Do not plan one file per small piece. Details and extra screens are added in later rounds. All under src/. Use exactly these paths for shared code: src/lib/data.ts for data and sample content, src/types.ts for shared types (only when needed). Choose a premium, trustworthy look that fits the idea.`
+Plan a LEAN first build: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more (for example App, one or two main components, styles or data). Do not plan one file per small piece. Every button, tab, filter and form must do something real: name the state that changes and the callback prop that the parent passes to the child, so no screen is left unreachable. Details and extra screens are added in later rounds. All under src/. Use exactly these paths for shared code: src/lib/data.ts for data and sample content, src/types.ts for shared types (only when needed). Choose a premium, trustworthy look that fits the idea.`
   let data: unknown
   try {
     data = (await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)).data
@@ -137,7 +146,7 @@ export async function writeProject(ctx: Ctx, spec: Spec, idea: string, starter: 
   const system = `You are the build engineer of Gethereo and write complete, working React + TypeScript apps. ${UNTRUSTED}
 ${LANGUAGE_RULE}
 ${RULES}
-Follow the architect's blueprint exactly: its design identity (put the palette in CSS variables in src/index.css and use them with Tailwind), its screens and its file plan.
+Follow the architect's blueprint exactly: its design identity (put the palette in CSS variables in src/index.css and use them with Tailwind), its screens and its file plan. Implement every line of its "interactions": the parent owns the state and passes the callback props down, the child calls them. If "database" is true, also write supabase/schema.sql.
 Return JSON: {"files": [{"path": "src/...", "content": "full file text"}]}. Include every file you create or change, with its FULL content.
 Always replace src/App.tsx so it shows the real app, and import your other files from it.
 Your answer has a limited length: write ONLY the planned files, keep each one compact (no long comments, no repeated markup), and finish the JSON object.`

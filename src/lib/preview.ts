@@ -3,7 +3,7 @@
 
 /** Some apps use localStorage, which throws inside an opaque-origin frame. A small in-memory stand-in keeps them working. */
 const STORAGE_SHIM =
-  '<script>(function(){function m(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}try{void window.localStorage}catch(e){Object.defineProperty(window,"localStorage",{value:m()});Object.defineProperty(window,"sessionStorage",{value:m()})}})()</script>'
+  '<script>(function(){function m(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}try{void window.localStorage}catch(e){Object.defineProperty(window,"localStorage",{value:m()});Object.defineProperty(window,"sessionStorage",{value:m()})}["pushState","replaceState"].forEach(function(n){var o=history[n];history[n]=function(){try{return o.apply(history,arguments)}catch(e){}}})})()</script>'
 
 /**
  * No forms to other sites, no frames, no plugins. Network calls over https are allowed (apps may call their own backends).
@@ -12,11 +12,12 @@ const STORAGE_SHIM =
 export const PREVIEW_CSP =
   "default-src 'none'; script-src 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src https:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'"
 
-export const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-popups'
+export const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-popups allow-modals'
 
 /** Wraps a captured build page for the sandboxed frame (srcDoc). */
-export function buildSrcDoc(html: string): string {
-  const inject = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${STORAGE_SHIM}`
+/** `public: true` for a published site: its visitors never see the debug error strip. */
+export function buildSrcDoc(html: string, opts: { public?: boolean } = {}): string {
+  const inject = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">${opts.public ? '<script>window.__GH_PUBLIC__=true</script>' : ''}${STORAGE_SHIM}`
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + inject)
   return `<!doctype html><html><head>${inject}</head><body>${html}</body></html>`
 }

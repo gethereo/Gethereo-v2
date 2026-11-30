@@ -55,7 +55,7 @@ describe('starter building blocks', () => {
     const app = readFileSync('templates/base-app/src/App.tsx', 'utf8')
     expect(app).toContain('lg:grid-cols-2')
     expect(app).toContain('<Photo')
-    expect(app).toContain('<Button>')
+    expect(app).toContain('<Button ')
     expect(app).toContain('<IconBadge')
   })
 })
