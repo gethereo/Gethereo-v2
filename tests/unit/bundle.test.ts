@@ -169,3 +169,21 @@ describe('dead and fake controls', () => {
     expect(checkProject(files).map((i) => i.message).join()).toMatch(/no onClick/)
   })
 })
+
+describe('a project function used without its import (the live crash "photo is not defined")', () => {
+  it('is reported with the file to import it from', () => {
+    const files = getScaffoldFiles().map((f) =>
+      f.path === 'src/App.tsx'
+        ? { ...f, content: "import { Button } from './components/ui'\nexport default function App() { return <Button onClick={() => photo('cars', 1)}>Book</Button> }\n" }
+        : f,
+    )
+    const msg = checkProject(files).map((i) => i.message).join()
+    expect(msg).toContain("Cannot find name 'photo'")
+    expect(msg).toContain("src/lib/images.ts")
+  })
+  it('stays quiet when it is imported or declared locally', () => {
+    const ok = "import { photo } from './lib/images'\nimport { Button } from './components/ui'\nexport default function App() { return <Button onClick={() => photo('cars', 1)}>Book</Button> }\n"
+    const files = getScaffoldFiles().map((f) => (f.path === 'src/App.tsx' ? { ...f, content: ok } : f))
+    expect(checkProject(files)).toEqual([])
+  })
+})
