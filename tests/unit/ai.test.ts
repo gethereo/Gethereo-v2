@@ -426,7 +426,7 @@ describe('architect and worker', () => {
     expect(rules).toContain('max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')
     expect(rules).toContain('text-2xl to text-4xl')
     expect(rules).toContain('rounded-2xl')
-    expect(rules).toContain('limited length')
+    expect(rules).toContain('hard length limit')
   })
   it('an edit is done by the worker with a small patch, never by the architect', async () => {
     const current = starter.map((f) => (f.path === 'src/App.tsx' ? { ...f, content: 'const color = "red"\n' } : f))
