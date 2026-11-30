@@ -161,6 +161,15 @@ The Supabase project has "grant API access to new tables automatically" switched
 
 Open decision for Block 3: server-side writes to builds/ledger need a privileged path. The owner chose not to share the `service_role` key so far, so Block 3 will first propose an alternative (for example a dedicated limited database role) and ask before any key is requested.
 
+### Block 3 status (what exists in code)
+- `src/server/config/limits.ts` and `pricing.ts`: every cap and price in one place.
+- `src/server/sandbox/types.ts`: the only door to a sandbox. `provider.ts` picks the provider; today it always returns "unavailable", which refuses to run (no pretend builds). The E2B adapter plugs in here later.
+- `src/server/sandbox/checks.ts`: install (scripts disabled), typecheck, lint, build, smoke, in order, each time-capped; logs are scrubbed and size-capped.
+- `src/server/agent/pipeline.ts`: runs a build against a `BuildStore` interface. Guarantees: sandbox always killed, settled exactly once, refund on anything but success, wall-clock budget, stop support.
+- `templates/base-app/`: the real starter project (installed and built in a real test).
+- `src/server/ratelimit.ts` + `public.rate_limit_hit` (migration 0003): per-user fixed-window limiter that fails closed.
+- Not built yet: the database-backed `BuildStore`, the job runner, the watchdog and the timeline UI. They need server-side database access (see docs/BLOCK-3-OWNER-STEPS.md) and the E2B connection.
+
 ## 5. Which parts need which secrets
 
 Secrets are **never** in the repo. Local dev uses a git-ignored `.env`; deployed values live in the dashboards below. `.env.example` lists names only.

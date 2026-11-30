@@ -1,21 +1,30 @@
 #!/usr/bin/env bash
-# Builds the single file the owner pastes into the Supabase SQL editor.
-# Usage: bash scripts/bundle-sql.sh        (writes supabase/bundles/block-2.sql)
-#        bash scripts/bundle-sql.sh --check (fails if the bundle is out of date)
+# Builds the single files the owner pastes into the Supabase SQL editor (one file per block).
+# Usage: bash scripts/bundle-sql.sh          (writes all bundles)
+#        bash scripts/bundle-sql.sh --check  (fails if any bundle is out of date)
 set -eu
 cd "$(git rev-parse --show-toplevel)"
-out=supabase/bundles/block-2.sql
-tmp=$(mktemp)
-{
-  echo "-- Gethereo v2, Block 2 schema (generated from supabase/migrations, do not edit by hand)."
-  echo "-- Paste the whole file into Supabase > SQL Editor and press Run. Run it once."
-  for f in supabase/migrations/000[12]_*.sql; do
-    echo; echo "-- ===== $f ====="; cat "$f"
-  done
-} > "$tmp"
-if [ "${1:-}" = "--check" ]; then
-  diff -q "$tmp" "$out" >/dev/null || { echo "bundle out of date: run bash scripts/bundle-sql.sh"; rm "$tmp"; exit 1; }
-  rm "$tmp"; echo "bundle ok"
-else
-  mv "$tmp" "$out"; echo "wrote $out"
-fi
+mode="${1:-write}"
+# bundle name -> migration files (in order)
+declare -A BUNDLES=(
+  [block-2]="supabase/migrations/0001_core_tables.sql supabase/migrations/0002_signup_and_credits.sql"
+  [block-3]="supabase/migrations/0003_rate_limit.sql"
+)
+status=0
+for name in block-2 block-3; do
+  out="supabase/bundles/$name.sql"
+  tmp=$(mktemp)
+  {
+    echo "-- Gethereo v2, $name schema (generated from supabase/migrations, do not edit by hand)."
+    echo "-- Paste the whole file into Supabase > SQL Editor and press Run. Run it once."
+    for f in ${BUNDLES[$name]}; do echo; echo "-- ===== $f ====="; cat "$f"; done
+  } > "$tmp"
+  if [ "$mode" = "--check" ]; then
+    diff -q "$tmp" "$out" >/dev/null 2>&1 || { echo "bundle $name out of date: run bash scripts/bundle-sql.sh"; status=1; }
+    rm "$tmp"
+  else
+    mv "$tmp" "$out"; echo "wrote $out"
+  fi
+done
+[ "$mode" = "--check" ] && [ $status -eq 0 ] && echo "bundles ok"
+exit $status

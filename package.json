@@ -10,7 +10,9 @@
     "test": "vitest run",
     "secret-scan": "bash scripts/secret-scan.sh",
     "test:db": "bash scripts/test-db.sh",
-    "check": "npm run secret-scan && npm run typecheck && npm run test && npm run test:db && npm run build",
+    "test:e2e": "bash scripts/test-e2e.sh",
+    "test:scaffold": "vitest run --config vitest.scaffold.config.ts",
+    "check": "npm run secret-scan && npm run typecheck && npm run test && npm run test:db && npm run test:scaffold && npm run build",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

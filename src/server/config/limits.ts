@@ -1,0 +1,60 @@
+/**
+ * ALL hard caps live here (CLAUDE.md rule 3). Code reads from this file and fails closed
+ * when a cap is exceeded. Changing a number here is a deliberate, reviewed decision.
+ */
+export const LIMITS = {
+  /** Fix rounds after the first attempt. Never more than 3. */
+  maxFixRounds: 3,
+
+  projects: {
+    maxActivePerUser: 50,
+    maxIdeaChars: 2000,
+  },
+
+  build: {
+    maxPromptChars: 4000,
+    /** Total wall-clock time for one build, from queue pickup to final state. */
+    wallClockMs: 15 * 60_000,
+  },
+
+  sandbox: {
+    /** The sandbox is destroyed after this time even if our code forgets to kill it. */
+    ttlMs: 20 * 60_000,
+    memoryMb: 2048,
+    vcpus: 2,
+    /** How long a preview link stays open. */
+    previewTtlMs: 15 * 60_000,
+  },
+
+  /** Per-step time caps inside the sandbox. */
+  stepTimeoutMs: {
+    install: 180_000,
+    typecheck: 120_000,
+    lint: 120_000,
+    build: 180_000,
+    smoke: 45_000,
+  },
+
+  output: {
+    maxFiles: 80,
+    maxFileBytes: 200_000,
+    maxTotalBytes: 1_500_000,
+    maxPathLength: 200,
+    /** Log text kept per check step (the tail is kept). */
+    maxLogBytesPerStep: 16_000,
+    maxEventPayloadBytes: 8_000,
+    maxEventsPerBuild: 400,
+  },
+
+  /** Fixed-window request caps per signed-in user. */
+  rate: {
+    buildStart: { limit: 10, windowSeconds: 3600 },
+    buildBurst: { limit: 3, windowSeconds: 60 },
+    projectCreate: { limit: 30, windowSeconds: 3600 },
+  },
+
+  /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */
+  watchdog: { stuckAfterMs: 25 * 60_000 },
+} as const
+
+export type RateBucket = keyof typeof LIMITS.rate

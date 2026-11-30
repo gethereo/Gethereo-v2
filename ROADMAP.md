@@ -1,5 +1,11 @@
 # ROADMAP.md — Gethereo v2
 
+## Open owner items (kept current)
+- E2B connection: not connected. Needs the owner's E2B account and API key (paid). Decided before Block 4 starts.
+- Server-side database access for builds and ledger: owner choice pending (docs/BLOCK-3-OWNER-STEPS.md).
+- Apply `supabase/bundles/block-3.sql` in the Supabase SQL editor.
+- Before any public launch: Supabase email confirmation back ON with a proper sender (Block 6).
+
 Rule: one block at a time. After each block the owner gets the four-line report (Çalışan / Bozuk / Test linki / Sıradaki blok) and must say OK before the next block starts.
 
 ## Block 0 — Rules and plan (no app code)
@@ -34,14 +40,18 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] `docs/SUPABASE-KEEPALIVE.md` explains the measure and how to remove it on the Pro plan
 
 ## Block 3 — Sandbox build pipeline (no AI yet)
-- [ ] `limits.ts` with all hard caps
-- [ ] Rate limiter (per user + per IP), fails closed, tested
-- [ ] E2B sandbox wrapper: create, write files, run with timeout, always killed
-- [ ] Base scaffold (Vite + React + TS + Tailwind + Supabase) builds in sandbox
-- [ ] Checks: install, tsc, lint, vite build, smoke test
-- [ ] Durable job + `builds` / `build_events` + live timeline in UI
-- [ ] Stop button + watchdog for stuck sandboxes, with auto refund
-- [ ] Live preview of the scaffold (auth-gated, short TTL)
+- [x] `limits.ts` with all hard caps (+ `pricing.ts`), covered by tests
+- [x] Rate limiter: per-user fixed window in the database, fails closed, tested (database tests + unit tests)
+- [x] Sandbox interface (one door for all model-written code) with a provider switch; the default provider is "unavailable" and refuses clearly, so nothing pretends to build
+- [x] Base scaffold (Vite + React + TS + Tailwind + Supabase) really installs, type-checks, lints, builds and serves (`npm run test:scaffold`)
+- [x] Checks: install, tsc, lint, vite build, smoke test (in order, each with its own time cap, logs scrubbed and size-capped)
+- [x] Build pipeline logic: file caps, wall-clock budget, stop, sandbox always killed, settled exactly once, full refund on anything but success (unit tests)
+- [ ] Apply `supabase/bundles/block-3.sql` in Supabase (owner step; adds the rate-limit function)
+- [ ] Server-side database access for builds, events and ledger (owner decision needed, see `docs/BLOCK-3-OWNER-STEPS.md`)
+- [ ] Durable job + `builds` / `build_events` store + live timeline in UI (waits for the line above)
+- [ ] Stop button + watchdog for stuck builds with auto refund (stop logic exists; button and watchdog wait for database access)
+- [ ] Live preview of the scaffold (auth-gated, short TTL) (needs the real sandbox)
+- [ ] **E2B connection (owner-paid step): must be decided BEFORE Block 4 starts**
 
 ## Block 4 — AI generation
 - [ ] `models.ts` single config + OpenRouter client (server only, usage captured)

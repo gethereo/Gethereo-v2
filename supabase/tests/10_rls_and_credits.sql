@@ -127,4 +127,26 @@ select pg_temp.assert((select count(*) from public.credit_ledger where user_id =
 delete from public.builds where id = 'eeeeeeee-0000-0000-0000-00000000000e';
 select pg_temp.assert((select count(*) from public.credit_ledger where reason in ('build_reserve','build_refunded','build_not_charged') and build_id is null) >= 3, 'ledger survives build removal');
 
+-- 8. rate limit function: counts per user, blocks over the limit, isolated between users, closed to anon
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select allowed from public.rate_limit_hit('build_start', 2, 3600)), 'hit 1 allowed');
+select pg_temp.assert((select allowed from public.rate_limit_hit('build_start', 2, 3600)), 'hit 2 allowed');
+select pg_temp.assert(not (select allowed from public.rate_limit_hit('build_start', 2, 3600)), 'hit 3 blocked');
+select pg_temp.assert((select retry_after_seconds from public.rate_limit_hit('build_start', 2, 3600)) between 1 and 3600, 'retry_after is sensible');
+select pg_temp.assert((select allowed from public.rate_limit_hit('other_bucket', 2, 3600)), 'other bucket is separate');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select allowed from public.rate_limit_hit('build_start', 2, 3600)), 'user B has own counter');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limits $q$), 'rate_limits table still closed');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limit_hit('Bad Bucket!', 2, 3600) $q$), 'bad bucket name rejected');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limit_hit('x', 0, 3600) $q$), 'zero limit rejected');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limit_hit('x', 1, 0) $q$), 'zero window rejected');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limit_hit('x', 1, 999999) $q$), 'huge window rejected');
+reset role;
+select pg_temp.as_anon();
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limit_hit('build_start', 2, 3600) $q$), 'anon cannot use the rate limiter');
+reset role;
+-- keys never collide across users even with the same bucket name
+select pg_temp.assert((select count(distinct key) from public.rate_limits where key like '%:build_start') = 2, 'one counter per user and bucket');
+
 \echo 'DB TESTS PASSED'

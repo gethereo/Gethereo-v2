@@ -3,7 +3,9 @@ import { z } from 'zod'
 import { nameFromIdea } from '~/lib/project'
 import { requireUser } from './supabase'
 
-export const MAX_ACTIVE_PROJECTS = 50
+import { LIMITS } from './config/limits'
+
+export const MAX_ACTIVE_PROJECTS = LIMITS.projects.maxActivePerUser
 
 export type ProjectRow = { id: string; name: string; idea: string; created_at: string }
 export type LedgerRow = {
@@ -14,7 +16,7 @@ export type LedgerRow = {
   created_at: string
 }
 
-const ideaInput = z.object({ idea: z.string().trim().min(3).max(2000) })
+const ideaInput = z.object({ idea: z.string().trim().min(3).max(LIMITS.projects.maxIdeaChars) })
 const idInput = z.object({ id: z.string().uuid() })
 
 export const listProjects = createServerFn({ method: 'GET' }).handler(async (): Promise<ProjectRow[]> => {

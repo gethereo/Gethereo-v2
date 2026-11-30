@@ -1,4 +1,4 @@
--- Gethereo v2, Block 2 schema (generated from supabase/migrations, do not edit by hand).
+-- Gethereo v2, block-2 schema (generated from supabase/migrations, do not edit by hand).
 -- Paste the whole file into Supabase > SQL Editor and press Run. Run it once.
 
 -- ===== supabase/migrations/0001_core_tables.sql =====
