@@ -3,7 +3,6 @@ import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react'
 import { Fragment, useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
 import { deriveFixes, deriveSteps, describeError, isFinalStatus, lastDetail, receiptText, type FixView, type StepView } from '~/lib/build-view'
@@ -128,143 +127,161 @@ export function BuildPanel({ projectId, initial }: Props) {
     </ol>
   ) : null
 
-  const actions = !initial.dbReady ? (
-    <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
-  ) : !initial.canBuild ? (
-    <div role="status" className="rounded-md bg-surface-subtle p-4">
-      <p className="font-medium">{t('build.soon.title')}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{t('build.soon.body')}</p>
-    </div>
-  ) : active ? null : (
-    <div className="flex flex-col gap-3">
-      {isChange && (
-        <div className="flex flex-col gap-2">
-          <label htmlFor="change-request" className="text-sm font-medium">{t('build.composer.label')}</label>
-          <Textarea
-            id="change-request"
-            value={request}
-            maxLength={2000}
-            onChange={(e) => setRequest(e.target.value)}
-            placeholder={t('build.composer.placeholder')}
-          />
-        </div>
-      )}
-      <div className="rounded-md bg-surface-subtle p-4">
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground">{t('build.cost.label')}</span>
-          <span className="num inline-flex items-center gap-1.5 font-medium">
-            <span aria-hidden className="size-2 rounded-full bg-primary" />
-            {cost} <span className="font-sans text-sm font-normal text-muted-foreground">{t('build.unit')}</span>
-          </span>
-        </div>
-        <p className="num mt-1 text-xs text-muted-foreground">
-          {t('build.cost.after')}: {Math.max(0, balance - cost)}
-        </p>
-      </div>
-      {notEnough && <p role="alert" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.lowcredits')}</p>}
-      {message && <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">{message}</p>}
-      <Button
-        size="lg"
-        disabled={starting || notEnough || (isChange && request.trim().length < 3)}
-        aria-busy={starting}
-        onClick={() => void onStart(isChange ? request.trim() : undefined)}
-      >
-        {starting ? (
-          t('build.action.starting')
-        ) : (
-          <>
-            {t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')} ·{' '}
-            <span className="num">{cost}</span> {t('build.unit')}
-          </>
-        )}
-      </Button>
-      <p className="text-xs text-muted-foreground">{t('build.cost.refund')}</p>
-    </div>
-  )
+  const promptOf = (b: BuildView) => (b.mode === 'ai' ? b.prompt || b.kind : t('build.badge.test'))
+  // Older builds first, like a conversation; the newest build (kept live in state) comes last.
+  const older = initial.builds.filter((b) => b.id !== build?.id).sort((a, c) => a.startedAt.localeCompare(c.startedAt)).slice(-7)
+  const canCompose = initial.dbReady && initial.canBuild && !active
+  const actionLabel = t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')
 
   return (
-    <Card className="mt-6">
-      <CardHeader>
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle>{t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</CardTitle>
-          <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
-            {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
-          </span>
-        </div>
-        <CardDescription>{t(isChange ? 'build.subtitle.change' : initial.aiReady ? 'build.subtitle.ai' : 'build.subtitle')}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {build && active && (
-          <div aria-live="polite">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold">{t('build.timeline')}</h3>
-              <span className="text-xs text-muted-foreground">{t(`build.status.${build.status}` as MessageKey)}</span>
+    <section className="mt-6" aria-label={t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">{t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</h2>
+        <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
+          {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4">
+        {!initial.dbReady && (
+          <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
+        )}
+        {initial.dbReady && !initial.canBuild && (
+          <div role="status" className="rounded-md bg-surface-subtle p-4">
+            <p className="font-medium">{t('build.soon.title')}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('build.soon.body')}</p>
+          </div>
+        )}
+
+        {!build && initial.dbReady && initial.canBuild && (
+          <Assistant>
+            <p className="text-sm text-muted-foreground">{t(isChange ? 'build.subtitle.change' : initial.aiReady ? 'build.subtitle.ai' : 'build.subtitle')}</p>
+          </Assistant>
+        )}
+
+        {older.map((b) => (
+          <div key={b.id} className="flex flex-col gap-2">
+            <UserBubble>{promptOf(b)}</UserBubble>
+            <Assistant>
+              <p className="flex flex-wrap items-center gap-x-2 text-sm">
+                <span className={b.status === 'succeeded' ? 'text-success' : b.status === 'stopped' ? 'text-muted-foreground' : 'text-danger'}>
+                  {t(`build.status.${b.status}` as MessageKey)}
+                </span>
+                <span className="num text-xs text-muted-foreground">
+                  {b.chargedCredits} {t('build.unit')}
+                  {b.refundedCredits > 0 ? ` · ↩ ${b.refundedCredits}` : ''}
+                  {b.fixRound > 0 ? ` · ${t('receipt.repairs')} ${b.fixRound}` : ''}
+                </span>
+              </p>
+            </Assistant>
+          </div>
+        ))}
+
+        {build && (
+          <div className="flex flex-col gap-2">
+            <UserBubble>{promptOf(build)}</UserBubble>
+            <Assistant>
+              {active ? (
+                <div aria-live="polite">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="text-sm font-semibold">{t('build.timeline')}</h3>
+                    <span className="text-xs text-muted-foreground">{t(`build.status.${build.status}` as MessageKey)}</span>
+                  </div>
+                  <div className="mt-2">{timeline}</div>
+                  <Button variant="outline" className="mt-3 w-full" disabled={stopping || build.stopRequested} onClick={() => void onStop()}>
+                    {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
+                  </Button>
+                </div>
+              ) : (
+                <div aria-live="polite" className="flex flex-col gap-3">
+                  <Receipt
+                    build={build}
+                    steps={steps}
+                    fixes={fixes}
+                    detail={lastDetail(events)}
+                    when={formatDate(build.startedAt, locale)}
+                    onCopy={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          receiptText({
+                            id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
+                            charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
+                            errorCode: build.errorCode, detail: lastDetail(events),
+                          }),
+                        )
+                        setCopied(true)
+                        setTimeout(() => setCopied(false), 2000)
+                      } catch {
+                        /* clipboard can be blocked */
+                      }
+                    }}
+                    copied={copied}
+                  />
+                  <details className="rounded-md border bg-card">
+                    <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('build.steps')}</summary>
+                    <div className="border-t p-2">{timeline}</div>
+                  </details>
+                </div>
+              )}
+            </Assistant>
+          </div>
+        )}
+      </div>
+
+      {canCompose && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border sm:px-3">
+          {isChange && (
+            <>
+              <label htmlFor="change-request" className="sr-only">{t('build.composer.label')}</label>
+              <Textarea
+                id="change-request"
+                rows={2}
+                className="min-h-16"
+                value={request}
+                maxLength={2000}
+                onChange={(e) => setRequest(e.target.value)}
+                placeholder={t('build.composer.placeholder')}
+              />
+            </>
+          )}
+          {notEnough && <p role="alert" className="mt-2 rounded-md bg-warning-subtle p-2 text-sm text-warning">{t('build.lowcredits')}</p>}
+          {message && <p role="alert" className="mt-2 rounded-md bg-danger-subtle p-2 text-sm text-danger">{message}</p>}
+          <div className="mt-2 flex items-center gap-3">
+            <div className="min-w-0">
+              <p className="sr-only">{t('build.cost.label')}</p>
+              <span className="num inline-flex items-center gap-1.5 text-sm font-medium">
+                <span aria-hidden className="size-2 rounded-full bg-primary" />
+                {cost} <span className="font-sans text-xs font-normal text-muted-foreground">{t('build.unit')}</span>
+              </span>
+              <p className="num text-[11px] text-muted-foreground">{t('build.cost.after')}: {Math.max(0, balance - cost)}</p>
             </div>
-            {build.prompt && build.mode === 'ai' && (
-              <p className="mt-2 line-clamp-3 break-words rounded-md bg-accent-subtle px-3 py-2 text-sm">{build.prompt}</p>
-            )}
-            <div className="mt-2">{timeline}</div>
-            <Button variant="outline" className="mt-3 w-full" disabled={stopping || build.stopRequested} onClick={() => void onStop()}>
-              {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
+            <Button
+              size="lg"
+              className="ml-auto"
+              disabled={starting || notEnough || (isChange && request.trim().length < 3)}
+              aria-busy={starting}
+              onClick={() => void onStart(isChange ? request.trim() : undefined)}
+            >
+              {starting ? t('build.action.starting') : actionLabel}
             </Button>
           </div>
-        )}
-
-        {build && !active && (
-          <div aria-live="polite" className="flex flex-col gap-3">
-            {build.prompt && build.mode === 'ai' && (
-              <p className="line-clamp-3 break-words rounded-md bg-accent-subtle px-3 py-2 text-sm">{build.prompt}</p>
-            )}
-            <Receipt
-              build={build}
-              steps={steps}
-              fixes={fixes}
-              detail={lastDetail(events)}
-              when={formatDate(build.startedAt, locale)}
-              onCopy={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    receiptText({
-                      id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
-                      charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
-                      errorCode: build.errorCode, detail: lastDetail(events),
-                    }),
-                  )
-                  setCopied(true)
-                  setTimeout(() => setCopied(false), 2000)
-                } catch {
-                  /* clipboard can be blocked */
-                }
-              }}
-              copied={copied}
-            />
-            <details className="rounded-md border bg-card">
-              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('build.steps')}</summary>
-              <div className="border-t p-2">{timeline}</div>
-            </details>
-          </div>
-        )}
-
-        {actions}
-
-        {initial.builds.length > 1 && (
-          <div>
-            <h3 className="text-sm font-semibold">{t('build.history')}</h3>
-            <ul className="mt-2 divide-y rounded-md border bg-card">
-              {initial.builds.slice(1, 8).map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-                  <span className="min-w-0 truncate">{b.mode === 'ai' ? b.prompt || b.kind : t('build.badge.test')}</span>
-                  <span className="num shrink-0 text-muted-foreground">
-                    {t(`build.status.${b.status}` as MessageKey)} · {b.chargedCredits}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          <p className="mt-1 text-[11px] text-muted-foreground">{t('build.cost.refund')}</p>
+        </div>
+      )}
+    </section>
   )
+}
+
+function UserBubble({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="ml-auto max-w-[88%] break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground">
+      <span className="line-clamp-4">{children}</span>
+    </div>
+  )
+}
+
+function Assistant({ children }: { children: React.ReactNode }) {
+  return <div className="max-w-full rounded-lg rounded-bl-sm border bg-card p-3">{children}</div>
 }
 
 function FixRow({ fix }: { fix: FixView }) {
