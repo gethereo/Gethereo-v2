@@ -168,7 +168,7 @@ Open decision for Block 3: server-side writes to builds/ledger need a privileged
 - `src/server/agent/pipeline.ts`: runs a build against a `BuildStore` interface. Guarantees: sandbox always killed, settled exactly once, refund on anything but success, wall-clock budget, stop support.
 - `templates/base-app/`: the real starter project (installed and built in a real test).
 - `src/server/ratelimit.ts` + `public.rate_limit_hit` (migration 0003): per-user fixed-window limiter that fails closed.
-- Not built yet: the database-backed `BuildStore`, the job runner, the watchdog and the timeline UI. They need server-side database access (see docs/BLOCK-3-OWNER-STEPS.md) and the E2B connection.
+- Not built yet: the database-backed `BuildStore`, the job runner, the watchdog and the timeline UI. They need server-side database access (see docs/BLOCK-3-OWNER-STEPS.md) and the Daytona connection.
 
 ## 5. Which parts need which secrets
 
