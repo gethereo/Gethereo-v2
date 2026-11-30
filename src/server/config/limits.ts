@@ -1,5 +1,5 @@
 /**
- * ALL hard caps live here (CLAUDE.md rule 3). Code reads from this file and fails closed
+ * ALL hard caps live here (project hard rule 3). Code reads from this file and fails closed
  * when a cap is exceeded. Changing a number here is a deliberate, reviewed decision.
  */
 export const LIMITS = {
