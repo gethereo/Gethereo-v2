@@ -38,13 +38,18 @@ export function PublishDialog({ open, onClose, projectId, projectName, state, on
   const [confirmOff, setConfirmOff] = useState(false)
   const seq = useRef(0)
 
+  // Start fresh each time the dialog OPENS. Not on every change of the site state: publishing changes that state,
+  // and the success card must stay on screen.
+  const currentRef = useRef(current)
+  currentRef.current = current
   useEffect(() => {
     if (!open) return
     setDone(null)
     setError(null)
     setConfirmOff(false)
-    setSlug(current ?? suggestSlug(projectName))
-  }, [open, current, projectName])
+    setSlug(currentRef.current ?? suggestSlug(projectName))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   // instant availability check while typing (short pause so we do not ask on every key)
   useEffect(() => {
@@ -150,7 +155,7 @@ export function PublishDialog({ open, onClose, projectId, projectName, state, on
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="pub-slug">{t('publish.address')}</Label>
             <div className="flex items-center rounded-md border border-input bg-card focus-within:ring-2 focus-within:ring-ring">
-              <span className="num select-none pl-3 text-sm text-muted-foreground">{origin.replace(/^https?:\/\//, '')}/s/</span>
+              <span className="num select-none pl-3 text-sm text-muted-foreground">/s/</span>
               <input
                 id="pub-slug"
                 value={slug}
@@ -168,6 +173,7 @@ export function PublishDialog({ open, onClose, projectId, projectName, state, on
               {avail === 'checking' ? t('publish.checking') : avail === 'free' ? t('publish.free') : typeof avail === 'object' ? t(avail.bad) : t('publish.rules')}
             </p>
           </div>
+          <p className="num break-all text-xs text-muted-foreground">{url(checkSlug(slug).ok ? slug.trim().toLowerCase() : '…').replace(/^https?:\/\//, '')}</p>
           {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{error}</p>}
           <Button type="submit" size="lg" disabled={busy || avail !== 'free'} aria-busy={busy}>
             {busy ? t('publish.publishing') : t(current ? 'publish.update' : 'publish.go')}
