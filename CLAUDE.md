@@ -37,6 +37,15 @@ Positioning: **"Tested builds, real code you own, see the cost before you spend.
 ## Design rule
 - **Every screen written from now on must follow `docs/DESIGN.md`**: its tokens, typography, spacing, components, motion, mobile-first layout, Build Receipt and cost indicator language, and the screen-state checklist. No raw colors or ad-hoc styles. If something is missing there, add it to DESIGN.md first. Premium and trustworthy, not flashy.
 
+## Quality rules (owner's explicit instruction)
+- **No mock or fake integrations in the product, and no dead buttons.** Every button, link and form either works for real or is not shown. Do not ship placeholder data, fake success messages or stubbed services as if they were real. Test doubles are allowed only inside tests and local checks, never in code that runs for users. If a feature cannot be finished, hide it and say so in the report.
+- **Every module gets automated tests**, written together with the module (unit tests, plus database tests for SQL and end-to-end checks for user flows). A module without tests is not done.
+- **Never break existing features untested.** Before every commit run `npm run check` (secret scan, typecheck, unit tests, database tests, build). If a change touches an existing feature, add or extend a test for it first. A failing check blocks the commit.
+- **Keys are never logged and never embedded in source code.** Not in logs, errors, health pages, test output, screenshots or client bundles. Keys exist only as Cloudflare Secrets (or the git-ignored `.dev.vars` on a developer machine).
+- **Model-written code runs only inside the isolated E2B sandbox.** Never on the Worker, never in the browser app's own origin, never with our secrets in its environment.
+- **Every project and every build has resource and time limits**: sandbox wall-clock time, CPU/memory, number of fix rounds, generated file count and size, total output size, requests per user. Limits live in the one config file (`src/server/config/limits.ts`), fail closed, and are covered by tests.
+- **Long-term ideas live in `docs/VISION.md` and are not built before their turn.** The block order in ROADMAP.md and the rule "no user API keys (no BYOK)" stay as they are unless the owner changes them in writing.
+
 ## Domain safety
 - `gethereo.com` is the **live v1 site. Never touch its DNS, and never touch the existing `gethereo-sites` Cloudflare worker.** v2 lives only on `beta.gethereo.com` (and its own new worker/project name, e.g. `gethereo-v2`).
 - **Routing (owner confirmed):** the route `*.gethereo.com/*` belongs to the `gethereo-sites` Worker and is **NEVER changed**. `beta.gethereo.com` is served by `gethereo-v2` through its own, more specific route (`beta.gethereo.com/*`) plus a Custom Domain. For any new subdomain use the same method: add a separate, more specific route first, and do not touch the wildcard rule.
