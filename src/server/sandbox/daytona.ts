@@ -12,7 +12,8 @@ import { SandboxProviderError } from './types'
  * and errors never contain the key.
  */
 export const DAYTONA_API_URL = 'https://app.daytona.io/api'
-export const WORKDIR = '/home/daytona/app'
+export const HOME = '/home/daytona'
+export const WORKDIR = `${HOME}/app`
 
 export interface DaytonaConfig {
   apiKey: string
@@ -161,7 +162,9 @@ class DaytonaSandbox implements Sandbox {
 
   async writeFiles(files: SandboxFile[]): Promise<void> {
     const dirs = [...new Set(files.map((f) => f.path.split('/').slice(0, -1).join('/')).filter(Boolean))]
-    const mk = await this.exec(`mkdir -p ${['', ...dirs].map((d) => shellQuote(`${WORKDIR}/${d}`)).join(' ')}`, { timeoutMs: 30_000 })
+    // The project folder does not exist yet, and a command whose working folder is missing cannot start at all
+    // ("fork/exec /usr/bin/zsh: no such file or directory"), so this one runs from the home folder.
+    const mk = await this.execAt(HOME, `mkdir -p ${['', ...dirs].map((d) => shellQuote(`${WORKDIR}/${d}`)).join(' ')}`, { timeoutMs: 30_000 })
     if (mk.exitCode !== 0) throw new DaytonaError('http_error', 500, scrubSecrets(`mkdir exit ${mk.exitCode}${mk.timedOut ? ' (timed out)' : ''}: ${(mk.stderr || mk.stdout).replace(/\s+/g, ' ').slice(0, 150)}`))
     for (let i = 0; i < files.length; i += 40) {
       const form = new FormData()
@@ -175,6 +178,10 @@ class DaytonaSandbox implements Sandbox {
   }
 
   async exec(command: string, options: ExecOptions): Promise<ExecResult> {
+    return this.execAt(options.cwd ? `${WORKDIR}/${options.cwd}` : WORKDIR, command, options)
+  }
+
+  private async execAt(cwd: string, command: string, options: ExecOptions): Promise<ExecResult> {
     const started = Date.now()
     try {
       const res = await this.client.request(`${this.base}/process/execute`, {
@@ -182,7 +189,7 @@ class DaytonaSandbox implements Sandbox {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           command,
-          cwd: options.cwd ? `${WORKDIR}/${options.cwd}` : WORKDIR,
+          cwd,
           timeout: Math.max(1, Math.ceil(options.timeoutMs / 1000)),
         }),
         // a little longer than the command's own limit so the sandbox reports the timeout first

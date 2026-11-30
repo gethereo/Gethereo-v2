@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DaytonaError, WORKDIR, createDaytonaProvider, shellQuote, toolboxBase } from '../../src/server/sandbox/daytona'
+import { DaytonaError, HOME, WORKDIR, createDaytonaProvider, shellQuote, toolboxBase } from '../../src/server/sandbox/daytona'
 import { selectProvider, isSandboxReady } from '../../src/server/sandbox/provider'
 import { SandboxProviderError, SandboxUnavailableError, sandboxErrorCode, sandboxErrorDetail } from '../../src/server/sandbox/types'
 import { estimateSandboxUsd } from '../../src/server/config/pricing'
@@ -137,6 +137,9 @@ describe('Daytona provider', () => {
     await sb.writeFiles(files)
     const exec = fx.calls.find((c) => c.url.endsWith('/process/execute'))!
     expect(String((exec.body as { command: string }).command)).toContain(`'${WORKDIR}/src'`)
+    // the project folder does not exist yet: the folder-creating command must not start inside it (first real run)
+    expect((exec.body as { cwd: string }).cwd).toBe(HOME)
+    expect((exec.body as { cwd: string }).cwd).not.toBe(WORKDIR)
     const uploads = fx.calls.filter((c) => c.url.endsWith('/files/bulk-upload'))
     expect(uploads).toHaveLength(3)
     const form = uploads[0]!.body as FormData
