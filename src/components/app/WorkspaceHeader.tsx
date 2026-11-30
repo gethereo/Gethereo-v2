@@ -1,6 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, Settings } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronLeft, Rocket, Settings } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { PublishDialog } from './PublishDialog'
+import { getPublishState, type PublishState } from '~/server/publish'
+import { sitePath } from '~/lib/slug'
 import { LanguageSwitch } from './LanguageSwitch'
 import { SettingsDialog } from './SettingsDialog'
 import { useT } from '~/i18n/context'
@@ -11,6 +14,14 @@ type Project = { id: string; name: string; idea: string }
 export function WorkspaceHeader({ project, versionId, version, balance }: { project: Project; versionId?: string; version?: number; balance: number }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [publishOpen, setPublishOpen] = useState(false)
+  const [pub, setPub] = useState<PublishState>({ published: false })
+  const refreshPub = useCallback(() => {
+    void getPublishState({ data: { projectId: project.id } }).then(setPub).catch(() => setPub({ published: false }))
+  }, [project.id])
+  useEffect(() => {
+    if (versionId) refreshPub()
+  }, [versionId, refreshPub])
   return (
     <header className="relative z-20 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <Link to="/projects" aria-label={t('project.back')} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -24,6 +35,31 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
           </p>
         )}
       </div>
+      {versionId && (
+        <>
+          {pub.published && (
+            <a
+              href={sitePath(pub.slug)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${t('publish.live')}: ${pub.slug}`}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-success/40 bg-success-subtle px-2.5 text-xs font-medium text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span aria-hidden className="size-1.5 rounded-full bg-success" />
+              <span className="hidden sm:inline">{t('publish.live')}</span>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setPublishOpen(true)}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-[0_0_20px_-4px_var(--primary)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Rocket aria-hidden className="size-4" />
+            {pub.published && pub.updateAvailable ? t('publish.update') : t('publish.open_btn')}
+          </button>
+          <PublishDialog open={publishOpen} onClose={() => setPublishOpen(false)} projectId={project.id} projectName={project.name} state={pub} onChanged={refreshPub} />
+        </>
+      )}
       <button
         type="button"
         onClick={() => setOpen(true)}

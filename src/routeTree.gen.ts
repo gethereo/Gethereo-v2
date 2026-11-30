@@ -18,6 +18,8 @@ import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as PreviewIdRouteImport } from './routes/preview.$id'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsIdRouteImport } from './routes/projects/$id'
+import { Route as SSlugRouteImport } from './routes/s.$slug'
+import { Route as SiteFrameSlugRouteImport } from './routes/site-frame.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +66,16 @@ const ProjectsIdRoute = ProjectsIdRouteImport.update({
   path: '/projects/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteFrameSlugRoute = SiteFrameSlugRouteImport.update({
+  id: '/site-frame/$slug',
+  path: '/site-frame/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,6 +86,8 @@ export interface FileRoutesByFullPath {
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/s/$slug': typeof SSlugRoute
+  '/site-frame/$slug': typeof SiteFrameSlugRoute
   '/projects/': typeof ProjectsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +99,8 @@ export interface FileRoutesByTo {
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/s/$slug': typeof SSlugRoute
+  '/site-frame/$slug': typeof SiteFrameSlugRoute
   '/projects': typeof ProjectsIndexRoute
 }
 export interface FileRoutesById {
@@ -97,6 +113,8 @@ export interface FileRoutesById {
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
+  '/s/$slug': typeof SSlugRoute
+  '/site-frame/$slug': typeof SiteFrameSlugRoute
   '/projects/': typeof ProjectsIndexRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +128,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/preview/$id'
     | '/projects/$id'
+    | '/s/$slug'
+    | '/site-frame/$slug'
     | '/projects/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +141,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/preview/$id'
     | '/projects/$id'
+    | '/s/$slug'
+    | '/site-frame/$slug'
     | '/projects'
   id:
     | '__root__'
@@ -132,6 +154,8 @@ export interface FileRouteTypes {
     | '/api/health'
     | '/preview/$id'
     | '/projects/$id'
+    | '/s/$slug'
+    | '/site-frame/$slug'
     | '/projects/'
   fileRoutesById: FileRoutesById
 }
@@ -144,6 +168,8 @@ export interface RootRouteChildren {
   ApiHealthRoute: typeof ApiHealthRoute
   PreviewIdRoute: typeof PreviewIdRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
+  SSlugRoute: typeof SSlugRoute
+  SiteFrameSlugRoute: typeof SiteFrameSlugRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
 }
 
@@ -212,6 +238,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/site-frame/$slug': {
+      id: '/site-frame/$slug'
+      path: '/site-frame/$slug'
+      fullPath: '/site-frame/$slug'
+      preLoaderRoute: typeof SiteFrameSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -224,6 +264,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHealthRoute: ApiHealthRoute,
   PreviewIdRoute: PreviewIdRoute,
   ProjectsIdRoute: ProjectsIdRoute,
+  SSlugRoute: SSlugRoute,
+  SiteFrameSlugRoute: SiteFrameSlugRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
 }
 export const routeTree = rootRouteImport

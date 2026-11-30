@@ -348,4 +348,34 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.assert((select count(*) from public.projects where env_vars <> '{}'::jsonb) = 0, 'other users cannot read the variables');
 reset role;
 
+-- 15. publishing: server writes, owner reads, slugs are unique and well formed, one site per project
+insert into public.projects (id, user_id, name, idea) values ('33333333-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'A site project', 'idea');
+select pg_temp.as_server();
+insert into public.sites (project_id, user_id, slug, version_id)
+  select '33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'arac-kiralama', id from public.versions where project_id = '33333333-0000-0000-0000-000000000003' limit 1;
+select pg_temp.assert((select count(*) from public.sites) = 1, 'server can publish');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.sites (project_id, user_id, slug, version_id) select '33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'second-site', id from public.versions limit 1 $q$), 'one site per project');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = 'AB' $q$), 'bad slug refused (too short, capitals)');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = 'a--b' $q$), 'double dash refused');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = '-abc' $q$), 'leading dash refused');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = 'admin' $q$), 'reserved name refused');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = 'a/b' $q$), 'slash refused');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set user_id = 'aaaaaaaa-0000-0000-0000-000000000001' $q$), 'owner cannot be changed');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select slug from public.sites) = 'arac-kiralama', 'owner reads own site');
+select pg_temp.assert(pg_temp.fails($q$ update public.sites set slug = 'mine-now' $q$), 'users cannot change a site themselves');
+select pg_temp.assert(pg_temp.fails($q$ delete from public.sites $q$), 'users cannot delete a site themselves');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.sites (project_id, user_id, slug, version_id) select '33333333-0000-0000-0000-000000000003', auth.uid(), 'self-made', id from public.versions limit 1 $q$), 'users cannot publish by writing the table');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.sites) = 0, 'other users cannot see the site');
+reset role;
+select pg_temp.as_anon();
+select pg_temp.assert(pg_temp.fails($q$ select * from public.sites $q$), 'anonymous visitors cannot read the table (the server serves the public page)');
+reset role;
+select pg_temp.as_server();
+select pg_temp.assert(pg_temp.fails($q$ insert into public.sites (project_id, user_id, slug, version_id) select '33333333-0000-0000-0000-00000000000a', 'aaaaaaaa-0000-0000-0000-000000000001', 'arac-kiralama', id from public.versions limit 1 $q$), 'a slug can belong to one site only');
+reset role;
+
 \echo 'DB TESTS PASSED'

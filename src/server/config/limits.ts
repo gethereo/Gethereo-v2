@@ -98,6 +98,9 @@ export const LIMITS = {
     /** Pushing a project to the person's own GitHub account. */
     githubExport: { limit: 5, windowSeconds: 3600 },
     supabaseConnect: { limit: 20, windowSeconds: 3600 },
+    /** Publishing a site, and asking whether an address is free. */
+    publish: { limit: 20, windowSeconds: 3600 },
+    slugCheck: { limit: 60, windowSeconds: 60 },
   },
 
   /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */
