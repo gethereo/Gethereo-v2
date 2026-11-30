@@ -12,12 +12,12 @@ const jwt = (role) => `${b64({ alg: 'HS256' })}.${b64({ role, ref: 'abcdefghijkl
   // onboarding: an idea typed on the landing page before signing in survives sign-up and opens its studio
   await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.fill('#idea', 'A booking site for a dog grooming shop with prices and a contact form'); await p.click('form button[type=submit]')
   await p.waitForURL('**/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 'cn@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); ok(true, 'an idea typed before signing in opens its studio right after sign-up')
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}(\?.*)?$/); ok(true, 'an idea typed before signing in opens its studio right after sign-up')
   await p.waitForSelector('button[aria-label="Settings"]')
   ok(true, 'the workspace header has one Settings button')
 
   // Supabase: a secret key is refused and not kept
-  await p.click('button[aria-label="Settings"]'); await p.waitForSelector('#settings-name'); ok((await p.locator('dialog[open] [role=tab]').count()) === 5, 'Settings has five tabs: General, GitHub, Supabase, Variables, Export')
+  await p.click('button[aria-label="Settings"]'); await p.waitForSelector('#settings-name'); ok((await p.locator('dialog[open] [role=tab]').count()) === 6, 'Settings has six tabs: General, GitHub, Supabase, Variables, Domain, Export')
   await p.click('[role=tab]:has-text("Supabase")'); await p.waitForSelector('#sb-url')
   await p.fill('#sb-url', 'https://abcdefghijklmnop.supabase.co'); await p.fill('#sb-key', jwt('service_role')); await p.click('dialog[open] button[type=submit]')
   await p.waitForSelector('dialog[open] [role=alert]'); ok((await p.textContent('dialog[open] [role=alert]')).includes('secret key'), 'a secret key is refused with a clear message')

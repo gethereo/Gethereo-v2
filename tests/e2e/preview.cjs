@@ -7,7 +7,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const p = await ctx.newPage(); const U = 'http://localhost:4173'
   await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 'pv@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
   await p.waitForURL('**/projects'); await p.fill('#new-idea', 'A booking site for a dog grooming shop'); await p.click('button[type=submit]')
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/)
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}(\?.*)?$/)
   await p.click('nav button:nth-child(2)'); await p.waitForSelector('iframe')
   const sandbox = await p.getAttribute('iframe', 'sandbox')
   ok(sandbox.includes('allow-scripts') && !sandbox.includes('allow-same-origin') && !sandbox.includes('allow-top-navigation'), 'preview frame is sandboxed without same-origin or top navigation')

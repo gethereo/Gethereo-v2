@@ -203,3 +203,15 @@ Rules that follow from this table:
 - New Cloudflare Worker named `gethereo-v2`, route `beta.gethereo.com` only.
 - `gethereo.com` (live v1) and the worker `gethereo-sites` are **off limits**. Adding the single `beta` DNS record is the only DNS change allowed, and only after the owner approves it in the block that deploys.
 - No custom-domain feature in v2.
+
+
+## Scale and failure behaviour (honest)
+What already scales without our effort: the Worker (Cloudflare adds capacity by itself), and **viewing a preview**, because a finished version's preview is a stored static page: opening it starts no sandbox and calls no model.
+What does not scale for free, and how it is held in check:
+- **Builds.** One build uses a Daytona sandbox, a few cents of model cost and 2 credits. Limits: 10 builds per hour per user, 3 per minute, at most 3 repairs, a USD and token cap per build, and a wall-clock cap. The Daytona free tier allows about 5 sandboxes at once; more builds wait or fail with a full refund. A paid Daytona plan raises this.
+- **Database.** Supabase free tier. Every table is behind RLS; chat and builds are rate limited. A paid plan is the next step before real traffic.
+- **Model spend.** Per-build caps plus the spending limit set on the OpenRouter key.
+If the sandbox or the model is down, a build fails fast with the real reason and the credits come back. There is no pretend success.
+
+Not built, decided against for now: running generated code in the visitor's browser as a fallback (WebContainer: commercial licence and weak on phones; a browser bundler cannot give the "tested build" the product promises). A clearly labelled "unchecked draft preview" could be added later if sandbox outages turn out to be common.
+Planned, not built: publishing a version as a static site on `*.gethereo.com` behind Cloudflare's edge cache (viewers then cost the database nothing), and custom domains (docs/CUSTOM-DOMAINS.md).

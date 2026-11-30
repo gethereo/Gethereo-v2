@@ -61,8 +61,11 @@ export const LIMITS = {
   /** Model calls. Every build has a hard budget; a call that would exceed it is not made. */
   ai: {
     requestTimeoutMs: 120_000,
-    /** The architect writes a short blueprint, never code. */
-    architectMaxOutputTokens: 1_600,
+    /**
+     * Ceiling for the architect's answer. It is asked for a compact JSON blueprint (about 600-900 tokens), so the
+     * ceiling is only a safety net: it is paid for only when used. A cut-off blueprint fails the build.
+     */
+    architectMaxOutputTokens: 4_000,
     /** A short piece of advice from the architect after two failed repairs. */
     adviceMaxOutputTokens: 500,
     adviceFromRound: 3,

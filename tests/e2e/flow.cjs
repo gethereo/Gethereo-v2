@@ -23,7 +23,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   ok(await p.isDisabled('form button[type=submit]'), 'the main button is off while the box is empty')
   await p.waitForFunction(() => document.querySelector('#new-idea').placeholder.replace(/\u00a0/g, '').length > 6); ok(true, 'the home prompt box types its hints too')
   await p.fill('#new-idea', 'Köpek kuaförü için randevu sitesi\nfiyat listesi ile'); await p.click('form button[type=submit]')
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); ok(true, 'creating a project opens its page straight away')
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}(\?.*)?$/); ok(true, 'creating a project opens its page straight away')
   await p.goto(U + '/projects'); await p.waitForSelector('article:has-text("Köpek kuaförü için randevu sitesi")'); ok(true, 'project listed')
   await p.screenshot({ path: D + '/b2-projects.png', fullPage: true })
   ok(await p.isVisible('article:has-text("Taslak")') && await p.isVisible('text=Güncellendi'), 'the project card shows a Draft status and a relative update time')
@@ -35,7 +35,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await p.click('article:has-text("(kopya)") button[aria-label^="Proje işlemleri"], article:has-text("(copy)") button[aria-label^="Proje işlemleri"]'); await p.click('[role=menuitem]:has-text("Projeyi sil")'); await p.waitForFunction(() => document.querySelectorAll('article').length === 1); ok(true, 'delete from the card menu removes only that card')
   await p.reload(); await p.waitForSelector('article:has-text("Köpek")'); ok(true, 'session survives reload (cookie)')
   { const loc = p.locator('li p:has-text("fiyat listesi")'); await loc.scrollIntoViewIfNeeded(); await p.waitForTimeout(350); const box = await loc.boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2) }
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/)
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}(\?.*)?$/)
   await p.waitForSelector('text=Build\'ler yakında'); ok(true, 'tapping the card body (not just the name) opens the project; page honestly says builds are coming soon (no sandbox key here)')
   ok(await p.isVisible('text=Başlangıç build\'i'), 'project page shows the starter build panel')
   ok(!(await p.isVisible('button:has-text("çalıştır")')), 'no start button while builds are unavailable (no dead buttons)')

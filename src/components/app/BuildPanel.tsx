@@ -14,6 +14,8 @@ import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildVie
 import { dismissAction, sendMessage, startConversation, type MessageView } from '~/server/chat'
 
 type Props = {
+  /** Arrived from the start screen with the build button already pressed: begin the build without asking anything. */
+  autostart?: boolean
   projectId: string
   initial: {
     builds: BuildView[]
@@ -32,7 +34,7 @@ type Props = {
   onOpenPreview?: () => void
 }
 
-export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
+export function BuildPanel({ projectId, initial, onOpenPreview, autostart = false }: Props) {
   const t = useT()
   const locale = useLocale()
   const router = useRouter()
@@ -142,10 +144,22 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
     }
   }
 
+  // Zero-friction start: the person pressed the build button on the start screen (the cost was on the button).
+  const autostarted = useRef(false)
+  useEffect(() => {
+    if (!autostart || autostarted.current) return
+    autostarted.current = true
+    // never twice: not after a reload (a build or messages exist), not without credits or a ready system
+    const eligible = initial.dbReady && initial.canBuild && initial.builds.length === 0 && msgs.length === 0 && initial.balance >= initial.costs.create
+    void router.navigate({ to: '.', search: {}, replace: true })
+    if (eligible) void onStart()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // The assistant welcomes a new project by itself: it restates the idea and asks what to prioritise. Once per project.
   const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !initial.chatReady || !initial.dbReady || initial.hasVersion || msgs.length > 0 || initial.builds.length > 0) return
+    if (opened.current || autostart || !initial.chatReady || !initial.dbReady || initial.hasVersion || msgs.length > 0 || initial.builds.length > 0) return
     opened.current = true
     setSending(true)
     startConversation({ data: { projectId } })

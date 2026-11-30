@@ -28,7 +28,7 @@ async function audit(p, name) {
     await p.click('button.underline, [role=tab]:nth-child(2)'); await p.fill('#email', `ax-${scheme}@example.test`); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
     await p.waitForURL('**/projects'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} home`)
     await p.fill('#new-idea', 'A booking site for a dog grooming shop'); await p.click('button[type=submit]')
-    await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle'); await p.waitForTimeout(500); await audit(p, `${scheme} workspace chat`)
+    await p.waitForURL(/\/projects\/[0-9a-f-]{36}(\?.*)?$/); await p.waitForLoadState('networkidle'); await p.waitForTimeout(500); await audit(p, `${scheme} workspace chat`)
     await p.click('nav button:nth-child(2)'); await p.waitForSelector('iframe'); await p.waitForTimeout(400); await audit(p, `${scheme} workspace preview`)
     await p.click('nav button:nth-child(3)'); await p.waitForSelector('pre code'); await p.waitForTimeout(300); await audit(p, `${scheme} workspace code`)
     await p.goto(U + '/credits'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(300); await audit(p, `${scheme} credits`)

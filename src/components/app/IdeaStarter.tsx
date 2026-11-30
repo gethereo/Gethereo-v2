@@ -4,6 +4,7 @@ import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { classifyIdea } from '~/lib/intent'
+import { PRICES } from '~/lib/prices'
 import { useTypedPlaceholder } from '~/lib/use-typed-placeholder'
 import { cn } from '~/lib/utils'
 import { ideaChat } from '~/server/idea-chat'
@@ -15,7 +16,7 @@ type Props = {
   busy: boolean
   message: string | null
   /** Creates the project from this text. Only ever called by a button press. */
-  onCreate: (text: string) => void
+  onCreate: (text: string, start: boolean) => void
 }
 
 /** The start screen: one studio field, idea pills that type themselves in, and a button that knows chat from build. */
@@ -70,12 +71,13 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (disabled) return
-    if (mode === 'ready') onCreate(brief ?? idea)
+    if (mode === 'ready') onCreate(brief ?? idea, true)
     else if (mode === 'chat') void talk(idea)
-    else onCreate(idea.trim())
+    else onCreate(idea.trim(), true)
   }
 
-  const label = t(mode === 'ready' ? 'starter.buildReady' : mode === 'chat' ? 'starter.chat' : 'starter.build')
+  // the cost is on the button: pressing it starts the build
+  const label = mode === 'chat' ? t('starter.chat') : `${t(mode === 'ready' ? 'starter.buildReady' : 'starter.build')} · ${PRICES.create} ${t('build.unit')}`
 
   return (
     <form
@@ -151,7 +153,7 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
         <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{message ?? chatError}</p>
       )}
       {mode === 'chat' && inConversation && idea.trim().length >= 3 && (
-        <button type="button" disabled={busy} onClick={() => onCreate(idea.trim())} className="mt-2 w-full text-center text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+        <button type="button" disabled={busy} onClick={() => onCreate(idea.trim(), false)} className="mt-2 w-full text-center text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
           {t('starter.anyway')}
         </button>
       )}

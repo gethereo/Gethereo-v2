@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, MonitorSmartphone, RefreshCw, Smartphone, Tablet } from 'lucide-react'
+import { ExternalLink, Maximize2, Minimize2, MonitorSmartphone, RefreshCw, Smartphone, Tablet } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/i18n/context'
@@ -79,8 +79,22 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
             )
           })}
         </div>
-        <span className="num truncate text-xs text-muted-foreground md:ml-2">{t('preview.sandboxed')}</span>
+        <span className="inline-flex min-w-0 items-center gap-2 rounded-full border bg-card/60 px-3 py-1 text-xs text-muted-foreground">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+          <span className="truncate">{t('preview.live')}</span>
+        </span>
         <div className="flex items-center gap-1">
+          {versionId && (
+            <a
+              href={`/preview/${versionId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t('preview.newtab')}
+              className="inline-flex h-9 items-center justify-center rounded-md px-3 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          )}
           <Button variant="ghost" size="sm" aria-label={t('preview.reload')} onClick={() => setNonce((n) => n + 1)}>
             <RefreshCw aria-hidden className="size-4" />
           </Button>
@@ -89,13 +103,22 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           </Button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-surface-subtle p-0 md:p-4">
+      <div className="relative min-h-0 flex-1 overflow-auto bg-surface-subtle p-0 md:p-4">
         <div
           className="mx-auto h-full overflow-hidden bg-white md:rounded-lg md:border md:shadow-sm"
           style={width && !full ? { width: `${width}px`, maxWidth: '100%' } : undefined}
         >
           {frame}
         </div>
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="studio-panel absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span aria-hidden className="size-1.5 rounded-full bg-primary" />
+          {t('preview.badge')}
+        </a>
       </div>
     </div>
   )

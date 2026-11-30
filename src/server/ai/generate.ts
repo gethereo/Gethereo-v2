@@ -4,6 +4,7 @@ import type { Models } from '../config/models'
 import type { SandboxFile } from '../sandbox/types'
 import { extractJson, stripNulls, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
 import { filesForPrompt, mergeEdit, mergeFiles } from './files'
+import { IDENTITY, LANGUAGE_RULE } from './identity'
 
 /**
  * Architect and worker.
@@ -35,6 +36,9 @@ export const specSchema = z.object({
   design: z.object({ mood: clip(200), palette, typography: clip(200), details: clip(300) }).partial().optional(),
   screens: z.array(screenName).min(1).transform((a) => a.slice(0, 12)),
   files: z.array(plannedFile).min(1).transform((a) => a.slice(0, LIMITS.ai.maxPlannedFiles)),
+  /** Component hierarchy and state shape, as short text. */
+  components: clip(600).optional(),
+  state: clip(400).optional(),
   dataFlow: clip(500).optional(),
 })
 export type Spec = z.output<typeof specSchema>
@@ -54,7 +58,9 @@ const RULES = `Rules for all code you write:
 - Write only files under src/ or public/, plus index.html. Entry files src/main.tsx and src/App.tsx must keep working.
 - Code must compile with TypeScript strict and pass ESLint (no unused variables, no any, hooks rules).
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
-- Make it look polished and mobile-first. Keep every file small and readable.
+- Quality bar, even for a single counter or card: the finish of shadcn/ui. Design tokens as CSS variables in src/index.css; rounded-xl or rounded-2xl surfaces, thin low-contrast borders, a clear type scale, generous spacing, visible focus rings (focus-visible:ring-2), hover and active states (transition-colors or transition-all with duration-200, active:scale-[0.98]), and small purposeful micro-animations (a short fade or slide-in defined as @keyframes in src/index.css, honouring prefers-reduced-motion). Every control must have enough contrast on its background.
+- Responsive and mobile-first. Real copy in the person's language, never lorem ipsum. Keep every file small and readable.
+- Data: if the app stores or lists data, put all access in src/lib/data.ts. When getSupabase() returns null (no database connected), it must fall back to a localStorage-backed demo store with believable seeded sample data, so the app always works in the live preview. Never show an empty or broken screen because a service is missing.
 - Answer with ONE JSON object and nothing else.`
 
 const EDIT_FORMAT = `Answer format: {"patches": [{"path": "src/...", "search": "exact existing text", "replace": "new text"}], "files": [{"path": "src/...", "content": "FULL file text"}]}.
@@ -81,17 +87,20 @@ async function call(ctx: Ctx, model: string, system: string, user: string, maxTo
   return { data: extractJson(r.text), usage: r.usage }
 }
 
-/** Stage 1, architect: idea -> short blueprint (design identity, screens, files, data flow). No code. */
+/** Stage 1, architect: idea -> compact blueprint (design identity, files, components, state). No code. */
 export async function designBlueprint(ctx: Ctx, idea: string): Promise<Spec> {
-  const system = `You are the lead architect and design director of a small web app. You do NOT write code. ${UNTRUSTED}
-Answer with ONE compact JSON object (about 30-40 lines when printed), nothing else:
-{"name": short app name,
- "summary": what it does, 1-3 sentences,
- "design": {"mood": the visual identity in a few words, "palette": {"background": "#hex", "surface": "#hex", "accent": "#hex", "text": "#hex"}, "typography": font feel and scale, "details": glass, borders, radius, motion, spacing},
- "screens": [screen or section names],
- "files": [{"path": "src/...", "purpose": "one line"}],
- "dataFlow": how state and data move between the files, one or two sentences}
-Plan at most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure for one focused app. Choose a premium, trustworthy look that fits the idea.`
+  const system = `${IDENTITY}
+You are now the lead architect and design director of ONE small web app. You do NOT write code and you write no prose. ${UNTRUSTED}
+${LANGUAGE_RULE}
+Answer with ONE compact JSON object and nothing else. Keep every string short (under 12 words). Exactly these keys:
+{"name": app name,
+ "summary": one sentence,
+ "design": {"mood": up to 8 words, "palette": {"background": "#hex", "surface": "#hex", "accent": "#hex", "text": "#hex", "muted": "#hex"}, "typography": up to 10 words, "details": up to 15 words about glass, borders, radius, motion},
+ "screens": [up to 6 screen or section names],
+ "components": component hierarchy as one short line, for example "App > Header, Counter(Display, Controls)",
+ "state": state shape as one short line,
+ "files": [{"path": "src/...", "purpose": up to 8 words}]}
+At most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure. Choose a premium, trustworthy look that fits the idea.`
   const { data } = await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)
   const parsed = specSchema.safeParse(stripNulls(data))
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, `blueprint did not match the expected shape (${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}:${i.code}`).join(', ')})`)
@@ -100,7 +109,8 @@ Plan at most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean compone
 
 /** Stage 2, worker: the blueprint is the input; writes the project files on top of the starter files. */
 export async function writeProject(ctx: Ctx, spec: Spec, idea: string, starter: SandboxFile[]): Promise<SandboxFile[]> {
-  const system = `You write complete, working React + TypeScript apps. ${UNTRUSTED}
+  const system = `You are the build engineer of Gethereo and write complete, working React + TypeScript apps. ${UNTRUSTED}
+${LANGUAGE_RULE}
 ${RULES}
 Follow the architect's blueprint exactly: its design identity (put the palette in CSS variables in src/index.css and use them with Tailwind), its screens and its file plan.
 Return JSON: {"files": [{"path": "src/...", "content": "full file text"}]}. Include every file you create or change, with its FULL content.

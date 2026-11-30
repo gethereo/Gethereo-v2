@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AdminSandboxRouteImport } from './routes/admin/sandbox'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as PreviewIdRouteImport } from './routes/preview.$id'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
 import { Route as ProjectsIdRouteImport } from './routes/projects/$id'
 
@@ -48,6 +49,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreviewIdRoute = PreviewIdRouteImport.update({
+  id: '/preview/$id',
+  path: '/preview/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsIndexRoute = ProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
+  '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/projects/': typeof ProjectsIndexRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
+  '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/projects': typeof ProjectsIndexRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
+  '/preview/$id': typeof PreviewIdRoute
   '/projects/$id': typeof ProjectsIdRoute
   '/projects/': typeof ProjectsIndexRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
+    | '/preview/$id'
     | '/projects/$id'
     | '/projects/'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
+    | '/preview/$id'
     | '/projects/$id'
     | '/projects'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
+    | '/preview/$id'
     | '/projects/$id'
     | '/projects/'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   PricingRoute: typeof PricingRoute
   AdminSandboxRoute: typeof AdminSandboxRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  PreviewIdRoute: typeof PreviewIdRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
   ProjectsIndexRoute: typeof ProjectsIndexRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview/$id': {
+      id: '/preview/$id'
+      path: '/preview/$id'
+      fullPath: '/preview/$id'
+      preLoaderRoute: typeof PreviewIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/': {
       id: '/projects/'
       path: '/projects'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   PricingRoute: PricingRoute,
   AdminSandboxRoute: AdminSandboxRoute,
   ApiHealthRoute: ApiHealthRoute,
+  PreviewIdRoute: PreviewIdRoute,
   ProjectsIdRoute: ProjectsIdRoute,
   ProjectsIndexRoute: ProjectsIndexRoute,
 }

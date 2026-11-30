@@ -52,12 +52,12 @@ function Projects() {
     const draft = takeDraft().trim()
     if (!draft) return
     clearDraft()
-    if (classifyIdea(draft) === 'build') void onCreate(draft)
+    if (classifyIdea(draft) === 'build') void onCreate(draft, true)
     else setIdea((current) => current || draft)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function onCreate(text: string) {
+  async function onCreate(text: string, start: boolean) {
     setBusy(true)
     setMessage(null)
     try {
@@ -65,7 +65,7 @@ function Projects() {
       if (res.ok) {
         clearDraft()
         setIdea('')
-        await navigate({ to: '/projects/$id', params: { id: res.id } })
+        await navigate({ to: '/projects/$id', params: { id: res.id }, search: start ? { start: 1 } : {} })
       } else {
         setMessage(t(res.code === 'limit_reached' ? 'projects.new.limit' : 'projects.new.error'))
       }
@@ -115,13 +115,13 @@ function Projects() {
     <div className="flex min-h-dvh flex-col">
       <Header signedIn balance={balance} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
-        <section className="group/hero studio-glow relative mx-auto max-w-2xl pt-2 text-center sm:pt-12">
+        <section className="group/hero studio-glow relative z-10 mx-auto max-w-2xl pt-2 text-center sm:pt-12">
           <h1 className="relative text-3xl font-semibold tracking-tight transition-all group-has-[textarea:focus]/hero:text-2xl sm:text-4xl">{t('home.title')}</h1>
           <p className="relative mt-2 text-muted-foreground group-has-[textarea:focus]/hero:hidden sm:group-has-[textarea:focus]/hero:block">{t('home.subtitle')}</p>
-          <IdeaStarter idea={idea} setIdea={setIdea} busy={busy} message={message} onCreate={(text) => void onCreate(text)} />
+          <IdeaStarter idea={idea} setIdea={setIdea} busy={busy} message={message} onCreate={(text, start) => void onCreate(text, start)} />
         </section>
 
-        <div className="mt-12 flex flex-wrap items-center gap-3">
+        <div className="relative z-0 mt-12 flex flex-wrap items-center gap-3">
           <h2 className="mr-auto text-lg font-semibold">{t('home.projects')}</h2>
           <Button type="button" size="sm" className="rounded-full" onClick={() => document.getElementById('new-idea')?.focus({ preventScroll: false })}>
             <Plus aria-hidden className="size-4" />

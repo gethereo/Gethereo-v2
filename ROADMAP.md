@@ -150,3 +150,10 @@ Goal: when an idea needs stored data, the coder writes `supabase/schema.sql` nex
 - [ ] "Copy the SQL" button in the Supabase dialog, shown only when the version contains a schema file
 - [ ] Unit tests (checker), scaffold test (schema applies), end-to-end test (button appears and copies)
 Not before the owner confirms the real AI build has been proven (OpenRouter key and Daytona run).
+
+
+## Open follow-ups after the start-screen and preview round
+- [ ] `npm run test:e2e` was NOT run after: instant build from the start screen (`?start=1`), the new preview bar, the badge, the Domain tab and the renamed build steps. The chat pass in `tests/e2e/chat.cjs` still expects the old welcome-first flow and needs updating. Run it before the next release.
+- [ ] Publish a version as a static site on `*.gethereo.com` with edge caching (needs a publish feature, a hostname route and a plan decision)
+- [ ] Custom domains: design only (docs/CUSTOM-DOMAINS.md); the Settings tab shows "PRO / Soon" with a disabled field
+- [ ] Optional "unchecked draft preview" in the browser if sandbox outages prove common

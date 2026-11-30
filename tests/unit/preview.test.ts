@@ -34,3 +34,19 @@ describe('buildSrcDoc', () => {
     expect(DEVICES[2]!.width).toBeNull()
   })
 })
+
+import { previewResponseHeaders } from '../../src/lib/preview'
+describe('stand-alone preview page headers', () => {
+  const h = previewResponseHeaders()
+  it('sandboxes the page without same-origin, so model-written code cannot reach our cookies or storage', () => {
+    expect(h['content-security-policy']).toMatch(/^sandbox allow-scripts allow-forms allow-popups;/)
+    expect(h['content-security-policy']).not.toContain('allow-same-origin')
+    expect(h['content-security-policy']).not.toContain('allow-top-navigation')
+    expect(h['content-security-policy']).toContain("default-src 'none'")
+  })
+  it('is never cached or sniffed and sends no referrer', () => {
+    expect(h['cache-control']).toBe('private, no-store')
+    expect(h['x-content-type-options']).toBe('nosniff')
+    expect(h['referrer-policy']).toBe('no-referrer')
+  })
+})

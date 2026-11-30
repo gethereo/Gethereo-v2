@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router'
 import { Download } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '~/components/ui/button'
+import { Badge } from '~/components/ui/badge'
 import { Dialog } from '~/components/ui/dialog'
 import { Input, Label } from '~/components/ui/input'
 import { useToast } from '~/components/ui/toast'
@@ -14,7 +15,7 @@ import { EnvPanel } from './EnvPanel'
 import { GithubPanel } from './GithubPanel'
 import { SupabasePanel } from './SupabasePanel'
 
-export const TABS = ['general', 'github', 'supabase', 'env', 'export'] as const
+export const TABS = ['general', 'github', 'supabase', 'env', 'domain', 'export'] as const
 export type Tab = (typeof TABS)[number]
 type Project = { id: string; name: string; idea: string; versionId?: string; versionNumber?: number }
 
@@ -48,6 +49,7 @@ export function SettingsDialog({ open, onClose, project }: { open: boolean; onCl
         {tab === 'github' && <GithubPanel projectId={project.id} projectName={project.name} hasVersion={Boolean(project.versionId)} />}
         {tab === 'supabase' && <SupabasePanel projectId={project.id} />}
         {tab === 'env' && <EnvPanel projectId={project.id} />}
+        {tab === 'domain' && <DomainTab />}
         {tab === 'export' && <ExportTab project={project} />}
       </div>
     </Dialog>
@@ -149,6 +151,21 @@ function ExportTab({ project }: { project: Project }) {
         {t('code.download')}
       </Button>
       {error && <p role="alert" className="rounded-lg border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">{t('github.err.github_error')}</p>}
+    </div>
+  )
+}
+
+/** Announcement only: nothing here can be pressed that does not work. The rules for the later build are in docs/CUSTOM-DOMAINS.md. */
+function DomainTab() {
+  const t = useT()
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">{t('domain.title')}</h3>
+        <Badge tone="accent">{t('domain.soon')}</Badge>
+      </div>
+      <Input aria-label={t('domain.title')} disabled placeholder={t('domain.placeholder')} />
+      <p className="text-sm text-muted-foreground">{t('domain.body')}</p>
     </div>
   )
 }

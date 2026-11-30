@@ -15,6 +15,8 @@ export const Route = createFileRoute('/projects/$id')({
   beforeLoad: ({ context }) => {
     if (!context.session.user) throw redirect({ to: '/login' })
   },
+  // ?start=1 comes from the start screen: the person already pressed the build button, so the build begins right away
+  validateSearch: (search: Record<string, unknown>): { start?: 1 } => (search.start === 1 || search.start === '1' ? { start: 1 } : {}),
   loader: ({ params }) => getProjectPage({ data: { id: params.id } }),
   pendingComponent: () => <PageSkeleton />,
   component: ProjectPage,
@@ -25,6 +27,7 @@ type View = 'chat' | 'preview' | 'code'
 function ProjectPage() {
   const t = useT()
   const page = Route.useLoaderData()
+  const { start } = Route.useSearch()
   const [view, setView] = useState<View>('chat')
 
   if (!page) {
@@ -65,6 +68,7 @@ function ProjectPage() {
           <BuildPanel
             key={page.project.id}
             projectId={page.project.id}
+            autostart={start === 1}
             onOpenPreview={() => setView('preview')}
             initial={{
               builds: page.builds, events: page.events, balance: page.balance, costs: page.costs, canBuild: page.canBuild,
