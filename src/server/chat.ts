@@ -4,6 +4,7 @@ import { chatTurn } from './ai/chat'
 import { AiError } from './ai/openrouter'
 import { createAi } from './builds/deps'
 import { LIMITS } from './config/limits'
+import { messageRows } from './chat-rows'
 import { createAdminClient } from './db/admin'
 import { getEnv } from './env'
 import { checkRateLimit } from './ratelimit'
@@ -78,13 +79,9 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
       : result.turn.options?.length
         ? { type: 'choices', options: result.turn.options, state: 'pending' }
         : null
-  const { data: inserted, error } = await admin.from('messages').insert([
-    { project_id: projectId, user_id: userId, role: 'user', content: message },
-    {
-      project_id: projectId, user_id: userId, role: 'assistant', content: result.turn.reply, action,
-      tokens_in: result.usage.promptTokens, tokens_out: result.usage.completionTokens, model_cost_usd: result.usage.costUsd,
-    },
-  ]).select(MESSAGE_COLUMNS)
+  const { data: inserted, error } = await admin.from('messages')
+    .insert(messageRows({ projectId, userId, message, reply: result.turn.reply, action, usage: result.usage }))
+    .select(MESSAGE_COLUMNS)
   if (error || !inserted) return { ok: false, code: 'ai_failed', detail: 'save_failed' }
   const rows = (inserted as MessageRow[]).map(toMessageView)
   // The two rows are inserted together; keep them in conversation order (user first).

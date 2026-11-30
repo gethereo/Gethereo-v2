@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { LIMITS } from '../config/limits'
 import { filesForPrompt } from './files'
-import { AiError, extractJson, type OpenRouter, type Usage } from './openrouter'
+import { AiError, extractJson, stripNulls, type OpenRouter, type Usage } from './openrouter'
 import type { SandboxFile } from '../sandbox/types'
 
 /**
@@ -71,7 +71,7 @@ export function buildChatPrompt(ctx: ChatContext): string {
 
 /** Normalises what the model returned. A "build" without a usable brief becomes a plain chat answer. */
 export function parseChatTurn(raw: unknown): ChatTurn {
-  const parsed = chatTurnSchema.safeParse(raw)
+  const parsed = chatTurnSchema.safeParse(stripNulls(raw))
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, 'chat answer did not match the expected shape')
   const { intent, reply, brief, options } = parsed.data
   if (intent === 'build' && brief && brief.length >= 3) return { intent: 'build', reply, brief }

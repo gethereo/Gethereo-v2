@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { LIMITS } from '../config/limits'
 import type { Models } from '../config/models'
 import type { SandboxFile } from '../sandbox/types'
-import { extractJson, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
+import { extractJson, stripNulls, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
 import { filesForPrompt, mergeEdit, mergeFiles } from './files'
 
 /**
@@ -79,7 +79,7 @@ Answer with ONE compact JSON object (about 30-40 lines when printed), nothing el
  "dataFlow": how state and data move between the files, one or two sentences}
 Plan at most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure for one focused app. Choose a premium, trustworthy look that fits the idea.`
   const { data } = await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)
-  const parsed = specSchema.safeParse(data)
+  const parsed = specSchema.safeParse(stripNulls(data))
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, 'blueprint did not match the expected shape')
   return parsed.data
 }

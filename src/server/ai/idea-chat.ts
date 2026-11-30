@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { LIMITS } from '../config/limits'
-import { AiError, extractJson, type OpenRouter, type Usage } from './openrouter'
+import { AiError, extractJson, stripNulls, type OpenRouter, type Usage } from './openrouter'
 
 /**
  * Pre-project conversation ("develop the idea"). Nothing is stored and nothing is built here: the assistant
@@ -31,7 +31,7 @@ export function buildIdeaPrompt(history: IdeaMessage[], message: string): string
 }
 
 export function parseIdeaTurn(raw: unknown): IdeaTurn {
-  const p = ideaTurnSchema.safeParse(raw)
+  const p = ideaTurnSchema.safeParse(stripNulls(raw))
   if (!p.success) throw new AiError('ai_bad_output', undefined, 'idea answer did not match the expected shape')
   const brief = p.data.brief && p.data.brief.length >= 10 ? p.data.brief : null
   // When the design is ready there is nothing left to choose; otherwise keep the clickable options.

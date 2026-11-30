@@ -167,3 +167,9 @@ export class UsageMeter {
     }
   }
 }
+
+/** Cheap models often answer `"brief": null` for "nothing". Treat null fields as missing before the strict check. */
+export function stripNulls(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw
+  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter(([, v]) => v !== null))
+}

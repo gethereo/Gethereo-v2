@@ -118,3 +118,10 @@ describe('idea chat (before a project exists)', () => {
     expect(r.turn.options).toHaveLength(2)
   })
 })
+
+describe('null fields from cheap models', () => {
+  it('a null brief or options means "nothing", not an error', () => {
+    expect(parseChatTurn({ intent: 'chat', reply: 'Hi', brief: null, options: null })).toEqual({ intent: 'chat', reply: 'Hi' })
+    expect(parseIdeaTurn({ reply: 'Hi', options: null, brief: null })).toEqual({ reply: 'Hi', options: [], brief: null })
+  })
+})
