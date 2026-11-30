@@ -132,7 +132,7 @@ POST /api/builds  {projectId, prompt, kind}
 JOB (runs server side, writes build_events as it goes):
  4. PLAN      model(planner) : idea → short spec + file list (JSON, schema-validated)
  5. GENERATE  model(coder)   : spec + scaffold → files (caps: file count, bytes per file, total bytes)
- 6. SANDBOX   E2B create (hard TTL) → write scaffold + files
+ 6. SANDBOX   Daytona create (hard TTL) → write scaffold + files
  7. CHECK     in sandbox, each step with its own timeout:
                 a. npm install
                 b. tsc --noEmit
@@ -188,7 +188,7 @@ Secrets are **never** in the repo. Local dev uses a git-ignored `.env`; deployed
 Rules that follow from this table:
 - The browser only ever sees `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 - The service-role key is used only inside `src/server/db/` for ledger/build writes, never for user-driven reads.
-- The OpenRouter key and E2B key are used only in `src/server/ai/` and `src/server/sandbox/`.
+- The OpenRouter key and the Daytona key are used only in `src/server/ai/` and `src/server/sandbox/`.
 - Generated projects get **their own** Supabase placeholders at runtime in the sandbox; none of our secrets are ever injected into a sandbox.
 
 ## 6. Hosting and domain
