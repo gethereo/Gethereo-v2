@@ -58,7 +58,7 @@ function ProjectPage() {
 
   return (
     <div className="flex h-dvh flex-col bg-background">
-      <WorkspaceHeader projectId={page.project.id} name={page.project.name} version={latest?.number} balance={page.balance} />
+      <WorkspaceHeader project={{ id: page.project.id, name: page.project.name, idea: page.project.idea }} versionId={latest?.id} version={latest?.number} balance={page.balance} />
 
       <main className="min-h-0 flex-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
         <section className={`${view === 'chat' ? 'block' : 'hidden'} h-full min-h-0 lg:block lg:border-r`} aria-label={t('workspace.chat')}>

@@ -334,4 +334,18 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.assert((select count(*) from public.projects where supabase_url is not null) = 0, 'other users cannot read the connection');
 reset role;
 
+-- 14. build-time variables: server writes, owner reads, others cannot, must be an object
+select pg_temp.as_server();
+update public.projects set env_vars = '{"VITE_APP_NAME":"Shop"}' where id = '33333333-0000-0000-0000-000000000003';
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set env_vars = '[1,2]' where id = '33333333-0000-0000-0000-000000000003' $q$), 'env_vars must be a JSON object');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set env_vars = jsonb_build_object('VITE_BIG', repeat('x', 13000)) where id = '33333333-0000-0000-0000-000000000003' $q$), 'env_vars size is capped');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select env_vars ->> 'VITE_APP_NAME' from public.projects where id = '33333333-0000-0000-0000-000000000003') = 'Shop', 'owner reads own variables');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set env_vars = '{}' $q$), 'users cannot write variables themselves');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.projects where env_vars <> '{}'::jsonb) = 0, 'other users cannot read the variables');
+reset role;
+
 \echo 'DB TESTS PASSED'

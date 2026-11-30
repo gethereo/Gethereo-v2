@@ -11,7 +11,7 @@ import { useLocale, useT } from '~/i18n/context'
 import { deriveFixes, deriveSteps, isFinalStatus, lastDetail, receiptText } from '~/lib/build-view'
 import { formatDate } from '~/lib/format'
 import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildView, type EventView } from '~/server/builds'
-import { dismissAction, sendMessage, type MessageView } from '~/server/chat'
+import { dismissAction, sendMessage, startConversation, type MessageView } from '~/server/chat'
 
 type Props = {
   projectId: string
@@ -112,7 +112,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
         setEvents(live.events)
         setBalance(live.balance)
         setRequest('')
-        if (messageId) setMsgs((m) => m.map((x) => (x.id === messageId && x.action ? { ...x, action: { ...x.action, state: 'started', buildId: res.buildId } } : x)))
+        if (messageId) setMsgs((m) => m.map((x) => (x.id === messageId && x.action?.type === 'build' ? { ...x, action: { ...x.action, state: 'started' as const, buildId: res.buildId } } : x)))
       }
     } catch {
       setMessage(t('build.start.error.unknown'))
@@ -121,8 +121,8 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
     }
   }
 
-  async function onSend() {
-    const value = text.trim()
+  async function onSend(override?: string) {
+    const value = (override ?? text).trim()
     if (!value || sending) return
     setSending(true)
     setChatError(null)
@@ -130,7 +130,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
       const res = await sendMessage({ data: { projectId, text: value } })
       if (res.ok) {
         setMsgs((m) => [...m, ...res.messages])
-        setText('')
+        if (override === undefined) setText('')
       } else {
         const base = t(`chat.error.${res.code}` as MessageKey)
         setChatError(res.code === 'rate_limited' && res.retryAfterSeconds ? `${base} ${res.retryAfterSeconds} ${t('build.seconds')}` : base)
@@ -142,10 +142,26 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
     }
   }
 
+  // The assistant welcomes a new project by itself: it restates the idea and asks what to prioritise. Once per project.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || !initial.chatReady || !initial.dbReady || initial.hasVersion || msgs.length > 0 || initial.builds.length > 0) return
+    opened.current = true
+    setSending(true)
+    startConversation({ data: { projectId } })
+      .then((res) => {
+        if (res.ok) setMsgs((m) => (m.length === 0 ? res.messages : m))
+        else if (res.code !== 'conversation_full') setChatError(t(`chat.error.${res.code}` as MessageKey))
+      })
+      .catch(() => setChatError(t('chat.error.ai_failed')))
+      .finally(() => setSending(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function onDismiss(id: string) {
     try {
       const res = await dismissAction({ data: { messageId: id } })
-      if (res.ok) setMsgs((m) => m.map((x) => (x.id === id && x.action ? { ...x, action: { ...x.action, state: 'dismissed' } } : x)))
+      if (res.ok) setMsgs((m) => m.map((x) => (x.id === id && x.action?.type === 'build' ? { ...x, action: { ...x.action, state: 'dismissed' as const } } : x)))
     } catch {
       /* the card stays as it is */
     }
@@ -220,6 +236,25 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
   const actionCard = (m: MessageView) => {
     const a = m.action
     if (!a) return null
+    if (a.type === 'choices') {
+      const last = msgs[msgs.length - 1]
+      if (last?.id !== m.id) return null
+      return (
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('chat.options')} data-testid="choices">
+          {a.options.map((o) => (
+            <button
+              key={o}
+              type="button"
+              disabled={sending}
+              onClick={() => void onSend(o)}
+              className="min-h-10 rounded-full border border-primary/40 bg-accent-subtle px-3.5 text-left text-sm transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+            >
+              {o}
+            </button>
+          ))}
+        </div>
+      )
+    }
     const price = a.kind === 'edit' ? initial.costs.edit : initial.costs.create
     return (
       <div className="mt-3 rounded-md border bg-surface-subtle p-3" data-testid="action-card">
@@ -278,7 +313,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
         ...allBuilds.map((b) => ({ key: `b-${b.id}`, at: b.startedAt, node: <Assistant>{b.id === build?.id ? latestInner : olderSummary(b)}</Assistant> })),
       ].sort((x, y) => x.at.localeCompare(y.at))
     : []
-  const emptyChat = chatMode && entries.length === 0
+  const emptyChat = chatMode && entries.length === 0 && !sending
 
   const older = initial.builds.filter((b) => b.id !== build?.id).sort((a, c) => a.startedAt.localeCompare(c.startedAt)).slice(-7)
 

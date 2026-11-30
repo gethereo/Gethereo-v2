@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseConnection, withSupabaseEnv } from '../../src/lib/supabase-connect'
+import { parseConnection } from '../../src/lib/supabase-connect'
 
 const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const jwt = (role: string) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ role, iss: 'supabase', ref: 'abcdefghijklmnop' })}.${'s'.repeat(30)}`
@@ -22,18 +22,5 @@ describe('parseConnection', () => {
   })
   it('refuses malformed keys', () => {
     for (const k of ['', 'short', 'not a key at all with spaces and more than thirty characters', jwt('authenticated'), 'a.b.c']) expect(parseConnection(URL_OK, k)).toEqual({ ok: false, code: 'bad_key' })
-  })
-})
-
-describe('withSupabaseEnv', () => {
-  const conn = { url: URL_OK, anonKey: jwt('anon') }
-  const files = [{ path: 'src/App.tsx', content: 'x' }, { path: '.env.example', content: 'VITE_SUPABASE_URL=\n' }]
-  it('does nothing without a connection', () => expect(withSupabaseEnv(files, null, { dotenv: true })).toBe(files))
-  it('fills .env.example, and adds .env only for the zip', () => {
-    const git = withSupabaseEnv(files, conn, { dotenv: false })
-    expect(git.map((f) => f.path).sort()).toEqual(['.env.example', 'src/App.tsx'])
-    expect(git.find((f) => f.path === '.env.example')!.content).toContain(`VITE_SUPABASE_URL=${URL_OK}`)
-    const zip = withSupabaseEnv(files, conn, { dotenv: true })
-    expect(zip.map((f) => f.path).sort()).toEqual(['.env', '.env.example', 'src/App.tsx'])
   })
 })

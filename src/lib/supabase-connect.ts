@@ -37,15 +37,3 @@ export function parseConnection(urlInput: string, keyInput: string): ParseResult
   if (role === 'service_role') return { ok: false, code: 'secret_key' }
   return { ok: false, code: 'bad_key' }
 }
-
-type F = { path: string; content: string }
-
-/** Adds the connection to the exported files: .env.example gets the values (they are public by design); the zip also gets .env. */
-export function withSupabaseEnv(files: F[], conn: Connection | null, opts: { dotenv: boolean }): F[] {
-  if (!conn) return files
-  const body = `# Public values of your own Supabase project (safe in the browser). Never put a service key here.\nVITE_SUPABASE_URL=${conn.url}\nVITE_SUPABASE_ANON_KEY=${conn.anonKey}\n`
-  const out = files.filter((f) => f.path !== '.env.example' && (!opts.dotenv || f.path !== '.env'))
-  out.push({ path: '.env.example', content: body })
-  if (opts.dotenv) out.push({ path: '.env', content: body })
-  return out
-}

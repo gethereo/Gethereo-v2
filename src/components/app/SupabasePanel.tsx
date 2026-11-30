@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '~/components/ui/button'
-import { Dialog } from '~/components/ui/dialog'
 import { Input, Label } from '~/components/ui/input'
 import type { MessageKey } from '~/i18n'
 import { useT } from '~/i18n/context'
@@ -11,7 +10,7 @@ const ERRORS: Record<string, MessageKey> = {
   rate_limited: 'supabase.err.rate_limited', not_found: 'supabase.err.save_failed', save_failed: 'supabase.err.save_failed',
 }
 
-export function SupabaseDialog({ open, onClose, projectId }: { open: boolean; onClose: () => void; projectId: string }) {
+export function SupabasePanel({ projectId }: { projectId: string }) {
   const t = useT()
   const [saved, setSaved] = useState<string | null>(null)
   const [url, setUrl] = useState('')
@@ -20,13 +19,9 @@ export function SupabaseDialog({ open, onClose, projectId }: { open: boolean; on
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!open) {
-      setKey('')
-      setError(null)
-      return
-    }
     void getConnection({ data: { projectId } }).then((r) => setSaved(r.supabaseUrl)).catch(() => setSaved(null))
-  }, [open, projectId])
+    return () => setKey('')
+  }, [projectId])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -60,7 +55,7 @@ export function SupabaseDialog({ open, onClose, projectId }: { open: boolean; on
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={t('supabase.title')}>
+    <div>
       {saved ? (
         <div className="flex flex-col gap-3">
           <p role="status" className="text-sm">{t('supabase.connected')}</p>
@@ -85,6 +80,6 @@ export function SupabaseDialog({ open, onClose, projectId }: { open: boolean; on
           <Button type="submit" size="lg" disabled={busy || url.trim().length < 12 || key.trim().length < 30} aria-busy={busy}>{t('supabase.submit')}</Button>
         </form>
       )}
-    </Dialog>
+    </div>
   )
 }

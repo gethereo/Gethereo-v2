@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '~/components/ui/button'
-import { Dialog } from '~/components/ui/dialog'
 import { Input, Label } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import type { MessageKey } from '~/i18n'
@@ -13,7 +12,7 @@ const ERRORS: Record<string, MessageKey> = {
   no_version: 'github.err.no_version', not_found: 'github.err.github_error',
 }
 
-export function GithubDialog({ open, onClose, projectId, projectName }: { open: boolean; onClose: () => void; projectId: string; projectName: string }) {
+export function GithubPanel({ projectId, projectName, hasVersion }: { projectId: string; projectName: string; hasVersion: boolean }) {
   const t = useT()
   const [token, setToken] = useState('')
   const [repo, setRepo] = useState(() => repoNameFromProject(projectName))
@@ -22,12 +21,8 @@ export function GithubDialog({ open, onClose, projectId, projectName }: { open: 
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!open) {
-      setToken('') // the token never outlives the dialog
-      setError(null)
-    }
-  }, [open])
+  // the token never outlives the panel
+  useEffect(() => () => setToken(''), [])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -46,13 +41,14 @@ export function GithubDialog({ open, onClose, projectId, projectName }: { open: 
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title={t('github.title')}>
-      {done ? (
+    <div>
+      {!hasVersion ? (
+        <p role="status" className="text-sm text-muted-foreground">{t('github.err.no_version')}</p>
+      ) : done ? (
         <div className="flex flex-col gap-3" role="status">
           <p className="text-sm">{t('github.done')}</p>
           <a href={done} target="_blank" rel="noopener noreferrer" className="num break-all rounded-lg border bg-surface-subtle px-3 py-2 text-sm text-primary underline-offset-2 hover:underline">{done.replace('https://', '')}</a>
-          <Button type="button" variant="outline" onClick={onClose}>{t('dialog.close')}</Button>
-        </div>
+                  </div>
       ) : (
         <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">{t('github.intro')}</p>
@@ -76,6 +72,6 @@ export function GithubDialog({ open, onClose, projectId, projectName }: { open: 
           <p className="text-xs text-muted-foreground">{t('github.note')}</p>
         </form>
       )}
-    </Dialog>
+    </div>
   )
 }

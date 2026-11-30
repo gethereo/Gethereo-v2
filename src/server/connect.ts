@@ -1,10 +1,12 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { parseConnection, withSupabaseEnv, type Connection } from '~/lib/supabase-connect'
+import { validateEnvVars, withProjectEnv } from '~/lib/env-vars'
+import { parseConnection, type Connection } from '~/lib/supabase-connect'
 import { createAdminClient } from './db/admin'
 import { getEnv, getGithubApiUrl } from './env'
 import { pushToGithub, REPO_NAME, TOKEN_SHAPE } from './github/export'
 import { checkRateLimit } from './ratelimit'
+import { scrubSecrets } from './scrub'
 import { requireUser } from './supabase'
 
 const idInput = z.object({ projectId: z.string().uuid() })
@@ -17,6 +19,46 @@ export async function loadConnection(supabase: Db, projectId: string): Promise<C
   if (error || !row?.supabase_url || !row.supabase_anon_key) return null
   return { url: row.supabase_url, anonKey: row.supabase_anon_key }
 }
+
+/** The project's public build-time variables (empty while the database change is not applied). */
+export async function loadEnvVars(supabase: Db, projectId: string): Promise<Record<string, string>> {
+  const { data, error } = await supabase.from('projects').select('env_vars').eq('id', projectId).maybeSingle()
+  const v = (data as { env_vars: unknown } | null)?.env_vars
+  if (error || !v || typeof v !== 'object' || Array.isArray(v)) return {}
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, x]) => typeof x === 'string')) as Record<string, string>
+}
+
+/** Everything the exports add on top of the generated files: the Supabase connection and the variables. */
+export async function exportFiles(supabase: Db, projectId: string, files: { path: string; content: string }[], dotenv: boolean) {
+  const [conn, vars] = await Promise.all([loadConnection(supabase, projectId), loadEnvVars(supabase, projectId)])
+  return withProjectEnv(files, conn, vars, { dotenv })
+}
+
+export const getEnvVars = createServerFn({ method: 'GET' })
+  .validator((d: unknown) => idInput.parse(d))
+  .handler(async ({ data }): Promise<{ vars: { name: string; value: string }[] }> => {
+    const { supabase } = await requireUser()
+    return { vars: Object.entries(await loadEnvVars(supabase, data.projectId)).map(([name, value]) => ({ name, value })) }
+  })
+
+export type SaveEnvResult = { ok: true } | { ok: false; code: 'bad_name' | 'managed' | 'duplicate' | 'bad_value' | 'too_many' | 'looks_secret' | 'rate_limited' | 'not_found' | 'save_failed' }
+
+export const saveEnvVars = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => idInput.extend({ vars: z.array(z.object({ name: z.string().max(80), value: z.string().max(600) })).max(30) }).parse(d))
+  .handler(async ({ data }): Promise<SaveEnvResult> => {
+    const { supabase } = await requireUser()
+    const checked = validateEnvVars(data.vars)
+    if (!checked.ok) return checked
+    // a value that the secret scrubber would change looks like a key: refuse it, these values end up in the browser
+    if (Object.values(checked.vars).some((v) => scrubSecrets(v) !== v)) return { ok: false, code: 'looks_secret' }
+    const limit = await checkRateLimit(supabase, 'supabaseConnect')
+    if (!limit.allowed) return { ok: false, code: 'rate_limited' }
+    const { data: p } = await supabase.from('projects').select('id').eq('id', data.projectId).maybeSingle()
+    const admin = createAdminClient()
+    if (!p || !admin) return { ok: false, code: p ? 'save_failed' : 'not_found' }
+    const { error } = await admin.from('projects').update({ env_vars: checked.vars }).eq('id', data.projectId)
+    return error ? { ok: false, code: 'save_failed' } : { ok: true }
+  })
 
 export const getConnection = createServerFn({ method: 'GET' })
   .validator((d: unknown) => idInput.parse(d))
@@ -78,13 +120,12 @@ export const exportToGithub = createServerFn({ method: 'POST' })
     const { data: v } = await supabase.from('versions').select('files').eq('id', p.current_version_id).maybeSingle()
     const raw = (v as { files: { path?: unknown; content?: unknown }[] | null } | null)?.files
     const files = (Array.isArray(raw) ? raw : []).filter((f): f is { path: string; content: string } => typeof f?.path === 'string' && typeof f?.content === 'string')
-    const conn = await loadConnection(supabase, p.id)
     const res = await pushToGithub({
       token,
       repoName: data.repoName,
       isPrivate: data.isPrivate,
       description: `${p.name} (made with Gethereo)`,
-      files: withSupabaseEnv(files, conn, { dotenv: false }),
+      files: await exportFiles(supabase, p.id, files, false),
       baseUrl: getGithubApiUrl(getEnv()),
     })
     return res.ok ? { ok: true, url: res.url } : { ok: false, code: res.code }

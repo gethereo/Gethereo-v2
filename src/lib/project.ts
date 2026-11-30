@@ -11,3 +11,11 @@ export function filterProjects<T extends { name: string; idea: string }>(project
   if (!q) return projects
   return projects.filter((p) => `${p.name}\n${p.idea}`.toLocaleLowerCase(locale).includes(q))
 }
+
+export type ProjectFilter = 'all' | 'built' | 'draft'
+
+/** "Built" = the project has at least one saved version. Nothing is called "live" because nothing is published yet. */
+export function filterByStatus<T extends { current_version_id: string | null }>(projects: T[], filter: ProjectFilter): T[] {
+  if (filter === 'all') return projects
+  return projects.filter((p) => (filter === 'built') === Boolean(p.current_version_id))
+}

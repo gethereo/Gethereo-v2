@@ -82,8 +82,8 @@ http.createServer((req, res) => {
     if (isAdmin && url.pathname === '/rest/v1/projects' && req.method === 'PATCH') { const id = eq(url, 'id'); const p = projects.find((x) => x.id === id); if (p) Object.assign(p, body); return send(res, 204) }
     if (!uid) return send(res, 401, { message: 'JWT required' })
     if (url.pathname === '/rest/v1/projects') {
-      if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString() }; projects.push(p); if (process.env.FAKE_SEED) seed(p); return send(res, 201, p) }
-      if (req.method === 'PATCH') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const p = projects.find((x) => x.id === id && (isAdmin || x.user_id === uid)); if (p) { if (isAdmin) Object.assign(p, body); else p.status = body.status } return send(res, 204) }
+      if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString(), updated_at: new Date().toISOString() }; projects.push(p); if (process.env.FAKE_SEED) seed(p); return send(res, 201, p) }
+      if (req.method === 'PATCH') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const p = projects.find((x) => x.id === id && (isAdmin || x.user_id === uid)); if (p) Object.assign(p, body); return send(res, 204) }
       if (req.method === 'HEAD') { res.writeHead(200, { 'content-range': `0-0/${projects.filter((p) => p.user_id === uid && p.status === 'active').length}` }); return res.end() }
       return send(res, 200, projects.filter((p) => p.user_id === uid && p.status === 'active'))
     }
@@ -106,7 +106,10 @@ http.createServer((req, res) => {
     const msg = (user.match(/New message from the person:\n"""\n([\s\S]*?)\n"""/) || [])[1] || ''
     const wantsBuild = /\b(make|change|add)\b/i.test(msg)
     const isStart = /start screen of Gethereo/.test(user)
-    const turn = isStart
+    const opening = /FIRST turn of the project/.test(user)
+    const turn = opening
+      ? { intent: 'chat', reply: 'Welcome! I understood your idea. What should come first?', options: ['Charts and analytics first', 'Start with the page layout'] }
+      : isStart
       ? (/villa/i.test(msg) ? { reply: 'The design is clear. You can start the build.', brief: 'A luxury villa portfolio site with filters and a contact form' } : { reply: 'Hello! What would you like to build?', options: ['Luxury villa portfolio', 'Rental portal with a map'] })
       : wantsBuild
       ? { intent: 'build', reply: 'I can do that. Press the button when you are ready.', brief: 'Apply this request: ' + msg.slice(0, 200) }

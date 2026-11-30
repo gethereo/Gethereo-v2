@@ -7,7 +7,7 @@ import { LIMITS } from './config/limits'
 
 export const MAX_ACTIVE_PROJECTS = LIMITS.projects.maxActivePerUser
 
-export type ProjectRow = { id: string; name: string; idea: string; created_at: string; current_version_id: string | null }
+export type ProjectRow = { id: string; name: string; idea: string; created_at: string; updated_at: string; current_version_id: string | null }
 export type LedgerRow = {
   id: string
   entry_type: 'grant' | 'reserve' | 'charge' | 'refund' | 'adjust'
@@ -23,7 +23,7 @@ export const listProjects = createServerFn({ method: 'GET' }).handler(async (): 
   const { supabase } = await requireUser()
   const { data, error } = await supabase
     .from('projects')
-    .select('id, name, idea, created_at, current_version_id')
+    .select('id, name, idea, created_at, updated_at, current_version_id')
     .eq('status', 'active')
     .order('created_at', { ascending: false })
     .limit(MAX_ACTIVE_PROJECTS)
@@ -55,6 +55,28 @@ export const archiveProject = createServerFn({ method: 'POST' })
     const { supabase } = await requireUser()
     const { error } = await supabase.from('projects').update({ status: 'archived' }).eq('id', data.id)
     return { ok: !error }
+  })
+
+export const renameProject = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => idInput.extend({ name: z.string().trim().min(1).max(80) }).parse(d))
+  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+    const { supabase } = await requireUser()
+    const { error } = await supabase.from('projects').update({ name: data.name }).eq('id', data.id)
+    return { ok: !error }
+  })
+
+/** A new project with the same idea (no versions, no builds, no credits). */
+export const duplicateProject = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => idInput.parse(d))
+  .handler(async ({ data }): Promise<{ ok: true; id: string } | { ok: false; code: 'limit_reached' | 'not_found' | 'db_error' }> => {
+    const { supabase } = await requireUser()
+    const { data: src } = await supabase.from('projects').select('name, idea').eq('id', data.id).maybeSingle()
+    const p = src as { name: string; idea: string } | null
+    if (!p) return { ok: false, code: 'not_found' }
+    const { count } = await supabase.from('projects').select('id', { count: 'exact', head: true }).eq('status', 'active')
+    if ((count ?? 0) >= MAX_ACTIVE_PROJECTS) return { ok: false, code: 'limit_reached' }
+    const { data: row, error } = await supabase.from('projects').insert({ name: `${p.name}`.slice(0, 72) + ' (copy)', idea: p.idea }).select('id').single()
+    return error || !row ? { ok: false, code: 'db_error' } : { ok: true, id: row.id }
   })
 
 export const getCredits = createServerFn({ method: 'GET' }).handler(

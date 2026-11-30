@@ -1,9 +1,10 @@
-import { Building2, CandlestickChart, Rocket, ShoppingBag, Sparkles, Zap } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '~/components/ui/button'
 import { Label } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { classifyIdea } from '~/lib/intent'
+import { useTypedPlaceholder } from '~/lib/use-typed-placeholder'
 import { cn } from '~/lib/utils'
 import { ideaChat } from '~/server/idea-chat'
 
@@ -17,14 +18,6 @@ type Props = {
   onCreate: (text: string) => void
 }
 
-const PILLS = [
-  { k: 'saas', Icon: Rocket },
-  { k: 'ai', Icon: Zap },
-  { k: 'fintech', Icon: CandlestickChart },
-  { k: 'realestate', Icon: Building2 },
-  { k: 'commerce', Icon: ShoppingBag },
-] as const
-
 /** The start screen: one studio field, idea pills that type themselves in, and a button that knows chat from build. */
 export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
   const t = useT()
@@ -33,10 +26,8 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
   const [brief, setBrief] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [chatError, setChatError] = useState<string | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const field = useRef<HTMLTextAreaElement>(null)
 
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
   useEffect(() => {
     const el = field.current
     if (!el) return
@@ -44,28 +35,12 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`
   }, [idea])
 
+  const [focused, setFocused] = useState(false)
+  const placeholder = useTypedPlaceholder([t('hint.1'), t('hint.2'), t('hint.3')], !focused && idea === '' && thread.length === 0)
   const intent = classifyIdea(idea)
   const inConversation = thread.length > 0
   const mode: 'chat' | 'build' | 'ready' = brief ? 'ready' : inConversation || intent === 'chat' ? 'chat' : 'build'
   const disabled = busy || asking || (mode === 'ready' ? false : intent === 'empty')
-
-  function typeIn(text: string) {
-    if (timer.current) clearTimeout(timer.current)
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (reduce) {
-      setIdea(text)
-      return
-    }
-    const step = Math.max(1, Math.ceil(text.length / 45))
-    let i = 0
-    const tick = () => {
-      i = Math.min(text.length, i + step)
-      setIdea(text.slice(0, i))
-      if (i < text.length) timer.current = setTimeout(tick, 16)
-    }
-    setIdea('')
-    tick()
-  }
 
   async function talk(text: string) {
     const clean = text.trim()
@@ -152,11 +127,10 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
           rows={inConversation ? 2 : 3}
           maxLength={2000}
           value={idea}
-          onChange={(e) => {
-            if (timer.current) clearTimeout(timer.current)
-            setIdea(e.target.value)
-          }}
-          placeholder={t('projects.new.placeholder')}
+          onChange={(e) => setIdea(e.target.value)}
+          placeholder={placeholder}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           className="max-h-56 w-full resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground"
         />
         <div className="flex items-center justify-end gap-3 px-1 pb-1">
@@ -182,24 +156,6 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
         </button>
       )}
       <p className="mt-2 text-center text-[11px] text-muted-foreground">{t('starter.chat.note')}</p>
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:justify-center" role="group" aria-label={t('starter.pill.group')}>
-        {PILLS.map(({ k, Icon }) => (
-          <button
-            key={k}
-            type="button"
-            title={t(`starter.prompt.${k}`)}
-            onClick={() => {
-              setBrief(null)
-              typeIn(t(`starter.prompt.${k}`))
-              field.current?.focus()
-            }}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border bg-card/60 px-3.5 py-1.5 text-xs text-muted-foreground transition-all hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Icon aria-hidden className="size-3.5 text-primary" />
-            {t(`starter.pill.${k}`)}
-          </button>
-        ))}
-      </div>
     </form>
   )
 }

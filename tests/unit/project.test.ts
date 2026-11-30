@@ -67,3 +67,13 @@ describe('status badge tones', () => {
     expect(toneForStatus('queued')).toBe('neutral')
   })
 })
+
+import { filterByStatus } from '../../src/lib/project'
+describe('filterByStatus', () => {
+  const list = [{ id: 'a', current_version_id: 'v1' }, { id: 'b', current_version_id: null }]
+  it('keeps all, built or draft projects', () => {
+    expect(filterByStatus(list, 'all')).toHaveLength(2)
+    expect(filterByStatus(list, 'built').map((p) => p.id)).toEqual(['a'])
+    expect(filterByStatus(list, 'draft').map((p) => p.id)).toEqual(['b'])
+  })
+})

@@ -2,11 +2,11 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { RotatingWords } from '~/components/app/RotatingWords'
+import { Bento } from '~/components/app/Bento'
 import { MonitorExample } from '~/components/app/MonitorExample'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
+import { useTypedPlaceholder } from '~/lib/use-typed-placeholder'
 import { saveDraft } from '~/lib/draft'
 
 export const Route = createFileRoute('/')({ component: Landing })
@@ -17,18 +17,14 @@ function Landing() {
   const { session } = Route.useRouteContext()
   const signedIn = Boolean(session.user)
   const [idea, setIdea] = useState('')
+  const [focused, setFocused] = useState(false)
+  const placeholder = useTypedPlaceholder([t('hint.1'), t('hint.2'), t('hint.3')], !focused && idea === '')
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     saveDraft(idea)
     void navigate({ to: signedIn ? '/projects' : '/login' })
   }
-
-  const steps = [
-    { n: 1, title: t('how.1.title'), body: t('how.1.body') },
-    { n: 2, title: t('how.2.title'), body: t('how.2.body') },
-    { n: 3, title: t('how.3.title'), body: t('how.3.body') },
-  ]
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -38,7 +34,12 @@ function Landing() {
           <span className="inline-block rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             {t('hero.badge')}
           </span>
-          <RotatingWords />
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
+            <span className="sr-only">{t('hero.title')}</span>
+            <span aria-hidden>
+              {t('hero.lead')} <span className="text-gradient-sapphire">{t('hero.emphasis')}</span>
+            </span>
+          </h1>
           <p className="mt-4 text-base text-muted-foreground sm:text-lg">{t('hero.subtitle')}</p>
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-3 text-left">
             <Label htmlFor="idea">{t('idea.label')}</Label>
@@ -47,7 +48,9 @@ function Landing() {
               value={idea}
               maxLength={2000}
               onChange={(e) => setIdea(e.target.value)}
-              placeholder={t('idea.placeholder')}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={placeholder}
             />
             <Button type="submit" size="lg">
               {t('idea.submit')}
@@ -55,22 +58,7 @@ function Landing() {
             <p className="text-center text-sm text-muted-foreground">{t('idea.cost')}</p>
           </form>
         </section>
-        <section className="mt-16" aria-labelledby="how-title">
-          <h2 id="how-title" className="text-center text-2xl font-bold tracking-tight">{t('how.title')}</h2>
-          <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-            {steps.map((st) => (
-              <li key={st.n}>
-                <Card className="h-full">
-                  <CardHeader>
-                    <span className="num inline-flex size-7 items-center justify-center rounded-full bg-accent-subtle text-sm font-semibold text-primary">{st.n}</span>
-                    <CardTitle className="mt-2">{st.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-sm text-muted-foreground">{st.body}</CardContent>
-                </Card>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Bento />
         <section className="mt-16 grid items-center gap-8 md:grid-cols-2">
           <div>
             <h2 className="text-2xl font-bold tracking-tight">{t('example.title')}</h2>

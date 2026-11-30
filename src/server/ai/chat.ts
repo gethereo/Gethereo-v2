@@ -15,8 +15,9 @@ export const chatTurnSchema = z.object({
   intent: z.enum(['chat', 'build']),
   reply: z.string().trim().min(1).max(1_500),
   brief: z.string().trim().max(1_500).optional(),
+  options: z.array(z.string().trim().min(2).max(90)).max(3).optional(),
 })
-export type ChatTurn = { intent: 'chat'; reply: string } | { intent: 'build'; reply: string; brief: string }
+export type ChatTurn = { intent: 'chat'; reply: string; options?: string[] } | { intent: 'build'; reply: string; brief: string }
 
 export interface ChatMessageInput {
   role: 'user' | 'assistant'
@@ -29,12 +30,15 @@ export interface ChatContext {
   files: SandboxFile[] | null
   history: ChatMessageInput[]
   message: string
+  /** True for the very first turn of a project: the message is the project idea itself. */
+  opening?: boolean
 }
 
 const SYSTEM = `You are the assistant inside Gethereo, a tool that writes, builds and tests small web apps from a description.
-Work out what the person wants and answer with ONE JSON object: {"intent": "chat" | "build", "reply": string, "brief"?: string}.
+Work out what the person wants and answer with ONE JSON object: {"intent": "chat" | "build", "reply": string, "brief"?: string, "options"?: string[]}.
 
 - intent "chat": they ask a question, want advice or an explanation, say hello, or it is not clear what they want. Answer helpfully and briefly (a few sentences). If a request is vague, ask ONE short clarifying question. Never claim you changed or built anything.
+- "options": when you ask a question, give 2-3 short clickable answers (each under 80 characters) the person can pick instead of typing. Only with intent "chat".
 - intent "build": they clearly want the app created or changed. Do NOT build it yourself. In "reply", say in one or two sentences what you will do and that they can confirm with the button. In "brief", write a precise, self-contained instruction in English for the code writer (what to add or change, important details they gave, nothing invented).
 
 Rules:
@@ -58,6 +62,9 @@ export function buildChatPrompt(ctx: ChatContext): string {
     `Project idea:\n"""\n${ctx.idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`,
     projectState,
     ctx.history.length ? `Conversation so far:\n${historyText(ctx.history)}` : '',
+    ctx.opening
+      ? 'This is the FIRST turn of the project: the message below is the project idea. Welcome the person in one short sentence, restate the idea in one sentence, then ask at most two short questions that decide the design (for example which views or features come first, and whether to connect a Supabase database), with 2-3 options. Use intent "chat". Only use intent "build" if the idea is already completely specified.'
+      : '',
     `New message from the person:\n"""\n${ctx.message.slice(0, LIMITS.ai.chatMaxMessageChars)}\n"""`,
   ].filter(Boolean).join('\n\n')
 }
@@ -66,9 +73,9 @@ export function buildChatPrompt(ctx: ChatContext): string {
 export function parseChatTurn(raw: unknown): ChatTurn {
   const parsed = chatTurnSchema.safeParse(raw)
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, 'chat answer did not match the expected shape')
-  const { intent, reply, brief } = parsed.data
+  const { intent, reply, brief, options } = parsed.data
   if (intent === 'build' && brief && brief.length >= 3) return { intent: 'build', reply, brief }
-  return { intent: 'chat', reply }
+  return options && options.length > 0 && intent === 'chat' ? { intent: 'chat', reply, options } : { intent: 'chat', reply }
 }
 
 export async function chatTurn(

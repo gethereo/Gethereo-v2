@@ -12,13 +12,10 @@ import type { SandboxFile } from './sandbox/types'
 import { requireUser } from './supabase'
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
-export type ChatAction = {
-  type: 'build'
-  kind: 'create' | 'edit'
-  brief: string
-  state: 'pending' | 'started' | 'dismissed'
-  buildId?: string
-}
+export type ChatAction =
+  | { type: 'build'; kind: 'create' | 'edit'; brief: string; state: 'pending' | 'started' | 'dismissed'; buildId?: string }
+  /** Clickable answers to a question the assistant asked. Choosing one just sends it as the person's next message. */
+  | { type: 'choices'; options: string[]; state: 'pending' }
 export type MessageView = { id: string; role: 'user' | 'assistant'; content: string; createdAt: string; action: ChatAction | null }
 
 export type SendResult =
@@ -34,63 +31,77 @@ export const toMessageView = (r: MessageRow): MessageView => ({ id: r.id, role: 
  * changed. A build is only ever PROPOSED here (stored as an action card); the person confirms it with a button
  * that shows the cost, and only that button starts a build.
  */
+async function runTurn(projectId: string, text: string, opening: boolean): Promise<SendResult> {
+  const { supabase, userId } = await requireUser()
+  const env = getEnv()
+  const admin = createAdminClient()
+  const ai = createAi(env)
+  if (!admin || !ai) return { ok: false, code: 'not_available' }
+
+  for (const bucket of ['chatBurst', 'chatMessage'] as const) {
+    const d = await checkRateLimit(supabase, bucket)
+    if (!d.allowed) return { ok: false, code: d.reason === 'limited' ? 'rate_limited' : 'rate_unavailable', retryAfterSeconds: d.retryAfterSeconds }
+  }
+
+  const { data: project } = await supabase.from('projects').select('idea, current_version_id').eq('id', projectId).maybeSingle()
+  const p = project as { idea: string; current_version_id: string | null } | null
+  if (!p) return { ok: false, code: 'project_not_found' }
+
+  const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('project_id', projectId)
+  if ((count ?? 0) >= LIMITS.ai.maxMessagesPerProject) return { ok: false, code: 'conversation_full' }
+  // the opening turn may only happen once, on an empty conversation
+  if (opening && (count ?? 0) > 0) return { ok: false, code: 'conversation_full' }
+  const message = opening ? p.idea : text
+
+  let files: SandboxFile[] | null = null
+  if (p.current_version_id) {
+    const { data: v } = await supabase.from('versions').select('files').eq('id', p.current_version_id).maybeSingle()
+    const f = (v as { files: SandboxFile[] | null } | null)?.files
+    files = Array.isArray(f) ? f : null
+  }
+  const { data: recent } = await supabase.from('messages').select('role, content').eq('project_id', projectId)
+    .order('created_at', { ascending: false }).limit(LIMITS.ai.chatHistoryMessages)
+  const history = ((recent ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse()
+
+  let result: Awaited<ReturnType<typeof chatTurn>>
+  try {
+    result = await chatTurn(ai.client, ai.models.planner, { idea: p.idea, files, history, message, opening })
+  } catch (err) {
+    const code = err instanceof AiError ? err.code : 'ai_error'
+    console.error('chat FAILED', JSON.stringify({ code, detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))
+    return { ok: false, code: 'ai_failed', detail: code }
+  }
+
+  const action: ChatAction | null =
+    result.turn.intent === 'build'
+      ? { type: 'build', kind: p.current_version_id ? 'edit' : 'create', brief: result.turn.brief, state: 'pending' }
+      : result.turn.options?.length
+        ? { type: 'choices', options: result.turn.options, state: 'pending' }
+        : null
+  const { data: inserted, error } = await admin.from('messages').insert([
+    { project_id: projectId, user_id: userId, role: 'user', content: message },
+    {
+      project_id: projectId, user_id: userId, role: 'assistant', content: result.turn.reply, action,
+      tokens_in: result.usage.promptTokens, tokens_out: result.usage.completionTokens, model_cost_usd: result.usage.costUsd,
+    },
+  ]).select(MESSAGE_COLUMNS)
+  if (error || !inserted) return { ok: false, code: 'ai_failed', detail: 'save_failed' }
+  const rows = (inserted as MessageRow[]).map(toMessageView)
+  // The two rows are inserted together; keep them in conversation order (user first).
+  rows.sort((a, b) => (a.role === b.role ? 0 : a.role === 'user' ? -1 : 1))
+  return { ok: true, messages: rows }
+}
+
 export const sendMessage = createServerFn({ method: 'POST' })
   .validator((d: unknown) =>
     z.object({ projectId: z.string().uuid(), text: z.string().trim().min(1).max(LIMITS.ai.chatMaxMessageChars) }).parse(d),
   )
-  .handler(async ({ data }): Promise<SendResult> => {
-    const { supabase, userId } = await requireUser()
-    const env = getEnv()
-    const admin = createAdminClient()
-    const ai = createAi(env)
-    if (!admin || !ai) return { ok: false, code: 'not_available' }
+  .handler(({ data }): Promise<SendResult> => runTurn(data.projectId, data.text, false))
 
-    for (const bucket of ['chatBurst', 'chatMessage'] as const) {
-      const d = await checkRateLimit(supabase, bucket)
-      if (!d.allowed) return { ok: false, code: d.reason === 'limited' ? 'rate_limited' : 'rate_unavailable', retryAfterSeconds: d.retryAfterSeconds }
-    }
-
-    const { data: project } = await supabase.from('projects').select('idea, current_version_id').eq('id', data.projectId).maybeSingle()
-    const p = project as { idea: string; current_version_id: string | null } | null
-    if (!p) return { ok: false, code: 'project_not_found' }
-
-    const { count } = await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('project_id', data.projectId)
-    if ((count ?? 0) >= LIMITS.ai.maxMessagesPerProject) return { ok: false, code: 'conversation_full' }
-
-    let files: SandboxFile[] | null = null
-    if (p.current_version_id) {
-      const { data: v } = await supabase.from('versions').select('files').eq('id', p.current_version_id).maybeSingle()
-      const f = (v as { files: SandboxFile[] | null } | null)?.files
-      files = Array.isArray(f) ? f : null
-    }
-    const { data: recent } = await supabase.from('messages').select('role, content').eq('project_id', data.projectId)
-      .order('created_at', { ascending: false }).limit(LIMITS.ai.chatHistoryMessages)
-    const history = ((recent ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse()
-
-    let result: Awaited<ReturnType<typeof chatTurn>>
-    try {
-      result = await chatTurn(ai.client, ai.models.planner, { idea: p.idea, files, history, message: data.text })
-    } catch (err) {
-      const code = err instanceof AiError ? err.code : 'ai_error'
-      console.error('chat FAILED', JSON.stringify({ code, detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))
-      return { ok: false, code: 'ai_failed', detail: code }
-    }
-
-    const action: ChatAction | null =
-      result.turn.intent === 'build' ? { type: 'build', kind: p.current_version_id ? 'edit' : 'create', brief: result.turn.brief, state: 'pending' } : null
-    const { data: inserted, error } = await admin.from('messages').insert([
-      { project_id: data.projectId, user_id: userId, role: 'user', content: data.text },
-      {
-        project_id: data.projectId, user_id: userId, role: 'assistant', content: result.turn.reply, action,
-        tokens_in: result.usage.promptTokens, tokens_out: result.usage.completionTokens, model_cost_usd: result.usage.costUsd,
-      },
-    ]).select(MESSAGE_COLUMNS)
-    if (error || !inserted) return { ok: false, code: 'ai_failed', detail: 'save_failed' }
-    const rows = (inserted as MessageRow[]).map(toMessageView)
-    // The two rows are inserted together; keep them in conversation order (user first).
-    rows.sort((a, b) => (a.role === b.role ? 0 : a.role === 'user' ? -1 : 1))
-    return { ok: true, messages: rows }
-  })
+/** The assistant's welcome: answers the project idea with a short restatement and two questions. Only on an empty conversation. */
+export const startConversation = createServerFn({ method: 'POST' })
+  .validator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
+  .handler(({ data }): Promise<SendResult> => runTurn(data.projectId, '', true))
 
 /** "Not now" on a proposal. Only the owner of the message can do it. */
 export const dismissAction = createServerFn({ method: 'POST' })
@@ -101,7 +112,7 @@ export const dismissAction = createServerFn({ method: 'POST' })
     if (!admin) return { ok: false }
     const { data: m } = await supabase.from('messages').select('action').eq('id', data.messageId).maybeSingle()
     const action = (m as { action: ChatAction | null } | null)?.action
-    if (!action || action.state !== 'pending') return { ok: false }
+    if (!action || action.type !== 'build' || action.state !== 'pending') return { ok: false }
     const { error } = await admin.from('messages').update({ action: { ...action, state: 'dismissed' } }).eq('id', data.messageId)
     return { ok: !error }
   })
