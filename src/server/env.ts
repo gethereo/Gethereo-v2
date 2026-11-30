@@ -1,0 +1,25 @@
+import { env } from 'cloudflare:workers'
+
+/** Names of the variables the Worker reads. Values live only in Cloudflare (or the git-ignored .dev.vars). */
+export interface AppEnv {
+  SUPABASE_URL?: string
+  SUPABASE_ANON_KEY?: string
+}
+
+export function getEnv(): AppEnv {
+  return env as unknown as AppEnv
+}
+
+/** Returns the Supabase settings, or null when they are not configured yet. */
+export function getSupabaseConfig(source: AppEnv = getEnv()): { url: string; anonKey: string } | null {
+  const url = source.SUPABASE_URL?.trim()
+  const anonKey = source.SUPABASE_ANON_KEY?.trim()
+  if (!url || !anonKey) return null
+  try {
+    const u = new URL(url)
+    if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') return null
+  } catch {
+    return null
+  }
+  return { url: url.replace(/\/+$/, ''), anonKey }
+}

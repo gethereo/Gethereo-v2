@@ -1,11 +1,16 @@
-import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute, useRouter } from '@tanstack/react-router'
 import appCss from '~/styles.css?url'
-import { LocaleProvider } from '~/i18n/context'
+import { LocaleProvider, useT } from '~/i18n/context'
 import { translate } from '~/i18n'
 import { getLocale } from '~/server/locale'
+import { getSession } from '~/server/auth'
+import { Button } from '~/components/ui/button'
 
 export const Route = createRootRoute({
-  beforeLoad: async () => ({ locale: await getLocale() }),
+  beforeLoad: async () => {
+    const [locale, session] = await Promise.all([getLocale(), getSession()])
+    return { locale, session }
+  },
   head: ({ match }) => {
     const locale = match.context?.locale ?? 'en'
     return {
@@ -19,6 +24,8 @@ export const Route = createRootRoute({
     }
   },
   component: RootComponent,
+  notFoundComponent: NotFound,
+  errorComponent: ErrorView,
 })
 
 function RootComponent() {
@@ -35,5 +42,34 @@ function RootComponent() {
         <Scripts />
       </body>
     </html>
+  )
+}
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 px-4 text-center">{children}</main>
+}
+
+function NotFound() {
+  const t = useT()
+  return (
+    <Centered>
+      <h1 className="text-2xl font-bold">{t('notfound.title')}</h1>
+      <p className="text-muted-foreground">{t('notfound.body')}</p>
+      <Button asChild>
+        <Link to="/">{t('notfound.home')}</Link>
+      </Button>
+    </Centered>
+  )
+}
+
+function ErrorView() {
+  const t = useT()
+  const router = useRouter()
+  return (
+    <Centered>
+      <h1 className="text-2xl font-bold">{t('error.title')}</h1>
+      <p className="text-muted-foreground">{t('error.body')}</p>
+      <Button onClick={() => void router.invalidate()}>{t('error.retry')}</Button>
+    </Centered>
   )
 }

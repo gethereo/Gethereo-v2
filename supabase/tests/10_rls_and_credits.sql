@@ -1,0 +1,130 @@
+-- Assertions. Any failure raises an exception and stops the run.
+\set ON_ERROR_STOP on
+\set QUIET on
+
+create function pg_temp.fails(sql text) returns boolean language plpgsql as $$
+begin execute sql; return false; exception when others then return true; end $$;
+create function pg_temp.as_user(uid uuid) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', uid::text, false);
+  execute 'set role authenticated';
+end $$;
+create function pg_temp.as_anon() returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', '', false);
+  execute 'set role anon';
+end $$;
+create function pg_temp.assert(ok boolean, msg text) returns void language plpgsql as $$
+begin if not ok then raise exception 'FAILED: %', msg; end if; end $$;
+
+-- two users (sign-up trigger creates profile + starter credits)
+insert into auth.users (id, email) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'a@example.test'),
+  ('bbbbbbbb-0000-0000-0000-000000000002', 'b@example.test');
+
+-- 1. sign-up trigger
+select pg_temp.assert((select count(*) from public.profiles) = 2, 'profiles created on sign-up');
+select pg_temp.assert((select sum(credits) from public.credit_ledger) = 20, 'starter credits 10 each');
+insert into auth.users (id, email) values ('cccccccc-0000-0000-0000-000000000003', 'c@example.test');
+delete from auth.users where id = 'cccccccc-0000-0000-0000-000000000003';
+
+-- 2. user A creates a project, user B cannot see or change it
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+insert into public.projects (name, idea) values ('A project', 'idea of A');
+select pg_temp.assert((select count(*) from public.projects) = 1, 'A sees own project');
+select pg_temp.assert((select user_id from public.projects limit 1) = 'aaaaaaaa-0000-0000-0000-000000000001', 'user_id defaults to caller');
+select pg_temp.assert((select public.credit_balance()) = 10, 'A balance 10');
+select pg_temp.assert((select count(*) from public.profiles) = 1, 'A sees only own profile');
+select pg_temp.assert((select count(*) from public.credit_ledger) = 1, 'A sees only own ledger');
+reset role;
+
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select count(*) from public.projects) = 0, 'B cannot see A project');
+select pg_temp.assert((select count(*) from public.credit_ledger) = 1 and public.credit_balance() = 10, 'B sees own ledger only');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.projects (user_id, name, idea) values ('aaaaaaaa-0000-0000-0000-000000000001','x','y') $q$), 'B cannot insert for A (no user_id grant)');
+do $$ declare n int; begin
+  update public.projects set name = 'hacked'; get diagnostics n = row_count;
+  if n <> 0 then raise exception 'FAILED: B updated A project'; end if;
+end $$;
+select pg_temp.assert(pg_temp.fails($q$ delete from public.projects $q$), 'no delete grant on projects');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set current_version_id = null $q$), 'current_version_id not writable');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.credit_ledger (user_id, entry_type, credits, reason, idempotency_key) values (auth.uid(),'grant',999,'cheat','k1') $q$), 'user cannot write ledger');
+select pg_temp.assert(pg_temp.fails($q$ update public.credit_ledger set credits = 999 $q$), 'user cannot update ledger');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.builds (project_id,user_id,kind,prompt) values (gen_random_uuid(),auth.uid(),'create','x') $q$), 'user cannot create builds');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.versions (project_id,user_id,number) values (gen_random_uuid(),auth.uid(),1) $q$), 'user cannot create versions');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.build_events (build_id,user_id,seq,type) values (gen_random_uuid(),auth.uid(),0,'log') $q$), 'user cannot write events');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.rate_limits $q$), 'rate_limits closed to users');
+select pg_temp.assert(pg_temp.fails($q$ update public.profiles set github_login = 'x' $q$), 'profile github_login not writable');
+update public.profiles set display_name = 'Bee', locale = 'tr';
+select pg_temp.assert((select display_name from public.profiles) = 'Bee', 'B can edit own display_name');
+select pg_temp.assert(pg_temp.fails($q$ select private.credit_reserve(gen_random_uuid(), 1, 'x') $q$), 'users cannot call private credit functions');
+reset role;
+
+-- 3. anonymous visitors
+select pg_temp.as_anon();
+select pg_temp.assert(pg_temp.fails($q$ select * from public.projects $q$), 'anon has no projects access');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.profiles $q$), 'anon has no profiles access');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.credit_ledger $q$), 'anon has no ledger access');
+select pg_temp.assert(pg_temp.fails($q$ select public.credit_balance() $q$), 'anon cannot call credit_balance');
+select pg_temp.assert((select count(*) from public.app_heartbeat) = 1, 'anon can read the heartbeat row');
+select pg_temp.assert(pg_temp.fails($q$ update public.app_heartbeat set note = 'x' $q$), 'anon cannot write heartbeat');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.app_heartbeat (id) values (2) $q$), 'anon cannot insert heartbeat');
+reset role;
+
+-- 4. archive instead of delete
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+update public.projects set status = 'archived';
+select pg_temp.assert((select status from public.projects) = 'archived', 'A can archive own project');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set status = 'bogus' $q$), 'status check works');
+reset role;
+
+-- 5. credit functions (called as the privileged owner, the way server code will)
+insert into public.builds (id, project_id, user_id, kind, prompt)
+select 'dddddddd-0000-0000-0000-00000000000d', id, user_id, 'create', 'build it' from public.projects limit 1;
+
+select pg_temp.assert(pg_temp.fails($q$ select private.credit_reserve('dddddddd-0000-0000-0000-00000000000d', 11, 'r-big') $q$), 'cannot reserve more than balance');
+select pg_temp.assert((select private.credit_reserve('dddddddd-0000-0000-0000-00000000000d', 4, 'r1')) = 6, 'reserve 4 leaves 6');
+select pg_temp.assert((select private.credit_reserve('dddddddd-0000-0000-0000-00000000000d', 4, 'r1')) = 6, 'same key twice reserves once');
+select pg_temp.assert((select count(*) from public.credit_ledger where build_id = 'dddddddd-0000-0000-0000-00000000000d') = 1, 'one reserve entry');
+select pg_temp.assert(pg_temp.fails($q$ select private.credit_reserve('dddddddd-0000-0000-0000-00000000000d', 1, 'r2') $q$), 'second reserve on same build refused');
+
+-- success, actual cost above reservation is capped at reservation; actual 3 -> refund 1
+select pg_temp.assert((select private.credit_settle('dddddddd-0000-0000-0000-00000000000d', 3, true, '{"tokens_in":10}', 's1')) = 1, 'settle success refunds the difference');
+select pg_temp.assert((select private.credit_settle('dddddddd-0000-0000-0000-00000000000d', 3, true, '{}', 's1')) = 1, 'settle is idempotent');
+select pg_temp.assert((select sum(credits) from public.credit_ledger where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 7, 'balance after charge 3 is 7');
+select pg_temp.assert((select charged_credits from public.builds where id = 'dddddddd-0000-0000-0000-00000000000d') = 3, 'build charged 3');
+select pg_temp.assert((select count(*) from public.credit_ledger where build_id = 'dddddddd-0000-0000-0000-00000000000d' and entry_type = 'refund') = 1, 'refund written once');
+
+-- failure: full refund
+insert into public.builds (id, project_id, user_id, kind, prompt)
+select 'eeeeeeee-0000-0000-0000-00000000000e', id, user_id, 'edit', 'fix it' from public.projects limit 1;
+select private.credit_reserve('eeeeeeee-0000-0000-0000-00000000000e', 2, 'r3');
+select pg_temp.assert((select sum(credits) from public.credit_ledger where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 5, 'reserved 2 leaves 5');
+select private.credit_settle('eeeeeeee-0000-0000-0000-00000000000e', 2, false, '{}', 's2');
+select pg_temp.assert((select sum(credits) from public.credit_ledger where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') = 7, 'failed build refunded in full');
+select pg_temp.assert((select charged_credits from public.builds where id = 'eeeeeeee-0000-0000-0000-00000000000e') = 0, 'failed build charged 0');
+
+-- append-only, even for the owner
+select pg_temp.assert(pg_temp.fails($q$ update public.credit_ledger set credits = credits $q$), 'ledger update blocked for owner');
+select pg_temp.assert(pg_temp.fails($q$ delete from public.credit_ledger $q$), 'ledger delete blocked for owner');
+select pg_temp.assert(pg_temp.fails($q$ truncate public.credit_ledger $q$), 'ledger truncate blocked for owner');
+-- duplicate keys and wrong signs are rejected
+select pg_temp.assert(pg_temp.fails($q$ insert into public.credit_ledger (user_id,entry_type,credits,reason,idempotency_key) values ('aaaaaaaa-0000-0000-0000-000000000001','grant',-5,'bad','z1') $q$), 'grant must be positive');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.credit_ledger (user_id,entry_type,credits,reason,idempotency_key) values ('aaaaaaaa-0000-0000-0000-000000000001','grant',5,'dup','starter:aaaaaaaa-0000-0000-0000-000000000001') $q$), 'duplicate idempotency key rejected');
+
+-- 6. every table has RLS enabled and forced
+select pg_temp.assert((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r' and not (c.relrowsecurity and c.relforcerowsecurity)) = 0,
+   'RLS enabled and forced on every public table');
+
+-- 7. account deletion still works and removes that user's ledger rows, but only theirs
+insert into auth.users (id, email) values ('99999999-0000-0000-0000-000000000009', 'z@example.test');
+select pg_temp.assert((select count(*) from public.credit_ledger where user_id = '99999999-0000-0000-0000-000000000009') = 1, 'Z has a starter grant');
+delete from auth.users where id = '99999999-0000-0000-0000-000000000009';
+select pg_temp.assert((select count(*) from public.credit_ledger where user_id = '99999999-0000-0000-0000-000000000009') = 0, 'Z ledger removed with the account');
+select pg_temp.assert((select count(*) from public.credit_ledger where user_id = 'aaaaaaaa-0000-0000-0000-000000000001') > 0, 'other ledgers untouched');
+-- removing a build keeps its ledger rows (build_id becomes null)
+delete from public.builds where id = 'eeeeeeee-0000-0000-0000-00000000000e';
+select pg_temp.assert((select count(*) from public.credit_ledger where reason in ('build_reserve','build_refunded','build_not_charged') and build_id is null) >= 3, 'ledger survives build removal');
+
+\echo 'DB TESTS PASSED'

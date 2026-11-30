@@ -19,18 +19,19 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] Owner can open the test link
 
 ## Block 2 — Accounts, database, credits ledger
-- [ ] Supabase project connected (owner enters keys step by step)
-- [ ] Migrations: profiles, projects, versions, builds, build_events, credit_ledger, rate_limits — **RLS on all**
-- [ ] RLS tests (user A cannot see user B)
-- [ ] Sign up / log in / log out
-- [ ] Projects home (list, create, archive)
-- [ ] Atomic reserve / charge / refund SQL functions + idempotency + tests
-- [ ] Free starter credit grant (ledger entry, no payments)
-- [ ] Credit balance and ledger view in the UI
-- [ ] Supabase keep-alive (free plan pauses after 7 days idle): Cloudflare Cron Trigger on `gethereo-v2` every 3 days reads 1 row from `app_heartbeat`
-- [ ] Keep-alive logs success and failure clearly (failure visible in Worker logs, no secrets logged)
-- [ ] `SUPABASE_URL` and `SUPABASE_ANON_KEY` stored only as Cloudflare Secrets, owner enters them step by step
-- [ ] `docs/SUPABASE-KEEPALIVE.md` explains the measure and how to remove it on the Pro plan
+- [ ] Supabase project connected on beta (owner enters the two secrets and applies the schema, see `docs/BLOCK-2-OWNER-STEPS.md`)
+- [x] Migrations: profiles, projects, versions, builds, build_events, credit_ledger, rate_limits — **RLS on all**
+- [x] RLS tests (user A cannot see user B)
+- [x] Sign up / log in / log out
+- [x] Projects home (list, create, archive)
+- [x] Atomic reserve / charge / refund SQL functions + idempotency + tests
+- [x] Free starter credit grant (ledger entry, no payments)
+- [x] Credit balance and ledger view in the UI
+- [x] Supabase keep-alive (free plan pauses after 7 days idle): Cloudflare Cron Trigger on `gethereo-v2` every 3 days reads 1 row from `app_heartbeat`
+- [x] Keep-alive logs success and failure clearly (failure visible in Worker logs, no secrets logged)
+- [ ] `SUPABASE_URL` and `SUPABASE_ANON_KEY` stored only as Cloudflare Secrets (owner step, not yet confirmed)
+- [ ] Verified on beta: `/api/health` says db ok, sign-up and login work (owner step)
+- [x] `docs/SUPABASE-KEEPALIVE.md` explains the measure and how to remove it on the Pro plan
 
 ## Block 3 — Sandbox build pipeline (no AI yet)
 - [ ] `limits.ts` with all hard caps
@@ -64,6 +65,7 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [ ] Download as zip
 - [ ] Security pass: secret scan of repo and history, RLS re-check, prompt-injection and sandbox-escape review
 - [ ] Abuse tests on rate limits and caps
+- [ ] Turn email confirmation back ON in Supabase with a custom email sender before any public launch
 - [ ] Error pages, empty states, mobile polish, EN/TR copy review (no "unlimited", no competitor claims)
 - [ ] Production-like load check on sandbox concurrency limits
 

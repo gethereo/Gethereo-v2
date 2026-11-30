@@ -5,18 +5,21 @@ import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
+import { saveDraft } from '~/lib/draft'
 
 export const Route = createFileRoute('/')({ component: Landing })
 
 function Landing() {
   const t = useT()
   const navigate = useNavigate()
+  const { session } = Route.useRouteContext()
+  const signedIn = Boolean(session.user)
   const [idea, setIdea] = useState('')
 
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    // Block 1: no real auth yet, so starting an idea leads to the login screen.
-    void navigate({ to: '/login' })
+    saveDraft(idea)
+    void navigate({ to: signedIn ? '/projects' : '/login' })
   }
 
   const features = [
@@ -27,13 +30,13 @@ function Landing() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header />
+      <Header signedIn={signedIn} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-8">
         <section className="mx-auto max-w-2xl text-center">
           <span className="inline-block rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             {t('hero.badge')}
           </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{t('hero.title')}</h1>
           <p className="mt-4 text-base text-muted-foreground sm:text-lg">{t('hero.subtitle')}</p>
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-3 text-left">
             <Label htmlFor="idea">{t('idea.label')}</Label>

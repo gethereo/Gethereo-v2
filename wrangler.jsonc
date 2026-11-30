@@ -2,9 +2,11 @@
   // Worker name is new on purpose. The live v1 worker "gethereo-sites" is never touched.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "gethereo-v2",
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat"],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Supabase keep-alive: every 3 days at 06:00 UTC (docs/SUPABASE-KEEPALIVE.md). Remove on the Pro plan.
+  "triggers": { "crons": ["0 6 */3 * *"] }
   // No "routes" here on purpose: the custom domain beta.gethereo.com is added by the owner in the dashboard.
 }

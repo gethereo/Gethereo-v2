@@ -1,10 +1,21 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouter } from '@tanstack/react-router'
 import { useT } from '~/i18n/context'
+import { signOut } from '~/server/auth'
 import { LanguageSwitch } from './LanguageSwitch'
 import { Button } from '~/components/ui/button'
 
-export function Header({ showLogin = true }: { showLogin?: boolean }) {
+type Props = { signedIn?: boolean; balance?: number | null }
+
+export function Header({ signedIn = false, balance = null }: Props) {
   const t = useT()
+  const router = useRouter()
+
+  async function logout() {
+    await signOut()
+    await router.navigate({ to: '/login' })
+    await router.invalidate()
+  }
+
   return (
     <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-4">
       <Link to="/" className="text-lg font-semibold tracking-tight">
@@ -12,7 +23,23 @@ export function Header({ showLogin = true }: { showLogin?: boolean }) {
       </Link>
       <div className="flex items-center gap-2">
         <LanguageSwitch />
-        {showLogin && (
+        {signedIn ? (
+          <>
+            {balance !== null && (
+              <Link
+                to="/credits"
+                aria-label={t('nav.credits')}
+                className="num inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium"
+              >
+                <span aria-hidden className="size-2 rounded-full bg-primary" />
+                {balance}
+              </Link>
+            )}
+            <Button variant="outline" size="sm" onClick={() => void logout()}>
+              {t('nav.logout')}
+            </Button>
+          </>
+        ) : (
           <Button asChild variant="outline" size="sm">
             <Link to="/login">{t('nav.login')}</Link>
           </Button>
