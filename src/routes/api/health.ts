@@ -2,7 +2,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { isAiReady } from '~/server/builds/deps'
 import { getEnv } from '~/server/env'
 import { daytonaClient, isSandboxReady } from '~/server/sandbox/provider'
-import { snapshotState } from '~/server/sandbox/snapshot'
+import { ensureBaseSnapshot, snapshotState } from '~/server/sandbox/snapshot'
+import { scrubSecrets } from '~/server/scrub'
 import { runKeepalive } from '~/server/keepalive'
 
 // Public status check: whether the database answers and whether the model and sandbox keys are set (yes or no only). No keys, no details.
@@ -19,8 +20,11 @@ export const Route = createFileRoute('/api/health')({
           try {
             const client = daytonaClient(env)
             snapshot = client ? await snapshotState(client) : 'unavailable'
+            // same idempotent step as the watchdog: creates the snapshot once when it is missing, and shows why if Daytona refuses
+            if (client && snapshot === 'missing') snapshot = await ensureBaseSnapshot(client)
           } catch (err) {
-            snapshot = `error:${(err as { code?: string })?.code ?? 'unknown'}`
+            const e = err as { code?: string; status?: number; detail?: string }
+            snapshot = scrubSecrets(`error:${e.code ?? 'unknown'}:${e.status ?? ''}:${(e.detail ?? '').replace(/\s+/g, ' ').slice(0, 160)}`)
           }
         }
         return Response.json(
