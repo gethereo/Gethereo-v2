@@ -170,3 +170,9 @@ Not before the owner confirms the real AI build has been proven (OpenRouter key 
 - [ ] Open: a stronger type check without a remote machine (for example the TypeScript compiler in the browser) if broken exports prove common.
 - [x] Repair hardening after the first live failures: OpenRouter keep-alive lines no longer break an answer (and a really bad answer shows how it starts), a repair with no file path in the report sees the entry files only, cannot rewrite index.html and src/main.tsx unless the report names them, and failures of our own machinery (marked [platform]) end the build with a refund instead of a pointless repair.
 - [x] The preview checker no longer raises a false alarm for a component taken from an array pattern, reports each problem once, and a repair answer of the wrong shape is retried once.
+
+### Engine tuning (builder model, budget, monitor)
+- [x] First full project is written by the strongest model (`builder` role in `src/server/config/models.ts`); edits and repairs stay on the cheap worker.
+- [x] Writer answer budget: about 9 000 tokens, 4 to 6 sample items; the measured first run used 16 019 output tokens and 0.19 USD.
+- [x] Live four-stage monitor with a running clock; build duration comes from start and finish times (no fake sandbox cost).
+- [ ] Measure the real cost per build over a batch of ideas and report it.
