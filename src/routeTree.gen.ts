@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AdminSandboxRouteImport } from './routes/admin/sandbox'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ProjectsIndexRouteImport } from './routes/projects/index'
@@ -30,6 +31,11 @@ const CreditsRoute = CreditsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSandboxRoute = AdminSandboxRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
+  '/pricing': typeof PricingRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/projects/$id': typeof ProjectsIdRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/credits'
     | '/login'
+    | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
     | '/projects/$id'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/credits'
     | '/login'
+    | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
     | '/projects/$id'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/credits'
     | '/login'
+    | '/pricing'
     | '/admin/sandbox'
     | '/api/health'
     | '/projects/$id'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CreditsRoute: typeof CreditsRoute
   LoginRoute: typeof LoginRoute
+  PricingRoute: typeof PricingRoute
   AdminSandboxRoute: typeof AdminSandboxRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ProjectsIdRoute: typeof ProjectsIdRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/sandbox': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CreditsRoute: CreditsRoute,
   LoginRoute: LoginRoute,
+  PricingRoute: PricingRoute,
   AdminSandboxRoute: AdminSandboxRoute,
   ApiHealthRoute: ApiHealthRoute,
   ProjectsIdRoute: ProjectsIdRoute,

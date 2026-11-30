@@ -213,5 +213,21 @@
   "code.empty": "No version yet. Build the project to see its code here.",
   "code.loading": "Loading files…",
   "code.error": "The files could not be loaded.",
-  "code.lines": "lines"
+  "code.lines": "lines",
+  "pricing.title": "How credits work",
+  "pricing.subtitle": "Plain numbers, shown before you spend anything.",
+  "pricing.start.title": "Starter credits",
+  "pricing.start.body": "Every new account gets 10 credits. No payment is needed and there is no card.",
+  "pricing.build.title": "Build a project",
+  "pricing.build.body": "Turns your idea into a real project, builds it in an isolated sandbox and checks it. Includes up to 3 automatic repair rounds.",
+  "pricing.change.title": "Change a project",
+  "pricing.change.body": "Describe a change and it is applied to your latest version, then built and checked again.",
+  "pricing.unit": "credits",
+  "pricing.refund.title": "If something fails",
+  "pricing.refund.body": "If a build fails, runs out of time, or you stop it, the credits are returned automatically. Every build has a receipt that shows what was reserved, charged and refunded.",
+  "pricing.code.title": "The code is yours",
+  "pricing.code.body": "Every version can be read in the app and downloaded as a .zip. It is a normal React, TypeScript, Vite, Tailwind and Supabase project.",
+  "pricing.payments": "Buying more credits is not available yet. We will announce it here before it exists.",
+  "pricing.cta": "Start building",
+  "nav.pricing": "Credits"
 }

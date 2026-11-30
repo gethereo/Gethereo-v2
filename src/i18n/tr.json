@@ -213,5 +213,21 @@
   "code.empty": "Henüz sürüm yok. Kodunu burada görmek için projeyi oluştur.",
   "code.loading": "Dosyalar yükleniyor…",
   "code.error": "Dosyalar yüklenemedi.",
-  "code.lines": "satır"
+  "code.lines": "satır",
+  "pricing.title": "Krediler nasıl çalışır",
+  "pricing.subtitle": "Sade rakamlar, bir şey harcamadan önce gösterilir.",
+  "pricing.start.title": "Başlangıç kredisi",
+  "pricing.start.body": "Her yeni hesaba 10 kredi verilir. Ödeme gerekmez, kart istenmez.",
+  "pricing.build.title": "Proje oluştur",
+  "pricing.build.body": "Fikrini gerçek bir projeye çevirir, izole bir sandbox'ta derler ve kontrol eder. En fazla 3 otomatik onarım turunu içerir.",
+  "pricing.change.title": "Projeyi değiştir",
+  "pricing.change.body": "Bir değişiklik anlatırsın, son sürümüne uygulanır, sonra yeniden derlenir ve kontrol edilir.",
+  "pricing.unit": "kredi",
+  "pricing.refund.title": "Bir şey ters giderse",
+  "pricing.refund.body": "Build başarısız olursa, süresi dolarsa ya da durdurursan krediler otomatik iade edilir. Her build'in, neyin ayrıldığını, harcandığını ve iade edildiğini gösteren bir makbuzu vardır.",
+  "pricing.code.title": "Kod senindir",
+  "pricing.code.body": "Her sürüm uygulamada okunabilir ve .zip olarak indirilebilir. Normal bir React, TypeScript, Vite, Tailwind ve Supabase projesidir.",
+  "pricing.payments": "Daha fazla kredi satın alma henüz yok. Başlamadan önce burada duyuracağız.",
+  "pricing.cta": "Oluşturmaya başla",
+  "nav.pricing": "Krediler"
 }

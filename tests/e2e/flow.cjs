@@ -15,7 +15,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await p.screenshot({ path: D + '/b2-projects-empty.png', fullPage: true })
   ok((await p.textContent('header')).includes('10'), 'balance chip shows 10')
   await p.fill('#new-idea', 'Köpek kuaförü için randevu sitesi\nfiyat listesi ile'); await p.click('button[type=submit]')
-  await p.waitForSelector('li:has-text("Köpek kuaförü için randevu sitesi")'); ok(true, 'project created and listed')
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); ok(true, 'creating a project opens its page straight away')
+  await p.goto(U + '/projects'); await p.waitForSelector('li:has-text("Köpek kuaförü için randevu sitesi")'); ok(true, 'project listed')
   await p.screenshot({ path: D + '/b2-projects.png', fullPage: true })
   await p.reload(); await p.waitForSelector('li:has-text("Köpek kuaförü")'); ok(true, 'session survives reload (cookie)')
   { const box = await p.locator('li p:has-text("fiyat listesi")').boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2) }
@@ -36,6 +37,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await p.fill('#email', 'a@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]'); await p.waitForURL('**/projects'); ok(true, 'login with existing account')
   await p.context().clearCookies(); await p.goto(U + '/login'); await p.click('text=Hesabın yok mu'); await p.fill('#email', 'a@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
   await p.waitForSelector('[role=alert]'); ok((await p.textContent('[role=alert]')).includes('zaten'), 'duplicate email message')
+  await p.goto(U + '/pricing'); await p.waitForSelector('text=Krediler nasıl çalışır'); ok((await p.textContent('main')).includes('10') && !/sınırsız|unlimited/i.test(await p.textContent('main')), 'pricing page shows the real numbers and no "unlimited"')
   await p.goto(U + '/nope'); ok(await p.isVisible('text=Sayfa bulunamadı'), '404 page')
   ok(errs.length === 0, 'no console errors ' + JSON.stringify(errs))
   await b.close()

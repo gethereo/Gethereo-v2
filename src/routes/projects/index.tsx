@@ -1,4 +1,4 @@
-import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router'
 import { ChevronRight, FolderOpen } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
@@ -25,6 +25,7 @@ function Projects() {
   const t = useT()
   const locale = useLocale()
   const router = useRouter()
+  const navigate = useNavigate()
   const { projects, balance } = Route.useLoaderData()
   const [idea, setIdea] = useState('')
   const [busy, setBusy] = useState(false)
@@ -43,7 +44,7 @@ function Projects() {
       if (res.ok) {
         clearDraft()
         setIdea('')
-        await router.invalidate()
+        await navigate({ to: '/projects/$id', params: { id: res.id } })
       } else {
         setMessage(t(res.code === 'limit_reached' ? 'projects.new.limit' : 'projects.new.error'))
       }

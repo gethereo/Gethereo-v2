@@ -18,9 +18,14 @@ export function Header({ signedIn = false, balance = null }: Props) {
 
   return (
     <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-4">
-      <Link to="/" className="text-lg font-semibold tracking-tight">
-        {t('brand')}
-      </Link>
+      <div className="flex items-center gap-4">
+        <Link to="/" className="text-lg font-semibold tracking-tight">
+          {t('brand')}
+        </Link>
+        <Link to="/pricing" className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline">
+          {t('nav.pricing')}
+        </Link>
+      </div>
       <div className="flex items-center gap-2">
         <LanguageSwitch />
         {signedIn ? (

@@ -105,16 +105,16 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 ## Block 6 — Export to GitHub and hardening
 - [ ] GitHub OAuth (minimal scope) and export of a version to a repo
 - [x] Download as zip (browser side, from the code view)
-- [ ] Security pass: secret scan of repo and history, RLS re-check, prompt-injection and sandbox-escape review
-- [ ] Abuse tests on rate limits and caps
+- [~] Security pass: written review in `docs/SECURITY.md` (RLS re-check, scrubbing, prompt injection, cost abuse done and tested). Still open: scan of the full git history, outside penetration test, own sandbox-escape tests
+- [x] Abuse tests on rate limits and caps (unit and database tests for rate limiter, caps, budgets, parallel builds)
 - [ ] Turn email confirmation back ON in Supabase with a custom email sender before any public launch
-- [ ] Error pages, empty states, mobile polish, EN/TR copy review (no "unlimited", no competitor claims)
+- [~] Error pages (404 and error screen), empty states and EN/TR copy test (no "unlimited", no competitor claims) exist. Still open: full mobile polish pass (Block 8)
 - [ ] Production-like load check on sandbox concurrency limits
 
 ## Block 7 — Payments (test mode) and launch prep
 - [ ] Stripe **test mode** credit packs and webhook (idempotent, signature verified)
 - [ ] Purchases write to the credit ledger
-- [ ] Pricing page with honest cost examples
+- [x] Credits page `/pricing` with the real numbers (payments not available yet)
 - [ ] Terms / privacy pages (EN/TR)
 - [ ] Final checklist and owner decision on going public (live Stripe keys only after explicit owner approval)
 

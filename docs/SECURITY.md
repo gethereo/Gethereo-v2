@@ -1,0 +1,28 @@
+# SECURITY.md: review notes (updated with Block 6 work)
+
+This is our own review, not an outside audit. It lists what is protected, how it is tested, and what is still open.
+
+## What is protected, and how it is checked
+| Area | Protection | Checked by |
+|---|---|---|
+| Data between users | Row level security on every table, forced; users only read their own rows; builds, events, ledger, artifacts have no user write access | `npm run test:db` (about 130 assertions: user A cannot see or change user B's data, anonymous sees nothing) |
+| Credits | Atomic reserve and settle in the database, one settlement per build, append-only ledger, refund on every non-success end, a build whose version cannot be saved is refunded | database tests and runner tests |
+| Server key use | The Supabase secret key is used only in `src/server/db/admin.ts`; its database role has minimal column and function grants | `0004` and `0005` migrations, database tests |
+| Keys in the browser | No server key name or key-looking text in the browser bundle | `npm run bundle-scan` after every build |
+| Keys in the repo | Secret scan on every commit and in `npm run check` | `scripts/secret-scan.sh` |
+| Keys in logs | Everything stored or logged from builds, sandboxes and model calls is scrubbed and size-capped; provider errors never contain the key | unit tests (`scrub`, `daytona`, `ai`) |
+| Model-written code | Runs only inside the isolated sandbox, with no environment variables from us; installs run with scripts disabled; files may only be written under `src/`, `public/` and `index.html`; the dependency list cannot change; path, count and size caps | unit tests (`paths`, `ai`, `advance`) |
+| Prompt injection | The idea, change requests and tool logs are fenced as data in every prompt; what a model returns is validated, never executed on our server | unit tests (`ai`) |
+| Cost abuse | Per-user rate limits (fails closed), at most 2 running builds per user, 50 projects per user, per-build model budget (tokens and USD), wall-clock limit, sandbox time-to-live | database and unit tests |
+| Who may do what | Every user-facing server function requires a signed-in user and, for builds, ownership; the sandbox check page is limited to listed admins; stop only works on your own build | code review, database tests |
+| Cross-site requests | Server functions are POST with SameSite cookies (Supabase default) | review |
+| XSS | No raw HTML injection anywhere; logs, code and receipts are rendered as text | `grep` for `dangerouslySetInnerHTML` (none) |
+
+## Still open (honest list)
+- **Sandbox isolation is the provider's.** We reduce the risk (no secrets inside, no install scripts, time-to-live, only our files) but we have not tested escape attempts ourselves.
+- **No outside penetration test.** Recommended before any public launch.
+- **No per-IP limit** for sign-up and login; Supabase's own limits apply. Email confirmation is off for the private beta and must be turned back on before launch.
+- **The Supabase secret key is powerful** (it bypasses row rules). It is confined to one file and a short grant list, and can be rotated at any time.
+- **Large load has not been tried** (many parallel builds). The Daytona free tier allows about 5 sandboxes at once.
+- **The real model and sandbox paths are proven only by unit tests with scripted stand-ins** until the owner's proof builds run.
+- Custom domains are intentionally not built (see CLAUDE.md).
