@@ -28,7 +28,7 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] Owner can open the test link
 
 ## Block 2 — Accounts, database, credits ledger
-- [ ] Supabase project connected on beta (owner enters the two secrets and applies the schema, see `docs/BLOCK-2-OWNER-STEPS.md`)
+- [x] Supabase project connected on beta (owner enters the two secrets and applies the schema, see `docs/BLOCK-2-OWNER-STEPS.md`) (done: secrets and schema applied, `/api/health` reports db ok)
 - [x] Migrations: profiles, projects, versions, builds, build_events, credit_ledger, rate_limits — **RLS on all**
 - [x] RLS tests (user A cannot see user B)
 - [x] Sign up / log in / log out
@@ -38,8 +38,8 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] Credit balance and ledger view in the UI
 - [x] Supabase keep-alive (free plan pauses after 7 days idle): Cloudflare Cron Trigger on `gethereo-v2` every 3 days reads 1 row from `app_heartbeat`
 - [x] Keep-alive logs success and failure clearly (failure visible in Worker logs, no secrets logged)
-- [ ] `SUPABASE_URL` and `SUPABASE_ANON_KEY` stored only as Cloudflare Secrets (owner step, not yet confirmed)
-- [ ] Verified on beta: `/api/health` says db ok, sign-up and login work (owner step)
+- [x] `SUPABASE_URL` and `SUPABASE_ANON_KEY` stored only as Cloudflare Secrets (owner step, not yet confirmed) (done)
+- [x] Verified on beta: `/api/health` says db ok, sign-up and login work (owner step) (done: health ok, two accounts exist)
 - [x] `docs/SUPABASE-KEEPALIVE.md` explains the measure and how to remove it on the Pro plan
 
 ## Block 3 — Sandbox build pipeline (no AI yet)
@@ -55,8 +55,8 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] Live timeline and Build Receipt on the project page, honest "coming soon" state when builds are unavailable
 - [x] Owner-only sandbox check page (`/admin/sandbox`): creates one small sandbox, runs a command, deletes it, verifies deletion, shows estimated cost
 - [x] Browser bundle scan: no server key names in code sent to browsers (`npm run bundle-scan`)
-- [ ] Apply `block-3.sql` and `block-3b.sql` in Supabase (owner, in that order)
-- [ ] Owner: add yourself as admin (one SQL line) and run the quick check on beta; report the numbers
+- [x] Apply `block-3.sql` and `block-3b.sql` in Supabase (owner, in that order) (done, plus block-4 and block-5, verified from the database)
+- [~] Owner: add yourself as admin (one SQL line) and run the quick check on beta; report the numbers (admin rows exist; the quick check result is still missing, see the proof items)
 - [ ] **Proof against real Daytona**: quick check passes and the sandbox is verified deleted. (First real build failed with "sandbox could not start", 0 s, fully refunded. Cause found in Daytona's docs: the request sent cpu/memory/disk without an image. Fixed by using the `daytona-medium` preset; the real error text now shows on the receipt and in the server logs.)
 - [ ] **Proof of a real starter build** on beta (all five checks pass on Daytona), with measured real cost recorded in the cost note below
 - [ ] Live preview of the scaffold (auth-gated, short TTL): deferred, needs a signed preview-link flow
@@ -120,16 +120,16 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 
 ## Block 8 — Premium interface polish
 Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, light and dark, EN and TR.
-- [ ] Design tokens, Inter + JetBrains Mono (self-hosted), spacing, radius, shadow and motion tokens in `src/styles.css`
-- [ ] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar
+- [x] Design tokens, Inter + JetBrains Mono (self-hosted), spacing, radius, shadow and motion tokens in `src/styles.css` (done: tokens in `src/styles.css`, fonts bundled)
+- [~] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar (button, card, input, tabs and bottom tab bar done; badge, sheet/dialog and toast do not exist yet)
 - [x] Landing page (hero with idea box, three-step explanation, receipt example clearly labelled as a sample, honest cost line)
-- [ ] Login / sign-up screens
-- [ ] Projects home (list, cards, search, new project)
-- [ ] Chat / idea-to-build screen with pre-action cost bar
-- [ ] Live preview screen (full-bleed, bottom sheet on phones)
-- [ ] Versions list and version detail
-- [ ] Build Receipt card (live while building, stored with each version)
-- [ ] Cost indicator, live cost meter and balance chip
+- [~] Login / sign-up screens (works, but not yet restyled to the premium standard)
+- [~] Projects home (list, cards, search, new project) (done except search)
+- [x] Chat / idea-to-build screen with pre-action cost bar (done: conversation thread, cost beside the button)
+- [x] Live preview screen (full-bleed, bottom sheet on phones) (done: full-bleed pane, tab bar on phones; no bottom sheets yet)
+- [~] Versions list and version detail (a version picker exists in the code view; a separate list and detail screen is not built)
+- [x] Build Receipt card (live while building, stored with each version) (done: receipt on every finished build; the live steps list is shown while building)
+- [~] Cost indicator, live cost meter and balance chip (cost before the action and the balance chip are done; the live meter during a build is not)
 - [~] Empty, error and loading states: loading skeletons on projects, project and credits pages; error and 404 screens; empty states. Still to do: offline banner
 - [x] Motion: 200 ms rise-in on page content, spinners and skeletons, all switched off by `prefers-reduced-motion`
 - [ ] EN/TR copy review for every screen (strings fit, no "unlimited", no competitor claims)
