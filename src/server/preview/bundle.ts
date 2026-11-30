@@ -105,7 +105,7 @@ export function undefinedNames(js: string): string[] {
   const missing: string[] = []
   for (const [name, kind] of used) {
     const rest = js.replace(kind === 'hook' ? HOOK(name) : TAG(name), ' ')
-    const declared = new RegExp(`(?:\\b(?:const|let|var|function\\*?|class)\\s+${name}\\b)|(?:[{,(]\\s*(?:[\\w$]+\\s*:\\s*)?${name}\\s*(?:[,})=]|=>))|(?:\\b${name}\\s*=>)`).test(rest)
+    const declared = new RegExp(`(?:\\b(?:const|let|var|function\\*?|class)\\s+${name}\\b)|(?:[{,(\\[]\\s*(?:[\\w$]+\\s*:\\s*)?${name}\\s*(?:[,})\\]=]|=>))|(?:\\b${name}\\s*=>)`).test(rest)
     if (!declared) missing.push(name)
   }
   return missing
@@ -174,7 +174,11 @@ export function bundleProject(files: BundleFile[], opts: { title?: string; onlyC
     }
     modules.set(f.path, `function(module,exports,require){${safeScript(js)}\n}`)
   }
-  if (issues.length > 0) return { ok: false, issues: issues.slice(0, 40) }
+  if (issues.length > 0) {
+    const seen = new Set<string>()
+    const unique = issues.filter((i) => !seen.has(`${i.path}|${i.message}`) && !!seen.add(`${i.path}|${i.message}`))
+    return { ok: false, issues: unique.slice(0, 40) }
+  }
   if (opts.onlyCheck) return { ok: true, html: '', modules: modules.size }
 
   // Only what the entry file really reaches goes into the page (and only its libraries are loaded).

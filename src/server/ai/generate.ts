@@ -168,8 +168,10 @@ async function editWithRetry(ctx: Ctx, system: string, user: string, current: Sa
   const first = await call(ctx, ctx.models.worker, system, user, maxTokens)
   const merged = mergeEdit(current, first.data, { ignore })
   if (merged.ok) return merged.files
-  if (!merged.reason.startsWith('patch_failed')) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
-  const again = await call(ctx, ctx.models.worker, system, `${user}\n\nYour previous patch did not match the file text exactly (${merged.reason}). Answer again using ONLY "files" with the FULL content of every file you change.`, maxTokens)
+  const retryable = merged.reason.startsWith('patch_failed') || merged.reason.startsWith('bad_shape')
+  if (!retryable) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
+  const why = merged.reason.startsWith('bad_shape') ? 'had the wrong shape' : 'did not match the file text exactly'
+  const again = await call(ctx, ctx.models.worker, system, `${user}\n\nYour previous answer ${why} (${merged.reason}). Answer again with ONE JSON object using ONLY "files": [{"path": "src/...", "content": "FULL file text"}] with the FULL content of every file you change, at least one file.`, maxTokens)
   const second = mergeEdit(current, again.data, { ignore })
   if (!second.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${second.reason}`)
   return second.files

@@ -194,8 +194,8 @@ describe('mergeEdit (patches)', () => {
   it('mixes patches with whole files, and refuses an empty answer', () => {
     const r = mergeEdit(app('v = 1'), { patches: [{ path: 'src/App.tsx', search: 'v = 1', replace: 'v = 2' }], files: [{ path: 'src/New.tsx', content: 'n' }] })
     expect(r.ok && r.files.map((f) => f.path)).toContain('src/New.tsx')
-    expect(mergeEdit(starter, {})).toEqual({ ok: false, reason: 'bad_shape' })
-    expect(mergeEdit(starter, { patches: [], files: [] })).toEqual({ ok: false, reason: 'bad_shape' })
+    expect(mergeEdit(starter, {})).toMatchObject({ ok: false, reason: expect.stringMatching(/^bad_shape \(/) })
+    expect(mergeEdit(starter, { patches: [], files: [] })).toMatchObject({ ok: false, reason: expect.stringMatching(/^bad_shape \(/) })
   })
 })
 
@@ -444,6 +444,14 @@ describe('architect and worker', () => {
     expect(calls).toHaveLength(2)
     expect(calls[1]?.messages[1]?.content).toContain('did not match the file text exactly')
     expect(calls.every((x) => x.model === 'work/m')).toBe(true)
+  })
+  it('an answer of the wrong shape is retried ONCE too, with the exact format, and then used', async () => {
+    const { ctx: c, calls } = ctx([JSON.stringify({ patches: [], files: [] }), filesJson({ 'src/App.tsx': 'fixed shape' })])
+    const out = await editProject(c, 'change it', starter)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('fixed shape')
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.messages[1]?.content).toContain('had the wrong shape')
+    expect(calls[1]?.messages[1]?.content).toContain('bad_shape (')
   })
   it('gives up (and the build is refunded) when the retry fails too', async () => {
     const bad = JSON.stringify({ patches: [{ path: 'src/App.tsx', search: 'nope', replace: 'x' }] })

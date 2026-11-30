@@ -107,6 +107,15 @@ describe('names that are used but never imported (the crash seen on the live sit
     expect(app("import Card, { useCart } from './Card'\nexport default function App() { useCart(); return <Card /> }".replace('./Card', './Card'))).toEqual(expect.any(Array))
     expect(app("export default function App() { return <><p /></> }")).toEqual([])
   })
+  it('a component taken from an array or object pattern is declared (the false alarm on Object.entries(x).map(([k, Icon]) => <Icon />))', () => {
+    expect(app("import { Home } from 'lucide-react'\nconst m = { a: Home }\nexport default function App() { return <>{Object.entries(m).map(([k, Icon]) => <Icon key={k} />)}</> }")).toEqual([])
+    expect(app("const list = [[1, () => null]] as const\nexport default function App() { for (const [n, Comp] of list) { void n; return <Comp /> } return null }")).toEqual([])
+    expect(app("export default function App() { const [A, B] = [() => null, () => null]; return <><A /><B /></> }")).toEqual([])
+  })
+  it('reports the same problem once, not once per use', () => {
+    const msgs = app("import X from './B'\nimport Y from './B'\nimport Z from './B'\nexport default function App() { return <><X /><Y /><Z /></> }")
+    expect(new Set(msgs).size).toBe(msgs.length)
+  })
   it('hooks and components called through a module or member are fine', () => {
     expect(app("import * as React from 'react'\nconst M = { Box: () => null }\nexport default function App() { const [n] = React.useState(0); return <M.Box /> }")).toEqual([])
   })

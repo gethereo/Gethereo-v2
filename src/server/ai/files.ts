@@ -74,7 +74,7 @@ export const editAnswerSchema = z
  */
 export function mergeEdit(base: SandboxFile[], answer: unknown, opts: { ignore?: readonly string[] } = {}): FilesResult {
   const parsed = editAnswerSchema.safeParse(answer)
-  if (!parsed.success) return { ok: false, reason: 'bad_shape' }
+  if (!parsed.success) return { ok: false, reason: `bad_shape (${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.') || 'answer'}:${i.code}`).join(', ')})` }
   const current = new Map(base.map((f) => [f.path, f.content]))
   // files the caller keeps as they are (a repair must not rewrite the entry files the report never mentions)
   const ignored = new Set(opts.ignore ?? [])
