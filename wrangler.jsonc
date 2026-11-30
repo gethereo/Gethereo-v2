@@ -1,0 +1,10 @@
+{
+  // Worker name is new on purpose. The live v1 worker "gethereo-sites" is never touched.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gethereo-v2",
+  "main": "@tanstack/react-start/server-entry",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true }
+  // No "routes" here on purpose: the custom domain beta.gethereo.com is added by the owner in the dashboard.
+}

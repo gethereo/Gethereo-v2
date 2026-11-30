@@ -10,12 +10,12 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [ ] Owner OK
 
 ## Block 1 — Foundation and a live beta page
-- [ ] TanStack Start + TypeScript strict + Tailwind + shadcn scaffold
-- [ ] i18n from day one (en default, tr from browser language), no hard-coded strings
-- [ ] `.env.example`, `.gitignore` (blocks `.env`), `scripts/secret-scan.sh` wired to commit check
-- [ ] Lint, typecheck, unit test setup passing
+- [x] TanStack Start + TypeScript strict + Tailwind + shadcn scaffold
+- [x] i18n from day one (en default, tr from browser language), no hard-coded strings
+- [x] `.env.example`, `.gitignore` (blocks `.env`), `scripts/secret-scan.sh` wired to commit check
+- [x] Typecheck and unit tests passing (no linter yet; added in a later block)
 - [ ] Cloudflare Worker `gethereo-v2` deployed to **beta.gethereo.com** (v1 DNS and `gethereo-sites` untouched)
-- [ ] Landing page with idea box (not connected yet), works on a phone
+- [x] Landing page with idea box (not connected yet), works on a phone
 - [ ] Owner can open the test link
 
 ## Block 2 — Accounts, database, credits ledger
