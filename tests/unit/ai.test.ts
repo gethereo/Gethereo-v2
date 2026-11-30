@@ -195,6 +195,27 @@ describe('a cut-off answer is still counted', () => {
   })
 })
 
+describe('the icon list in the rules', () => {
+  it('names only icons that exist in the lucide-react of the starter, and no invented ones', async () => {
+    const { SAFE_ICONS } = await import('../../src/server/ai/icons')
+    const lucide = (await import('lucide-react')) as Record<string, unknown>
+    const missing = SAFE_ICONS.filter((n) => !(n in lucide))
+    expect(missing).toEqual([])
+    expect(SAFE_ICONS.length).toBeGreaterThan(60)
+    expect(SAFE_ICONS as readonly string[]).not.toContain('Tooth')
+  })
+  it('the rules carry the list, the import check and the fixed shared paths', async () => {
+    const b = ctx([filesJson({ 'src/App.tsx': 'x' })])
+    await writeProject(b.ctx, JSON.parse(SPEC), 'x', starter)
+    const rules = b.calls[0]?.messages[0]?.content ?? ''
+    expect(rules).toContain('Use ONLY icon names from this list')
+    expect(rules).toContain('Stethoscope')
+    expect(rules).toContain('every import path points to a file')
+    expect(rules).toContain('src/lib/data.ts')
+    expect(rules).toContain('src/types.ts')
+  })
+})
+
 describe('architect and worker', () => {
   it('stage 1: the architect gets the idea fenced as data, a small output limit, and writes no code', async () => {
     const { ctx: c, calls } = ctx([SPEC])

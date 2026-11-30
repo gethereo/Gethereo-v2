@@ -4,6 +4,7 @@ import type { Models } from '../config/models'
 import type { SandboxFile } from '../sandbox/types'
 import { extractJson, stripNulls, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
 import { filesForPrompt, mergeEdit, mergeFiles } from './files'
+import { SAFE_ICONS } from './icons'
 import { IDENTITY, LANGUAGE_RULE } from './identity'
 
 /**
@@ -55,11 +56,12 @@ export function blueprintSummary(spec: Spec): BlueprintView {
 const RULES = `Rules for all code you write:
 - Stack: React 19, TypeScript (strict), Vite, Tailwind CSS v4 (utility classes only, already set up), and @supabase/supabase-js through src/lib/supabase.ts (already exists; keep using getSupabase()).
 - Use ONLY these packages: react, react-dom, @supabase/supabase-js, lucide-react. Do not import anything else. Do not change package.json or config files.
-- Icons: ALWAYS use lucide-react components (import { Search, Receipt, User } from 'lucide-react'; <Search className="size-5" aria-hidden />). NEVER use Material Symbols or Material Icons, icon fonts, emoji as icons, or icon names written as plain text (a word like search or person on screen is a bug). Pick the icon that matches the meaning.
+- Icons: ALWAYS use lucide-react components (import { Search, Receipt, User } from 'lucide-react'; <Search className="size-5" aria-hidden />). NEVER use Material Symbols or Material Icons, icon fonts, emoji as icons, or icon names written as plain text (a word like search or person on screen is a bug). Use ONLY icon names from this list (anything else may not exist and breaks the build; if no icon fits, pick the closest one or Sparkles): ${SAFE_ICONS.join(', ')}.
 - Images: NEVER write a local image path (like /placeholder.jpg) and never invent a photo address. For photos import { photo } from './lib/images' and use photo(category, index), with category one of cars, food, realestate, people, tech, business, fashion, health, travel, fitness, education, finance, music, nature, interior (pick the one that fits the app's field; use different indexes for different items). Always render pictures with the Photo component from src/components/Photo.tsx: <Photo src={photo('cars', 2)} alt="..." className="h-full w-full object-cover" />. It shows a calm placeholder instead of a broken picture if an address does not load. If you must write a plain <img>, add onError={(e) => { e.currentTarget.style.display = 'none' }}. For illustrations without a photo use inline SVG or CSS gradients.
 - Write only files under src/ or public/, plus index.html. Entry files src/main.tsx and src/App.tsx must keep working.
 - Code must compile with TypeScript strict and pass ESLint (no unused variables, no any, hooks rules).
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
+- Imports: before you answer, check that every import path points to a file that is in your answer or in the starter files, and that every type or component name you use is imported. Never import a file you did not write. Data goes in src/lib/data.ts and shared types in src/types.ts (exactly these paths) and both must be in your answer when used.
 - Types: the build uses isolatedModules, so import types with 'import type { X } from ...' and export shared types with 'export type'. Define every type used by more than one file ONCE in src/types.ts and import it from there. Never give a component and a type the same name (for example a component MenuItem and a type MenuItem): name types like MenuItemData. Give every callback parameter an explicit type and make every prop a component receives part of its props type.
 - Quality bar, even for a single counter or card: the finish of shadcn/ui. Design tokens as CSS variables in src/index.css; rounded-xl or rounded-2xl surfaces, thin low-contrast borders, a clear type scale, generous spacing, visible focus rings (focus-visible:ring-2), hover and active states (transition-colors or transition-all with duration-200, active:scale-[0.98]), and small purposeful micro-animations (a short fade or slide-in defined as @keyframes in src/index.css, honouring prefers-reduced-motion). Every control must have enough contrast on its background.
 - Layout standard (so a page never sticks to the edges or looks huge): wrap the page body in a container with max-w-7xl mx-auto px-4 sm:px-6 lg:px-8. Headings text-2xl to text-4xl (never bigger), card padding p-5 or p-6, cards rounded-2xl with a thin border, consistent gaps (gap-4 to gap-6), images inside a fixed aspect ratio (aspect-video or aspect-square) with object-cover.
@@ -104,7 +106,7 @@ Answer with ONE compact JSON object and nothing else. Keep every string short (u
  "components": component hierarchy as one short line, for example "App > Header, Counter(Display, Controls)",
  "state": state shape as one short line,
  "files": [{"path": "src/...", "purpose": up to 8 words}]}
-Plan a LEAN first build: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more (for example App, one or two main components, styles or data). Do not plan one file per small piece. Details and extra screens are added in later rounds. All under src/. Include src/types.ts only when more than one file shares data shapes. Choose a premium, trustworthy look that fits the idea.`
+Plan a LEAN first build: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more (for example App, one or two main components, styles or data). Do not plan one file per small piece. Details and extra screens are added in later rounds. All under src/. Use exactly these paths for shared code: src/lib/data.ts for data and sample content, src/types.ts for shared types (only when needed). Choose a premium, trustworthy look that fits the idea.`
   let data: unknown
   try {
     data = (await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)).data
