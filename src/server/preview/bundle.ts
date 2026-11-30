@@ -91,6 +91,26 @@ function describe(err: unknown): string {
   return m.replace(/\s+/g, ' ').slice(0, 240)
 }
 
+/**
+ * Names the code uses but never imports or declares. In the converted JavaScript an import is always written as
+ * module.name, so a BARE hook call (useState(...)) or component (jsx(Card, ...)) is either declared in the file or missing.
+ * Covers the most common slip of a model, a forgotten import, which only shows as a crash when the page opens.
+ */
+export function undefinedNames(js: string): string[] {
+  const HOOK = (name: string) => new RegExp(`(?<!function\\s+)(?<![.\\w$])${name}\\s*\\(`, 'g')
+  const TAG = (name: string) => new RegExp(`\\bjsxs?\\.call\\(void 0,\\s*${name}\\s*,`, 'g')
+  const used = new Map<string, 'hook' | 'component'>()
+  for (const m of js.matchAll(/(?<!function\s+)(?<![.\w$])(use[A-Z][\w$]*)\s*\(/g)) used.set(m[1]!, 'hook')
+  for (const m of js.matchAll(/\bjsxs?\.call\(void 0,\s*([A-Z][\w$]*)\s*,/g)) used.set(m[1]!, 'component')
+  const missing: string[] = []
+  for (const [name, kind] of used) {
+    const rest = js.replace(kind === 'hook' ? HOOK(name) : TAG(name), ' ')
+    const declared = new RegExp(`(?:\\b(?:const|let|var|function\\*?|class)\\s+${name}\\b)|(?:[{,(]\\s*(?:[\\w$]+\\s*:\\s*)?${name}\\s*(?:[,})=]|=>))|(?:\\b${name}\\s*=>)`).test(rest)
+    if (!declared) missing.push(name)
+  }
+  return missing
+}
+
 /** Syntax and import problems of the project, without building the page. */
 export function checkProject(files: BundleFile[]): BundleIssue[] {
   const r = bundleProject(files, { onlyCheck: true })
@@ -135,6 +155,9 @@ export function bundleProject(files: BundleFile[], opts: { title?: string; onlyC
       } else if (spec !== 'react/jsx-dev-runtime') {
         issues.push({ path: f.path, message: `The package '${spec}' is not available (use react, react-dom, lucide-react or @supabase/supabase-js)` })
       }
+    }
+    for (const name of undefinedNames(js)) {
+      issues.push({ path: f.path, message: `Cannot find name '${name}'${LUCIDE_NAMES.has(name) ? " (import it from 'lucide-react')" : /^use(State|Effect|Memo|Callback|Ref|Context|Reducer|Id|LayoutEffect)$/.test(name) ? " (import it from 'react')" : ''}` })
     }
     // 2. do the imported names exist?
     for (const imp of importsOf(f.content)) {

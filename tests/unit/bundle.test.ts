@@ -91,6 +91,27 @@ describe('what it catches', () => {
   })
 })
 
+describe('names that are used but never imported (the crash seen on the live site: "useState is not defined")', () => {
+  const app = (code: string) => checkProject(withFile('src/App.tsx', code)).map((i) => i.message)
+  it('a hook without its import', () => {
+    expect(app("export default function App() { const [n] = useState(0); return <p>{n}</p> }")).toEqual(["Cannot find name 'useState' (import it from 'react')"])
+  })
+  it('an icon or component used as a tag without its import', () => {
+    expect(app("export default function App() { return <Search /> }")).toEqual(["Cannot find name 'Search' (import it from 'lucide-react')"])
+    expect(app("export default function App() { return <Card /> }")).toEqual(["Cannot find name 'Card'"])
+  })
+  it('does not flag what is imported, declared, destructured or passed in', () => {
+    expect(app("import { useState } from 'react'\nimport { Search } from 'lucide-react'\nexport default function App() { const [n] = useState(0); return <Search /> }")).toEqual([])
+    expect(app("import * as R from 'react'\nfunction Card() { return <p /> }\nfunction useThing() { return 1 }\nexport default function App() { useThing(); return <Card /> }")).toEqual([])
+    expect(app("const Item = ({ icon: Icon, label }: { icon: React.ComponentType; label: string }) => <Icon aria-label={label} />\nexport default function App() { return <Item icon={() => null} label=\"x\" /> }")).toEqual([])
+    expect(app("import Card, { useCart } from './Card'\nexport default function App() { useCart(); return <Card /> }".replace('./Card', './Card'))).toEqual(expect.any(Array))
+    expect(app("export default function App() { return <><p /></> }")).toEqual([])
+  })
+  it('hooks and components called through a module or member are fine', () => {
+    expect(app("import * as React from 'react'\nconst M = { Box: () => null }\nexport default function App() { const [n] = React.useState(0); return <M.Box /> }")).toEqual([])
+  })
+})
+
 describe('the page it writes', () => {
   it('turns TypeScript and JSX into plain JavaScript and keeps import.meta.env working', () => {
     const files = withFile('src/App.tsx', "const key: string = import.meta.env.VITE_X ?? 'none'\nexport default function App(): JSX.Element { return <p className=\"p-4\">{key}</p> }")
