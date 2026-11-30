@@ -7,7 +7,7 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] ARCHITECTURE.md
 - [x] ROADMAP.md
 - [x] Committed and pushed
-- [ ] Owner OK
+- [x] Owner OK
 
 ## Block 1 — Foundation and a live beta page
 - [x] TanStack Start + TypeScript strict + Tailwind + shadcn scaffold
@@ -27,6 +27,10 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [ ] Atomic reserve / charge / refund SQL functions + idempotency + tests
 - [ ] Free starter credit grant (ledger entry, no payments)
 - [ ] Credit balance and ledger view in the UI
+- [ ] Supabase keep-alive (free plan pauses after 7 days idle): Cloudflare Cron Trigger on `gethereo-v2` every 3 days reads 1 row from `app_heartbeat`
+- [ ] Keep-alive logs success and failure clearly (failure visible in Worker logs, no secrets logged)
+- [ ] `SUPABASE_URL` and `SUPABASE_ANON_KEY` stored only as Cloudflare Secrets, owner enters them step by step
+- [ ] `docs/SUPABASE-KEEPALIVE.md` explains the measure and how to remove it on the Pro plan
 
 ## Block 3 — Sandbox build pipeline (no AI yet)
 - [ ] `limits.ts` with all hard caps
@@ -69,3 +73,21 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [ ] Pricing page with honest cost examples
 - [ ] Terms / privacy pages (EN/TR)
 - [ ] Final checklist and owner decision on going public (live Stripe keys only after explicit owner approval)
+
+## Block 8 — Premium interface polish
+Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, light and dark, EN and TR.
+- [ ] Design tokens, Inter + JetBrains Mono (self-hosted), spacing, radius, shadow and motion tokens in `src/styles.css`
+- [ ] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar
+- [ ] Landing page (hero, proof section, honest cost explanation)
+- [ ] Login / sign-up screens
+- [ ] Projects home (list, cards, search, new project)
+- [ ] Chat / idea-to-build screen with pre-action cost bar
+- [ ] Live preview screen (full-bleed, bottom sheet on phones)
+- [ ] Versions list and version detail
+- [ ] Build Receipt card (live while building, stored with each version)
+- [ ] Cost indicator, live cost meter and balance chip
+- [ ] Empty, error, loading and offline states on every screen
+- [ ] Motion polish with `prefers-reduced-motion` support
+- [ ] EN/TR copy review for every screen (strings fit, no "unlimited", no competitor claims)
+- [ ] Accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom)
+- [ ] Owner review on a real phone

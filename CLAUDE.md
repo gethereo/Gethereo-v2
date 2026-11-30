@@ -34,6 +34,9 @@ Positioning: **"Tested builds, real code you own, see the cost before you spend.
 3. **Rate limit all AI and sandbox endpoints.** Hard caps on sandbox time (wall clock), sandbox resources, number of fix rounds (max 3), prompt size, generated file count/size and total output size. Caps live in one config file and fail closed.
 4. **No payments yet.** No Stripe code until the roadmap's last block, and then test mode only.
 
+## Design rule
+- **Every screen written from now on must follow `docs/DESIGN.md`**: its tokens, typography, spacing, components, motion, mobile-first layout, Build Receipt and cost indicator language, and the screen-state checklist. No raw colors or ad-hoc styles. If something is missing there, add it to DESIGN.md first. Premium and trustworthy, not flashy.
+
 ## Domain safety
 - `gethereo.com` is the **live v1 site. Never touch its DNS, and never touch the existing `gethereo-sites` Cloudflare worker.** v2 lives only on `beta.gethereo.com` (and its own new worker/project name, e.g. `gethereo-v2`).
 - **Routing (owner confirmed):** the route `*.gethereo.com/*` belongs to the `gethereo-sites` Worker and is **NEVER changed**. `beta.gethereo.com` is served by `gethereo-v2` through its own, more specific route (`beta.gethereo.com/*`) plus a Custom Domain. For any new subdomain use the same method: add a separate, more specific route first, and do not touch the wildcard rule.
