@@ -19,11 +19,24 @@ export function buildSrcDoc(html: string): string {
 }
 
 export type DeviceId = 'phone' | 'tablet' | 'desktop'
-export const DEVICES: { id: DeviceId; width: number | null }[] = [
+/** The screen width each device mode pretends to have (CSS pixels). The page is laid out at this width and scaled to fit. */
+export const DEVICES: { id: DeviceId; width: number }[] = [
   { id: 'phone', width: 390 },
   { id: 'tablet', width: 820 },
-  { id: 'desktop', width: null },
+  { id: 'desktop', width: 1280 },
 ]
+
+/** Below this container width the preview is shown as it is (a real phone must not see a tiny, scaled page). */
+export const NATIVE_BELOW = 640
+
+/**
+ * How to fit a page of `virtualWidth` into a container: lay it out at its own width and scale it down, so the
+ * site looks like it does on a real screen of that size and never overflows the edges. Never scales up.
+ */
+export function previewFit(containerWidth: number, virtualWidth: number): { native: boolean; scale: number } {
+  if (containerWidth <= 0 || containerWidth < NATIVE_BELOW) return { native: true, scale: 1 }
+  return { native: false, scale: Math.min(1, containerWidth / virtualWidth) }
+}
 
 /**
  * Headers for the stand-alone preview page (opened in its own tab). The `sandbox` directive gives the page an opaque

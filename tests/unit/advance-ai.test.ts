@@ -76,9 +76,19 @@ describe('AI build', () => {
 
   it('an unusable plan or file answer is a clear failure with a refund', async () => {
     expect(await setup({ answers: [JSON.stringify({ name: 'x' })] }).run()).toMatchObject({ errorCode: 'ai_bad_output' })
-    const s = setup({ answers: [SPEC, filesJson({ 'package.json': '{}' })] })
+    // the code writer gets ONE more try with a smaller job; two unusable answers in a row fail the build
+    const s = setup({ answers: [SPEC, filesJson({ 'package.json': '{}' }), filesJson({ 'package.json': '{}' })] })
     expect(await s.run()).toMatchObject({ errorCode: 'ai_bad_output' })
     expect(s.store.settled[0]?.actualCredits).toBe(0)
+    expect(s.store.events.some((e) => String(e.payload.detail).includes('[write (second try)]'))).toBe(true)
+  })
+
+  it('a cut-off first answer from the code writer is retried once, smaller, and the build goes on', async () => {
+    const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 500, completionTokens: 16000, costUsd: 0.02 })
+    const s = setup({ answers: [SPEC, cut, filesJson({ 'src/App.tsx': APP_V1 })] })
+    expect(await s.run()).toMatchObject({ status: 'succeeded' })
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m'])
+    expect(s.store.settled[0]?.breakdown).toMatchObject({ tokensOut: expect.any(Number) })
   })
 
   it('without model access an AI build refunds cleanly', async () => {

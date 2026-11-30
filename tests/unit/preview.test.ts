@@ -31,7 +31,7 @@ describe('buildSrcDoc', () => {
   })
   it('offers phone, tablet and full width', () => {
     expect(DEVICES.map((d) => d.id)).toEqual(['phone', 'tablet', 'desktop'])
-    expect(DEVICES[2]!.width).toBeNull()
+    expect(DEVICES[2]!.width).toBe(1280) // a desktop page is laid out at a real desktop width and scaled to fit
   })
 })
 

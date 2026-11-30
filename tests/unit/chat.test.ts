@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AiError } from '../../src/server/ai/openrouter'
-import { buildChatPrompt, chatTurn, parseChatTurn } from '../../src/server/ai/chat'
+import { buildChatPrompt, chatTurn, describeLastBuild, parseChatTurn } from '../../src/server/ai/chat'
 import { LIMITS } from '../../src/server/config/limits'
 import { getOpenRouterUrl } from '../../src/server/env'
 import { getScaffoldFiles } from '../../src/server/templates/scaffold'
@@ -108,5 +108,39 @@ describe('verbose models are cut, not refused', () => {
     expect(t.intent === 'chat' && t.options).toEqual(['a1', 'b2', 'c3'])
     const long = parseChatTurn({ intent: 'chat', reply: 'ok', options: ['z'.repeat(300), 'b2'] })
     expect(long.intent === 'chat' && long.options?.[0]).toHaveLength(90)
+  })
+})
+
+describe('the chat knows how the latest build went', () => {
+  const facts = { kind: 'create', status: 'failed', errorCode: 'ai_truncated', fixRound: 0, refundedCredits: 2 }
+  it('describes a failed build with the reason in plain words, the refund and no saved version', () => {
+    const t = describeLastBuild({ ...facts, detail: '[write] work/m: output limit of 16000 tokens reached' })
+    expect(t).toContain('FAILED')
+    expect(t).toContain('ran out of room')
+    expect(t).toContain('refunded (2)')
+    expect(t).toContain('No new version was saved')
+    expect(t).toContain('output limit of 16000')
+  })
+  it('describes check failures, stops, timeouts, successes and builds still running', () => {
+    expect(describeLastBuild({ ...facts, errorCode: 'check_failed:typecheck', fixRound: 3 })).toContain('typecheck')
+    expect(describeLastBuild({ ...facts, errorCode: 'check_failed:typecheck', fixRound: 3 })).toContain('3 repair rounds did not fix it')
+    expect(describeLastBuild({ ...facts, status: 'stopped', errorCode: null })).toContain('STOPPED')
+    expect(describeLastBuild({ ...facts, status: 'timed_out', errorCode: null })).toContain('TIMED OUT')
+    expect(describeLastBuild({ ...facts, status: 'succeeded', errorCode: null, fixRound: 1 })).toContain('SUCCEEDED (after 1 automatic repair round)')
+    expect(describeLastBuild({ ...facts, status: 'building', errorCode: null })).toContain('still running')
+    expect(describeLastBuild({ ...facts, errorCode: 'something_new' })).toContain('something_new')
+  })
+  it('puts the build state in the prompt as a fact, and tells the model what to say about a failure', () => {
+    const p = buildChatPrompt({ idea: 'x', files: null, history: [], message: 'sorun ne?', lastBuild: describeLastBuild(facts) })
+    expect(p).toContain('State of the latest build (a fact, do not contradict it): The latest first build FAILED')
+    expect(buildChatPrompt({ idea: 'x', files: null, history: [], message: 'hi' })).not.toContain('State of the latest build')
+  })
+  it('the rules forbid "nothing is wrong" and ask for an offer to retry simpler', async () => {
+    const { ai, calls } = fakeAi([JSON.stringify({ intent: 'chat', reply: 'ok' })])
+    await chatTurn(ai, 'm', { idea: 'x', files: null, history: [], message: 'neden olmadı?', lastBuild: describeLastBuild(facts) })
+    const sys = calls[0]?.messages[0]?.content ?? ''
+    expect(sys).toContain('Never say that nothing is wrong')
+    expect(sys).toContain('Daha sade bir mimariyle tekrar deneyelim mi?')
+    expect(calls[0]?.messages[1]?.content).toContain('FAILED')
   })
 })

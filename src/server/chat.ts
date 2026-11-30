@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import { chatTurn } from './ai/chat'
+import { chatTurn, describeLastBuild } from './ai/chat'
 import { AiError } from './ai/openrouter'
 import { createAi } from './builds/deps'
 import { LIMITS } from './config/limits'
@@ -64,9 +64,23 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
     .order('created_at', { ascending: false }).limit(LIMITS.ai.chatHistoryMessages)
   const history = ((recent ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse()
 
+  // What happened in the latest build, so the assistant never says "no problem" about a build that failed.
+  let lastBuild: string | undefined
+  const { data: lb } = await supabase.from('builds').select('id, kind, status, error_code, fix_round, refunded_credits')
+    .eq('project_id', projectId).order('started_at', { ascending: false }).limit(1).maybeSingle()
+  const b = lb as { id: string; kind: string; status: string; error_code: string | null; fix_round: number; refunded_credits: number } | null
+  if (b) {
+    let detail: string | undefined
+    if (b.status === 'failed') {
+      const { data: ev } = await supabase.from('build_events').select('payload').eq('build_id', b.id).eq('type', 'log').order('seq', { ascending: false }).limit(5)
+      detail = ((ev ?? []) as { payload: { detail?: unknown } }[]).map((e) => e.payload?.detail).find((d): d is string => typeof d === 'string')
+    }
+    lastBuild = describeLastBuild({ kind: b.kind, status: b.status, errorCode: b.error_code, fixRound: b.fix_round, refundedCredits: b.refunded_credits, detail })
+  }
+
   let result: Awaited<ReturnType<typeof chatTurn>>
   try {
-    result = await chatTurn(ai.client, ai.models.chat, { idea: p.idea, files, history, message, opening })
+    result = await chatTurn(ai.client, ai.models.chat, { idea: p.idea, files, history, message, opening, lastBuild })
   } catch (err) {
     const code = err instanceof AiError ? err.code : 'ai_error'
     console.error('chat FAILED', JSON.stringify({ code, detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))

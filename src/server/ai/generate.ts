@@ -62,6 +62,7 @@ const RULES = `Rules for all code you write:
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
 - Types: the build uses isolatedModules, so import types with 'import type { X } from ...' and export shared types with 'export type'. Define every type used by more than one file ONCE in src/types.ts and import it from there. Never give a component and a type the same name (for example a component MenuItem and a type MenuItem): name types like MenuItemData. Give every callback parameter an explicit type and make every prop a component receives part of its props type.
 - Quality bar, even for a single counter or card: the finish of shadcn/ui. Design tokens as CSS variables in src/index.css; rounded-xl or rounded-2xl surfaces, thin low-contrast borders, a clear type scale, generous spacing, visible focus rings (focus-visible:ring-2), hover and active states (transition-colors or transition-all with duration-200, active:scale-[0.98]), and small purposeful micro-animations (a short fade or slide-in defined as @keyframes in src/index.css, honouring prefers-reduced-motion). Every control must have enough contrast on its background.
+- Layout standard (so a page never sticks to the edges or looks huge): wrap the page body in a container with max-w-7xl mx-auto px-4 sm:px-6 lg:px-8. Headings text-2xl to text-4xl (never bigger), card padding p-5 or p-6, cards rounded-2xl with a thin border, consistent gaps (gap-4 to gap-6), images inside a fixed aspect ratio (aspect-video or aspect-square) with object-cover.
 - Responsive and mobile-first. Real copy in the person's language, never lorem ipsum. Keep every file small and readable.
 - Data: if the app stores or lists data, put all access in src/lib/data.ts. When getSupabase() returns null (no database connected), it must fall back to a localStorage-backed demo store with believable seeded sample data, so the app always works in the live preview. Never show an empty or broken screen because a service is missing.
 - Answer with ONE JSON object and nothing else.`
@@ -103,11 +104,23 @@ Answer with ONE compact JSON object and nothing else. Keep every string short (u
  "components": component hierarchy as one short line, for example "App > Header, Counter(Display, Controls)",
  "state": state shape as one short line,
  "files": [{"path": "src/...", "purpose": up to 8 words}]}
-At most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure. Include src/types.ts when more than one file shares data shapes. Choose a premium, trustworthy look that fits the idea.`
-  const { data } = await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)
+Plan a LEAN first build: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more (for example App, one or two main components, styles or data). Do not plan one file per small piece. Details and extra screens are added in later rounds. All under src/. Include src/types.ts only when more than one file shares data shapes. Choose a premium, trustworthy look that fits the idea.`
+  let data: unknown
+  try {
+    data = (await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)).data
+  } catch (err) {
+    throw withStage('blueprint', ctx.models.architect, LIMITS.ai.architectMaxOutputTokens, err)
+  }
   const parsed = specSchema.safeParse(stripNulls(data))
   if (!parsed.success) throw new AiError('ai_bad_output', undefined, `blueprint did not match the expected shape (${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}:${i.code}`).join(', ')})`)
   return parsed.data
+}
+
+/** Adds the stage and the limit to an error, so a failed build says WHERE it failed and why. Keeps the usage of a cut-off call. */
+function withStage(stage: string, model: string, maxTokens: number, err: unknown): unknown {
+  if (!(err instanceof AiError)) return err
+  const why = err.code === 'ai_truncated' ? `output limit of ${maxTokens} tokens reached` : (err.detail ?? '')
+  return new AiError(err.code, err.status, `[${stage}] ${model}: ${why}`.trim(), err.usage)
 }
 
 /** Stage 2, worker: the blueprint is the input; writes the project files on top of the starter files. */
@@ -117,12 +130,28 @@ ${LANGUAGE_RULE}
 ${RULES}
 Follow the architect's blueprint exactly: its design identity (put the palette in CSS variables in src/index.css and use them with Tailwind), its screens and its file plan.
 Return JSON: {"files": [{"path": "src/...", "content": "full file text"}]}. Include every file you create or change, with its FULL content.
-Always replace src/App.tsx so it shows the real app, and import your other files from it.`
-  const user = `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""\nArchitect's blueprint:\n${JSON.stringify(spec)}\n\nStarter files already in the project:\n${filesForPrompt(starter, ['src/App.tsx', 'src/index.css'])}`
-  const { data } = await call(ctx, ctx.models.worker, system, user, LIMITS.ai.coderMaxOutputTokens)
-  const merged = mergeFiles(starter, data)
-  if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
-  return merged.files
+Always replace src/App.tsx so it shows the real app, and import your other files from it.
+Your answer has a limited length: write ONLY the planned files, keep each one compact (no long comments, no repeated markup), and finish the JSON object.`
+  const user = (s: Spec, note = '') => `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""\nArchitect's blueprint:\n${JSON.stringify(s)}\n${note}\nStarter files already in the project:\n${filesForPrompt(starter, ['src/App.tsx', 'src/index.css'])}`
+  const attempt = async (s: Spec, note?: string) => {
+    const { data } = await call(ctx, ctx.models.worker, system, user(s, note), LIMITS.ai.coderMaxOutputTokens)
+    const merged = mergeFiles(starter, data)
+    if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
+    return merged.files
+  }
+  try {
+    return await attempt(spec)
+  } catch (err) {
+    // A cut-off or malformed answer gets ONE more try with a smaller job: the first three planned files, kept short.
+    const retryable = err instanceof AiError && (err.code === 'ai_truncated' || err.code === 'ai_bad_output')
+    if (!retryable) throw withStage('write', ctx.models.worker, LIMITS.ai.coderMaxOutputTokens, err)
+    try {
+      const smaller: Spec = { ...spec, files: spec.files.slice(0, LIMITS.ai.minPlannedFiles) }
+      return await attempt(smaller, 'IMPORTANT: your previous answer was cut off or unusable. Write a SMALLER version now: only the files in this plan, as short as possible, but a complete working app.')
+    } catch (second) {
+      throw withStage('write (second try)', ctx.models.worker, LIMITS.ai.coderMaxOutputTokens, second)
+    }
+  }
 }
 
 /** Asks the worker for an edit and applies it. If a patch does not match exactly, asks ONCE for whole files instead. */
@@ -143,7 +172,11 @@ export async function editProject(ctx: Ctx, request: string, current: SandboxFil
 ${RULES}
 ${EDIT_FORMAT}`
   const user = `Change request:\n"""\n${request.slice(0, LIMITS.ai.maxIdeaChars)}\n"""\n\nCurrent project files:\n${filesForPrompt(current, ['src/App.tsx'])}`
-  return editWithRetry(ctx, system, user, current, LIMITS.ai.coderMaxOutputTokens)
+  try {
+    return await editWithRetry(ctx, system, user, current, LIMITS.ai.coderMaxOutputTokens)
+  } catch (err) {
+    throw withStage('edit', ctx.models.worker, LIMITS.ai.coderMaxOutputTokens, err)
+  }
 }
 
 /** A short piece of architect advice for a check that two repairs could not fix. Never throws: advice is optional. */
@@ -171,5 +204,9 @@ ${RULES}
 ${EDIT_FORMAT}
 Fix the real cause; do not delete features to make a check pass.`
   const user = `Failed check: ${failedStep} (repair attempt ${round} of ${LIMITS.maxFixRounds}).\n${advice ? `Architect's advice:\n${advice}\n` : ''}Log (end of output):\n"""\n${log.slice(-6000)}\n"""\n\nProject files:\n${filesForPrompt(current, ['src/App.tsx'])}`
-  return editWithRetry(ctx, system, user, current, LIMITS.ai.fixerMaxOutputTokens)
+  try {
+    return await editWithRetry(ctx, system, user, current, LIMITS.ai.fixerMaxOutputTokens)
+  } catch (err) {
+    throw withStage(`repair ${round}`, ctx.models.worker, LIMITS.ai.fixerMaxOutputTokens, err)
+  }
 }

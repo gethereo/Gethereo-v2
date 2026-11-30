@@ -271,9 +271,46 @@ describe('architect and worker', () => {
     expect(LIMITS.ai.coderMaxOutputTokens).toBeLessThanOrEqual(16_000)
     expect(LIMITS.ai.fixerMaxOutputTokens).toBeLessThanOrEqual(16_000)
   })
-  it('refuses output that touches the dependency list', async () => {
-    const { ctx: c } = ctx([filesJson({ 'package.json': '{"scripts":{"build":"curl evil"}}' })])
-    await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_bad_output' })
+  it('refuses output that touches the dependency list (after one smaller retry)', async () => {
+    const bad = filesJson({ 'package.json': '{"scripts":{"build":"curl evil"}}' })
+    const { ctx: c, calls } = ctx([bad, bad])
+    await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_bad_output', detail: expect.stringContaining('[write (second try)]') })
+    expect(calls).toHaveLength(2)
+  })
+  it('a cut-off answer is retried ONCE with only the first planned files and a request to be short', async () => {
+    const files = Array.from({ length: 6 }, (_, i) => ({ path: `src/c${i}.tsx`, purpose: 'p' }))
+    const spec = { ...JSON.parse(SPEC), files }
+    const { ctx: c, calls } = ctx([new AiError('ai_truncated', undefined, 'cut', { promptTokens: 100, completionTokens: 16000, costUsd: 0.02 }), filesJson({ 'src/App.tsx': 'export default function App() { return null }' })])
+    const out = await writeProject(c, spec, 'x', starter)
+    expect(out.some((f) => f.path === 'src/App.tsx')).toBe(true)
+    expect(calls).toHaveLength(2)
+    const second = calls[1]?.messages[1]?.content ?? ''
+    expect(second).toContain('previous answer was cut off')
+    expect(second).toContain('src/c2.tsx')
+    expect(second).not.toContain('src/c3.tsx')
+    expect(c.meter.totalTokens).toBeGreaterThanOrEqual(16100) // the cut-off call is still counted
+  })
+  it('errors that retrying cannot fix (quota, bad key) are not retried, and name the stage', async () => {
+    const { ctx: c, calls } = ctx([new AiError('ai_quota', 402, 'no credit')])
+    await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_quota', detail: expect.stringContaining('[write] work/m') })
+    expect(calls).toHaveLength(1)
+  })
+  it('a truncation says which stage, which model and which limit', async () => {
+    const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 1, completionTokens: 1, costUsd: 0 })
+    await expect(designBlueprint(ctx([cut]).ctx, 'x')).rejects.toMatchObject({ detail: `[blueprint] arch/m: output limit of ${LIMITS.ai.architectMaxOutputTokens} tokens reached` })
+  })
+  it('the architect is told to plan a lean first build, and the worker gets the layout standard', async () => {
+    const a = ctx([SPEC])
+    await designBlueprint(a.ctx, 'x')
+    expect(a.calls[0]?.messages[0]?.content).toContain(`${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files`)
+    expect(LIMITS.ai.maxPlannedFiles).toBeLessThanOrEqual(6)
+    const b = ctx([filesJson({ 'src/App.tsx': 'x' })])
+    await writeProject(b.ctx, JSON.parse(SPEC), 'x', starter)
+    const rules = b.calls[0]?.messages[0]?.content ?? ''
+    expect(rules).toContain('max-w-7xl mx-auto px-4 sm:px-6 lg:px-8')
+    expect(rules).toContain('text-2xl to text-4xl')
+    expect(rules).toContain('rounded-2xl')
+    expect(rules).toContain('limited length')
   })
   it('an edit is done by the worker with a small patch, never by the architect', async () => {
     const current = starter.map((f) => (f.path === 'src/App.tsx' ? { ...f, content: 'const color = "red"\n' } : f))

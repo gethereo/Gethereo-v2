@@ -1,8 +1,8 @@
 import { ExternalLink, Maximize2, Minimize2, MonitorSmartphone, RefreshCw, Smartphone, Tablet } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/i18n/context'
-import { DEVICES, PREVIEW_SANDBOX, buildSrcDoc, type DeviceId } from '~/lib/preview'
+import { DEVICES, PREVIEW_SANDBOX, buildSrcDoc, previewFit, type DeviceId } from '~/lib/preview'
 import { getVersionPreview } from '~/server/builds'
 
 const ICONS = { phone: Smartphone, tablet: Tablet, desktop: MonitorSmartphone } as const
@@ -41,7 +41,18 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
   }, [full])
 
   const doc = useMemo(() => (typeof state === 'object' && state.html ? buildSrcDoc(state.html) : null), [state])
-  const width = DEVICES.find((d) => d.id === device)?.width ?? null
+  const virtualWidth = DEVICES.find((d) => d.id === device)?.width ?? 1280
+  // measure the area, so the page can be laid out at a real screen width and scaled to fit it
+  const area = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = area.current
+    if (!el) return
+    const ro = new ResizeObserver(([entry]) => entry && setSize({ w: Math.round(entry.contentRect.width), h: Math.round(entry.contentRect.height) }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [state, full])
+  const fit = previewFit(size.w, virtualWidth)
 
   if (!hasVersion || state === 'none') return <Empty title={t('preview.empty.title')} body={t('preview.empty.body')} />
   if (state === 'loading') return <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground" aria-busy="true">{t('preview.loading')}</div>
@@ -103,13 +114,14 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           </Button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-surface-subtle p-0 md:p-4">
-        <div
-          className="mx-auto h-full overflow-hidden bg-white md:rounded-lg md:border md:shadow-sm"
-          style={width && !full ? { width: `${width}px`, maxWidth: '100%' } : undefined}
-        >
-          {frame}
-        </div>
+      <div ref={area} className="min-h-0 flex-1 overflow-hidden bg-surface-subtle">
+        {fit.native || size.h === 0 ? (
+          <div className="h-full w-full overflow-hidden bg-white">{frame}</div>
+        ) : (
+          <div className="mx-auto h-full overflow-hidden bg-white" style={{ width: Math.round(virtualWidth * fit.scale) }}>
+            <div style={{ width: virtualWidth, height: Math.ceil(size.h / fit.scale), transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{frame}</div>
+          </div>
+        )}
       </div>
       {/* The badge lives in its own strip under the frame, so it can never cover the app's own bottom menu. */}
       <div className="flex shrink-0 items-center justify-end border-t px-3 py-1">
