@@ -229,5 +229,6 @@
   "pricing.code.body": "Her sürüm uygulamada okunabilir ve .zip olarak indirilebilir. Normal bir React, TypeScript, Vite, Tailwind ve Supabase projesidir.",
   "pricing.payments": "Daha fazla kredi satın alma henüz yok. Başlamadan önce burada duyuracağız.",
   "pricing.cta": "Oluşturmaya başla",
-  "nav.pricing": "Krediler"
+  "nav.pricing": "Krediler",
+  "build.error.ai_truncated": "Kod yazıcının yeri bitti ve yanıtı yarıda kesildi"
 }

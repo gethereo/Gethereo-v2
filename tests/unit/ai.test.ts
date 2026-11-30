@@ -46,6 +46,22 @@ describe('OpenRouter client', () => {
     expect(() => parseChat({ choices: [{ message: { content: '  ' } }] })).toThrow(AiError)
   })
 
+  it('limits hidden thinking tokens when asked, and says nothing when not', async () => {
+    const bodies: Record<string, unknown>[] = []
+    const f = (async (_u: string, init: RequestInit) => (bodies.push(JSON.parse(String(init.body))), new Response(JSON.stringify(good)))) as unknown as typeof fetch
+    const c = createOpenRouter({ apiKey: KEY, fetchImpl: f })
+    await c.chat({ model: 'a/b', messages: [{ role: 'user', content: 'x' }], maxTokens: 100, reasoningTokens: 40 })
+    await c.chat({ model: 'a/b', messages: [{ role: 'user', content: 'x' }], maxTokens: 100 })
+    expect(bodies[0]).toMatchObject({ reasoning: { max_tokens: 40 } })
+    expect(bodies[1]).not.toHaveProperty('reasoning')
+  })
+
+  it('a cut-off answer is reported as truncated, not as broken JSON', async () => {
+    const cut = { choices: [{ finish_reason: 'length', message: { content: '{"files":[{"path":"src/A' } }], usage: { prompt_tokens: 10, completion_tokens: 100, cost: 0.01 } }
+    const err = await createOpenRouter({ apiKey: KEY, fetchImpl: answer(cut) }).chat({ model: 'a/b', messages: [{ role: 'user', content: 'x' }], maxTokens: 100 }).catch((e: unknown) => e)
+    expect((err as AiError).code).toBe('ai_truncated')
+  })
+
   it('refuses a huge prompt before sending anything', async () => {
     let called = false
     const f = (async () => { called = true; return new Response('{}') }) as unknown as typeof fetch
@@ -153,6 +169,16 @@ describe('generation', () => {
     expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('blue')
     expect(calls[0]?.messages[1]?.content).toContain('make it blue')
     expect(calls[0]?.messages[1]?.content).toContain('--- src/App.tsx')
+    expect(calls[0]?.reasoningTokens).toBe(LIMITS.ai.coderReasoningTokens)
+  })
+  it('the planner does not limit thinking, the repairer does', async () => {
+    const a = ctx([SPEC])
+    await planProject(a.ctx, 'x')
+    expect(a.calls[0]?.reasoningTokens).toBeUndefined()
+    const b = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
+    await fixProject(b.ctx, 'lint', 'log', starter, 1)
+    expect(b.calls[0]?.reasoningTokens).toBe(LIMITS.ai.fixerReasoningTokens)
+    expect(LIMITS.ai.coderReasoningTokens).toBeLessThan(LIMITS.ai.coderMaxOutputTokens)
   })
   it('a fix request carries the failing step and the end of the log', async () => {
     const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])

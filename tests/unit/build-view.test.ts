@@ -118,7 +118,7 @@ describe('repair rounds', () => {
     expect(deriveFixes([])).toEqual([])
   })
   it('knows the model error codes', () => {
-    for (const k of ['ai_quota', 'ai_bad_output', 'ai_budget_exceeded', 'no_version']) expect(describeError(k).key).toBe(k)
+    for (const k of ['ai_quota', 'ai_bad_output', 'ai_truncated', 'ai_budget_exceeded', 'no_version']) expect(describeError(k).key).toBe(k)
   })
 })
 

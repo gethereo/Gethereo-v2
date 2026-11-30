@@ -55,8 +55,12 @@ export const LIMITS = {
   ai: {
     requestTimeoutMs: 120_000,
     plannerMaxOutputTokens: 1_500,
-    coderMaxOutputTokens: 14_000,
-    fixerMaxOutputTokens: 10_000,
+    /** Output limits INCLUDE the hidden "thinking" tokens of reasoning models, so they are generous. */
+    coderMaxOutputTokens: 16_000,
+    fixerMaxOutputTokens: 12_000,
+    /** Part of the output limit that a reasoning model may spend on thinking (measured: it counts towards the limit). */
+    coderReasoningTokens: 3_000,
+    fixerReasoningTokens: 3_000,
     /** Prompt + answer tokens, all calls of one build together. */
     maxTotalTokensPerBuild: 90_000,
     maxModelUsdPerBuild: 0.5,

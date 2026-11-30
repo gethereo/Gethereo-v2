@@ -94,7 +94,7 @@ export function describeError(code: string | null): { key: string; step?: CheckS
     return { key: 'check_failed', step: (STEP_IDS as readonly string[]).includes(id) ? (id as CheckStepId) : undefined }
   }
   if (code.startsWith('files_rejected')) return { key: 'files_rejected' }
-  const known = ['ai_unavailable', 'ai_unauthorized', 'ai_quota', 'ai_rate_limited', 'ai_model_rejected', 'ai_http_error', 'ai_network', 'ai_bad_output', 'ai_budget_exceeded', 'ai_error', 'no_version', 'sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network', 'build_time_limit', 'internal_error']
+  const known = ['ai_unavailable', 'ai_unauthorized', 'ai_quota', 'ai_rate_limited', 'ai_model_rejected', 'ai_http_error', 'ai_network', 'ai_bad_output', 'ai_truncated', 'ai_budget_exceeded', 'ai_error', 'no_version', 'sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network', 'build_time_limit', 'internal_error']
   return { key: known.includes(code) ? code : 'unknown' }
 }
 

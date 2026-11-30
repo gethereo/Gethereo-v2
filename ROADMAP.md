@@ -76,7 +76,7 @@ Verified on the official pricing and billing pages (2026-11-30): $200 free compu
 - [x] Per-build cost ledger: tokens in/out, model cost (USD), sandbox seconds and estimate, fix rounds, credits (builds columns + settle breakdown)
 - [x] Full refund on failure / stop / timeout, including every model error (quota, bad key, rejected model, busy, bad output, budget)
 - [x] Hard model budget per build (tokens and USD), checked before every call
-- [ ] **Proof with a real model**: owner stores `OPENROUTER_API_KEY` and applies `block-4.sql` (docs/BLOCK-4-OWNER-STEPS.md), then one real AI build is run and its measured cost recorded
+- [~] **Proof with a real model** (partly done: the planner and both default model names were verified against the real service; a plan costs about $0.002 and plan plus code about $0.125; a real finding was fixed: a reasoning model's thinking tokens count towards the output limit, so they are now capped and a cut-off answer is reported clearly). Still open: a full real build with real checks; the OpenRouter balance was almost empty (about $0.25). Original item: owner stores `OPENROUTER_API_KEY` and applies `block-4.sql` (docs/BLOCK-4-OWNER-STEPS.md), then one real AI build is run and its measured cost recorded
 - [~] Chat UI: first version is the build panel (idea -> build, change composer, history). A full conversation view is in Block 4B
 
 ## Block 4B — Product interface (chat, live progress, code, preview) and theme

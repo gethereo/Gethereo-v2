@@ -9,7 +9,7 @@ export const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions'
 
 export type AiErrorCode =
   | 'ai_unavailable' | 'ai_unauthorized' | 'ai_quota' | 'ai_rate_limited' | 'ai_model_rejected'
-  | 'ai_http_error' | 'ai_network' | 'ai_bad_output' | 'ai_budget_exceeded'
+  | 'ai_http_error' | 'ai_network' | 'ai_bad_output' | 'ai_truncated' | 'ai_budget_exceeded'
 
 export class AiError extends Error {
   constructor(
@@ -39,11 +39,14 @@ export interface ChatRequest {
   temperature?: number
   /** Ask for a JSON object answer. */
   json?: boolean
+  /** Cap on hidden thinking tokens for reasoning models (they count towards maxTokens). */
+  reasoningTokens?: number
 }
 
 export interface ChatResult {
   text: string
   usage: Usage
+  finishReason?: string
 }
 
 export interface OpenRouterConfig {
@@ -74,6 +77,7 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
             temperature: req.temperature ?? 0.2,
             usage: { include: true },
             ...(req.json ? { response_format: { type: 'json_object' } } : {}),
+            ...(req.reasoningTokens ? { reasoning: { max_tokens: req.reasoningTokens } } : {}),
           }),
           signal: AbortSignal.timeout(LIMITS.ai.requestTimeoutMs),
         })
@@ -99,7 +103,10 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
       } catch {
         throw new AiError('ai_bad_output', res.status, 'answer was not JSON')
       }
-      return parseChat(data)
+      const result = parseChat(data)
+      // A cut-off answer is almost always broken JSON. Say so plainly instead of failing later.
+      if (result.finishReason === 'length') throw new AiError('ai_truncated', undefined, 'the answer hit the output limit and was cut off')
+      return result
     },
   }
 }
@@ -108,14 +115,16 @@ export type OpenRouter = ReturnType<typeof createOpenRouter>
 
 export function parseChat(data: unknown): ChatResult {
   const d = data as {
-    choices?: { message?: { content?: unknown } }[]
+    choices?: { finish_reason?: unknown; message?: { content?: unknown } }[]
     usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; cost?: unknown }
   }
   const text = d?.choices?.[0]?.message?.content
   if (typeof text !== 'string' || text.trim() === '') throw new AiError('ai_bad_output', undefined, 'empty answer')
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+  const finish = d.choices?.[0]?.finish_reason
   return {
     text,
+    finishReason: typeof finish === 'string' ? finish : undefined,
     usage: { promptTokens: num(d.usage?.prompt_tokens), completionTokens: num(d.usage?.completion_tokens), costUsd: num(d.usage?.cost) },
   }
 }

@@ -229,5 +229,6 @@
   "pricing.code.body": "Every version can be read in the app and downloaded as a .zip. It is a normal React, TypeScript, Vite, Tailwind and Supabase project.",
   "pricing.payments": "Buying more credits is not available yet. We will announce it here before it exists.",
   "pricing.cta": "Start building",
-  "nav.pricing": "Credits"
+  "nav.pricing": "Credits",
+  "build.error.ai_truncated": "The code writer ran out of room and cut its answer"
 }
