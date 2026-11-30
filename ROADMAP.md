@@ -139,3 +139,13 @@ Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, 
 - [~] EN/TR copy review for every screen (automatic checks for "unlimited" and competitor claims and for missing translations are in the tests; a manual read-through by the owner is still open)
 - [~] Accessibility pass (done: an automatic axe audit of landing, pricing, login, home, workspace chat/preview/code and credits in light and dark runs in the test suite and finds no serious problems; still to do by hand: screen reader walkthrough and 200 % zoom)
 - [ ] Owner review on a real phone
+
+
+## Block 9 — Generated database schema (planned, not started)
+Goal: when an idea needs stored data, the coder writes `supabase/schema.sql` next to the front-end files (tables, indexes, row level security on every table, policies for the signed-in user) and the app code uses those tables through the person's own Supabase connection.
+- [ ] Planner decides whether the idea needs a database; coder prompt asks for `supabase/schema.sql` only then
+- [ ] Static checks on the generated SQL before it is shown: RLS enabled on every table, no `grant ... to anon` on private tables, no destructive statements (`drop`, `truncate`), size cap in `limits.ts`
+- [ ] Test the schema for real: apply it to a throw-away Postgres in the sandbox and run the RLS check (user A cannot read user B)
+- [ ] "Copy the SQL" button in the Supabase dialog, shown only when the version contains a schema file
+- [ ] Unit tests (checker), scaffold test (schema applies), end-to-end test (button appears and copies)
+Not before the owner confirms the real AI build has been proven (OpenRouter key and Daytona run).

@@ -12,11 +12,11 @@ const jwt = (role) => `${b64({ alg: 'HS256' })}.${b64({ role, ref: 'abcdefghijkl
   await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 'cn@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
   await p.waitForURL('**/projects'); await p.waitForLoadState('networkidle')
   await p.fill('#new-idea', 'A booking site for a dog grooming shop with prices'); await p.click('form button[type=submit]')
-  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForSelector('button[aria-label="Connect Supabase"]')
-  ok(true, 'a project with a version shows the Supabase and GitHub buttons')
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForSelector('button[aria-label="Project actions"]')
+  ok(await p.locator('button[aria-label="Connect Supabase"]').isHidden(), 'on a phone the two actions sit in one menu, not in the header')
 
   // Supabase: a secret key is refused and not kept
-  await p.click('button[aria-label="Connect Supabase"]'); await p.waitForSelector('#sb-url')
+  await p.click('button[aria-label="Project actions"]'); await p.click('[role=menuitem]:has-text("Connect Supabase")'); await p.waitForSelector('#sb-url')
   await p.fill('#sb-url', 'https://abcdefghijklmnop.supabase.co'); await p.fill('#sb-key', jwt('service_role')); await p.click('dialog[open] button[type=submit]')
   await p.waitForSelector('dialog[open] [role=alert]'); ok((await p.textContent('dialog[open] [role=alert]')).includes('secret key'), 'a secret key is refused with a clear message')
   await p.fill('#sb-key', jwt('anon')); await p.click('dialog[open] button[type=submit]')
@@ -24,7 +24,7 @@ const jwt = (role) => `${b64({ alg: 'HS256' })}.${b64({ role, ref: 'abcdefghijkl
   await p.keyboard.press('Escape'); await p.waitForSelector('dialog[open]', { state: 'detached' })
 
   // GitHub: bad token first, then a good push
-  await p.click('button[aria-label="Push to GitHub"]'); await p.waitForSelector('#gh-token')
+  await p.click('button[aria-label="Project actions"]'); await p.click('[role=menuitem]:has-text("Push to GitHub")'); await p.waitForSelector('#gh-token')
   ok((await p.inputValue('#gh-repo')).startsWith('a-booking-site'), 'the repository name is suggested from the project name')
   await p.fill('#gh-token', 'ghp_BAD' + 'x'.repeat(30)); await p.click('dialog[open] button[type=submit]')
   await p.waitForSelector('dialog[open] [role=alert]'); ok((await p.textContent('dialog[open] [role=alert]')).includes('did not accept'), 'a bad token gives a clear message')

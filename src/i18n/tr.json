@@ -390,5 +390,6 @@
   "supabase.err.bad_key": "Bu herkese açık bir Supabase anahtarına benzemiyor.",
   "supabase.err.secret_key": "Bu gizli bir anahtar. Kaydedilmedi. Onun yerine herkese açık anon veya publishable anahtarı kullan.",
   "supabase.err.rate_limited": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
-  "supabase.err.save_failed": "Kaydedilemedi. Lütfen tekrar dene."
+  "supabase.err.save_failed": "Kaydedilemedi. Lütfen tekrar dene.",
+  "workspace.actions": "Proje işlemleri"
 }

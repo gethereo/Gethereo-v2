@@ -390,5 +390,6 @@
   "supabase.err.bad_key": "This does not look like a public Supabase key.",
   "supabase.err.secret_key": "This is a secret key. It was not saved. Use the public anon or publishable key instead.",
   "supabase.err.rate_limited": "Too many attempts. Please wait a while and try again.",
-  "supabase.err.save_failed": "It could not be saved. Please try again."
+  "supabase.err.save_failed": "It could not be saved. Please try again.",
+  "workspace.actions": "Project actions"
 }
