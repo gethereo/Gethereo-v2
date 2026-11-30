@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { deriveSteps, describeError, lastDetail, receiptText } from '../../src/lib/build-view'
+import { deriveFixes, deriveSteps, describeError, lastDetail, receiptText } from '../../src/lib/build-view'
+import { createZip, treeRows, zipName } from '../../src/lib/zip'
+import { unzipSync, strFromU8 } from 'fflate'
 
 const ev = (seq: number, id: string, state: string, extra = {}) => ({ seq, type: 'check', payload: { id, state, ...extra } })
 const state = (steps: ReturnType<typeof deriveSteps>) => steps.map((s) => `${s.id}:${s.state}`).join(' ')
@@ -81,5 +83,58 @@ describe('provider errors on the receipt', () => {
     const text = receiptText({ id: 'abcdef12', status: 'failed', estimated: 2, reserved: 2, charged: 0, refunded: 2, sandboxSeconds: 0, steps: [], errorCode: 'sandbox_rejected', detail: 'http_error: HTTP 400: nope' })
     expect(text).toContain('error      sandbox_rejected')
     expect(text).toContain('detail     http_error: HTTP 400: nope')
+  })
+})
+
+const st = (_type: string, status: string, seq = 0) => ({ seq, type: 'status', payload: { status } })
+describe('AI build steps', () => {
+  const ai = (status: string, errorCode: string | null = null, stepIndex = 0, kind = 'create') => ({ status, stepIndex, errorCode, mode: 'ai', kind })
+  it('shows plan and write before the sandbox', () => {
+    expect(state(deriveSteps(ai('planning'), [st('status', 'planning', 1)]))).toBe(
+      'plan:running write:pending sandbox:pending install:pending typecheck:pending lint:pending build:pending smoke:pending')
+    expect(state(deriveSteps(ai('generating'), [st('status', 'planning', 1), st('status', 'generating', 2)]))).toBe(
+      'plan:passed write:running sandbox:pending install:pending typecheck:pending lint:pending build:pending smoke:pending')
+  })
+  it('an edit has no plan step', () => {
+    expect(deriveSteps(ai('generating', null, 0, 'edit'), [st('status', 'generating', 1)]).map((s) => s.id)).toEqual(['write', 'sandbox', 'install', 'typecheck', 'lint', 'build', 'smoke'])
+  })
+  it('a model failure marks the step that was running as failed', () => {
+    expect(state(deriveSteps(ai('failed', 'ai_quota'), [st('status', 'planning', 1)])).startsWith('plan:failed write:pending')).toBe(true)
+    expect(state(deriveSteps(ai('failed', 'ai_bad_output'), [st('status', 'generating', 1)])).startsWith('plan:passed write:failed')).toBe(true)
+  })
+  it('after the sandbox exists plan and write are done', () => {
+    expect(state(deriveSteps(ai('checking', null, 1), [st('status', 'building', 3), ev(4, 'install', 'passed')])).startsWith('plan:passed write:passed sandbox:passed install:passed')).toBe(true)
+  })
+  it('starter builds keep the old five-step view', () => {
+    expect(deriveSteps({ status: 'queued', stepIndex: 0, errorCode: null, mode: 'starter' }, []).map((s) => s.id)[0]).toBe('sandbox')
+  })
+})
+
+describe('repair rounds', () => {
+  it('lists each round once with its latest state', () => {
+    const fx = (seq: number, round: number, state: string) => ({ seq, type: 'fix', payload: { round, step: 'typecheck', state } })
+    expect(deriveFixes([fx(1, 1, 'running'), fx(2, 1, 'applied'), fx(3, 2, 'running')])).toEqual([
+      { round: 1, step: 'typecheck', state: 'applied' }, { round: 2, step: 'typecheck', state: 'running' }])
+    expect(deriveFixes([])).toEqual([])
+  })
+  it('knows the model error codes', () => {
+    for (const k of ['ai_quota', 'ai_bad_output', 'ai_budget_exceeded', 'no_version']) expect(describeError(k).key).toBe(k)
+  })
+})
+
+describe('zip and tree helpers', () => {
+  const files = [{ path: 'src/App.tsx', content: 'app ü' }, { path: 'index.html', content: '<html>' }, { path: 'src/lib/a.ts', content: 'a' }]
+  it('makes a real zip that unpacks to the same text', () => {
+    const out = unzipSync(createZip(files, 'shop'))
+    expect(Object.keys(out).sort()).toEqual(['shop/index.html', 'shop/src/App.tsx', 'shop/src/lib/a.ts'])
+    expect(strFromU8(out['shop/src/App.tsx']!)).toBe('app ü')
+  })
+  it('names the download from the project and version', () => {
+    expect(zipName('My Cool Shop!', 3)).toBe('my-cool-shop-v3.zip')
+    expect(zipName('???', 1)).toBe('project-v1.zip')
+  })
+  it('orders the tree with folders before files and adds folder rows', () => {
+    const rows = treeRows(files.map((f) => f.path))
+    expect(rows.map((r) => `${r.depth}${r.isFile ? 'f' : 'd'}:${r.path}`)).toEqual(['0d:src', '1d:src/lib', '2f:src/lib/a.ts', '1f:src/App.tsx', '0f:index.html'])
   })
 })

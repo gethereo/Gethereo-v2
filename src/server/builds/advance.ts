@@ -1,10 +1,14 @@
+import type { OpenRouter } from '../ai/openrouter'
+import { AiError, UsageMeter } from '../ai/openrouter'
+import { changedFiles } from '../ai/files'
+import { editProject, fixProject, planProject, writeProject, type Spec } from '../ai/generate'
 import { prepareEventPayload } from '../agent/events'
 import type { FinalStatus } from '../agent/types'
 import { LIMITS } from '../config/limits'
 import { estimateSandboxUsd } from '../config/pricing'
 import { CHECKS, runCheck } from '../sandbox/checks'
 import { checkFileSet } from '../sandbox/paths'
-import type { Sandbox, SandboxProvider } from '../sandbox/types'
+import type { Sandbox, SandboxFile, SandboxProvider } from '../sandbox/types'
 import { sandboxErrorCode, sandboxErrorDetail } from '../sandbox/types'
 import { safeLog } from '../scrub'
 import type { AdvanceResult, BuildRecord, FilesProvider, JobStore } from './types'
@@ -12,11 +16,26 @@ import type { AdvanceResult, BuildRecord, FilesProvider, JobStore } from './type
 /** How long one worker keeps a build before another may take over (a step can take up to 3 minutes). */
 export const LEASE_SECONDS = 240
 
+export interface AiDeps {
+  client: OpenRouter
+  models: { planner: string; coder: string; fixer: string }
+}
+
 export interface AdvanceDeps {
   provider: SandboxProvider
   store: JobStore
+  /** The starter project files. */
   files: FilesProvider
+  /** Model access. Without it, "ai" builds end cleanly with a refund. */
+  ai?: AiDeps
   now?: () => number
+}
+
+type Emit = (type: 'status' | 'log' | 'check' | 'fix' | 'cost', payload: Record<string, unknown>) => Promise<unknown>
+
+/** The stable code stored on the build for a model failure. */
+export function aiErrorCode(err: unknown): string {
+  return err instanceof AiError ? err.code : 'ai_error'
 }
 
 /**
@@ -24,16 +43,21 @@ export interface AdvanceDeps {
  * any request (the phone polling, or the watchdog) can continue a build, and a closed browser tab
  * never strands one.
  *
+ * Order for an "ai" build: plan, write the code, make the sandbox, run the checks; when a check fails
+ * the model repairs the code (at most 3 rounds) and the checks run again.
+ *
  * Guarantees: only one worker at a time (lease); the sandbox is always deleted when the build ends;
- * settled exactly once; anything but success is refunded in full; wall-clock budget and per-step caps.
+ * settled exactly once; anything but success is refunded in full; a successful build always has a saved
+ * version; wall-clock budget, per-step caps and a model budget per build.
  */
 export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<AdvanceResult> {
   const now = deps.now ?? Date.now
   const rec = await deps.store.claim(buildId, LEASE_SECONDS)
   if (!rec) return { state: 'idle' }
 
-  const emit = (type: 'status' | 'log' | 'check' | 'fix' | 'cost', payload: Record<string, unknown>) =>
-    deps.store.appendEvent(rec.id, type, prepareEventPayload(payload)).catch(() => undefined)
+  const meter = new UsageMeter({ promptTokens: rec.tokensIn, completionTokens: rec.tokensOut, costUsd: rec.modelCostUsd })
+  const emit: Emit = (type, payload) => deps.store.appendEvent(rec.id, type, prepareEventPayload(payload)).catch(() => undefined)
+  let summary = rec.kind === 'edit' ? rec.prompt.slice(0, 200) : 'Starter project'
 
   const finish = async (status: FinalStatus, errorCode?: string): Promise<AdvanceResult> => {
     if (rec.sandboxId) {
@@ -43,31 +67,96 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
         /* the provider's own time-to-live removes it anyway */
       }
     }
-    const sandboxSeconds = Math.max(0, Math.ceil((now() - rec.startedAt) / 1000))
+    // A success always leaves a saved version behind; if that fails the build is not a success.
+    let versionNumber: number | undefined
+    if (status === 'succeeded') versionNumber = await deps.store.createVersion(rec.id, summary)
+    const sandboxSeconds = rec.sandboxId ? Math.max(0, Math.ceil((now() - rec.startedAt) / 1000)) : 0
     await deps.store.settle(rec.id, {
       finalStatus: status,
       actualCredits: status === 'succeeded' ? rec.reservedCredits : 0,
       errorCode,
-      sandboxSeconds: rec.sandboxId ? sandboxSeconds : 0,
+      sandboxSeconds,
       breakdown: {
-        sandboxSeconds: rec.sandboxId ? sandboxSeconds : 0,
+        sandboxSeconds,
         sandboxUsdEstimate: rec.sandboxId
           ? estimateSandboxUsd(sandboxSeconds, { vcpus: LIMITS.sandbox.vcpus, memoryGib: LIMITS.sandbox.memoryMb / 1024, diskGib: LIMITS.sandbox.diskGb })
           : 0,
         stepsCompleted: rec.stepIndex,
+        fixRounds: rec.fixRound,
+        tokensIn: meter.promptTokens,
+        tokensOut: meter.completionTokens,
+        modelCostUsd: meter.costUsd,
+        ...(versionNumber ? { version: versionNumber } : {}),
       },
     })
     await emit('status', { status, ...(errorCode ? { error: errorCode } : {}) })
     return { state: 'done', status, errorCode }
   }
 
+  const failAi = async (err: unknown): Promise<AdvanceResult> => {
+    const code = aiErrorCode(err)
+    const detail = err instanceof AiError ? [err.code, err.status ? `HTTP ${err.status}` : '', err.detail ?? ''].filter(Boolean).join(': ') : 'model error'
+    console.error('model call FAILED', JSON.stringify({ code, detail: safeLog(detail, 300) }))
+    await emit('log', { reason: code, detail: safeLog(detail, 400) })
+    return finish('failed', code)
+  }
+
+  const saveUsage = () => deps.store.saveUsage(rec.id, { tokensIn: meter.promptTokens, tokensOut: meter.completionTokens, modelCostUsd: meter.costUsd })
+
   try {
     if (rec.stopRequested) return await finish('stopped')
     const left = LIMITS.build.wallClockMs - (now() - rec.startedAt)
     if (left <= 0) return await finish('timed_out', 'build_time_limit')
 
+    let files: SandboxFile[] | null = null
+    let spec: unknown = null
+    if (rec.mode === 'ai') {
+      if (!deps.ai) return await finish('failed', 'ai_unavailable')
+      const art = await deps.store.loadArtifacts(rec.id)
+      files = art.files
+      spec = art.spec
+      const ctx = { ai: deps.ai.client, meter, models: deps.ai.models }
+      if (!files) {
+        // Phase 1: plan (new projects) and write the code. No sandbox exists yet, so nothing costs sandbox time.
+        try {
+          if (rec.kind === 'edit') {
+            await deps.store.update(rec.id, { status: 'generating' }, false)
+            await emit('status', { status: 'generating' })
+            const current = await deps.store.loadCurrentFiles(rec.projectId)
+            if (!current) return await finish('failed', 'no_version')
+            const next = await editProject(ctx, rec.prompt, current)
+            await deps.store.saveArtifacts(rec.id, rec.userId, { files: next })
+          } else if (!spec) {
+            await deps.store.update(rec.id, { status: 'planning' }, false)
+            await emit('status', { status: 'planning' })
+            const planned = await planProject(ctx, rec.prompt)
+            await deps.store.saveArtifacts(rec.id, rec.userId, { spec: planned })
+            await emit('cost', { tokens: meter.totalTokens, usd: meter.costUsd })
+          } else {
+            await deps.store.update(rec.id, { status: 'generating' }, false)
+            await emit('status', { status: 'generating' })
+            const starter = await deps.files(rec)
+            const written = await writeProject(ctx, spec as Spec, rec.prompt, starter)
+            await deps.store.saveArtifacts(rec.id, rec.userId, { files: written })
+          }
+          await saveUsage()
+          await emit('cost', { tokens: meter.totalTokens, usd: meter.costUsd })
+        } catch (err) {
+          await saveUsage().catch(() => undefined)
+          return await failAi(err)
+        }
+        await deps.store.update(rec.id, {}, true)
+        return { state: 'progress', status: 'generating' }
+      }
+      summary = (spec as { summary?: string } | null)?.summary?.slice(0, 200) ?? summary
+    }
+
     // Step 0: make the sandbox and put the project in it.
-    if (!rec.sandboxId) return await setup(deps, rec, emit, finish)
+    if (!rec.sandboxId) {
+      const projectFiles = files ?? (await deps.files(rec))
+      if (!files) await deps.store.saveArtifacts(rec.id, rec.userId, { files: projectFiles })
+      return await setup(deps, rec, projectFiles, emit, finish)
+    }
 
     let sandbox: Sandbox
     try {
@@ -87,7 +176,32 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
 
     if (!result.ok) {
       const cutByBudget = result.timedOut && timeoutMs < check.timeoutMs
-      return await finish(cutByBudget ? 'timed_out' : 'failed', cutByBudget ? 'build_time_limit' : `check_failed:${check.id}`)
+      if (cutByBudget) return await finish('timed_out', 'build_time_limit')
+      // The model may repair code problems. A failed install is about packages, which it may not change.
+      const repairable = rec.mode === 'ai' && deps.ai && files && check.id !== 'install' && rec.fixRound < LIMITS.maxFixRounds
+      if (repairable) {
+        const round = rec.fixRound + 1
+        await deps.store.update(rec.id, { status: 'fixing', fixRound: round }, false)
+        await emit('fix', { round, step: check.id, state: 'running' })
+        try {
+          const fixed = await fixProject({ ai: deps.ai!.client, meter, models: deps.ai!.models }, check.id, result.log, files!, round)
+          const changed = changedFiles(files!, fixed)
+          const fileCheck = checkFileSet(fixed)
+          if (!fileCheck.ok) return await finish('failed', `files_rejected:${fileCheck.reason}`)
+          await sandbox.writeFiles(changed)
+          await deps.store.saveArtifacts(rec.id, rec.userId, { files: fixed })
+          await saveUsage()
+          await emit('fix', { round, step: check.id, state: 'applied', changed: changed.map((f) => f.path).slice(0, 20) })
+        } catch (err) {
+          await saveUsage().catch(() => undefined)
+          return await failAi(err)
+        }
+        // Code changed: run the checks again from the type check (the install is still valid).
+        await deps.store.update(rec.id, { stepIndex: 1 }, true)
+        return { state: 'progress', status: 'fixing' }
+      }
+      if (rec.mode === 'ai') await emit('log', { detail: `no more repairs (${rec.fixRound} of ${LIMITS.maxFixRounds} used)` })
+      return await finish('failed', `check_failed:${check.id}`)
     }
     if (rec.stepIndex + 1 >= CHECKS.length) return await finish('succeeded')
     await deps.store.update(rec.id, { stepIndex: rec.stepIndex + 1 }, true)
@@ -101,10 +215,10 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
 async function setup(
   deps: AdvanceDeps,
   rec: BuildRecord,
-  emit: (t: 'status' | 'log' | 'check' | 'fix' | 'cost', p: Record<string, unknown>) => Promise<unknown>,
+  files: SandboxFile[],
+  emit: Emit,
   finish: (s: FinalStatus, e?: string) => Promise<AdvanceResult>,
 ): Promise<AdvanceResult> {
-  const files = await deps.files(rec)
   const fileCheck = checkFileSet(files)
   if (!fileCheck.ok) return finish('failed', `files_rejected:${fileCheck.reason}`)
 

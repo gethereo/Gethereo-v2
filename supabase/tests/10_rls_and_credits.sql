@@ -160,13 +160,13 @@ insert into public.projects (id, user_id, name, idea) values ('11111111-0000-000
 select pg_temp.as_server();
 create temp table t_ids (n int, id uuid);
 grant all on t_ids to public;
-insert into t_ids select 1, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'go', 2);
+insert into t_ids select 1, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'go', 2);
 select pg_temp.assert((select count(*) from public.builds where id = (select id from t_ids where n = 1) and status = 'queued' and reserved_credits = 2) = 1, 'start_build creates a queued build with reserved credits');
-select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'create', 'x', 2) $q$), 'cannot build in someone elses project');
-select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'x', 999) $q$), 'insufficient credits rejects and creates nothing');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'x', 2) $q$), 'cannot build in someone elses project');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'x', 999) $q$), 'insufficient credits rejects and creates nothing');
 select pg_temp.assert((select count(*) from public.builds where project_id = '11111111-0000-0000-0000-000000000001') = 1, 'failed start left no build behind');
-insert into t_ids select 2, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'edit', 'go2', 1);
-select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'edit', 'go3', 1) $q$), 'at most 2 running builds per user');
+insert into t_ids select 2, public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'go2', 1);
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('aaaaaaaa-0000-0000-0000-000000000001', '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'go3', 1) $q$), 'at most 2 running builds per user');
 
 -- claim: first wins, second sees nothing, expired lease can be taken over
 select pg_temp.assert((select count(*) from public.server_claim_build((select id from t_ids where n = 1), 60)) = 1, 'first claim succeeds');
@@ -211,7 +211,7 @@ reset role;
 
 -- users cannot call server functions, but can stop only their own build
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
-select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build(auth.uid(), '11111111-0000-0000-0000-000000000001', 'create', 'x', 1) $q$), 'users cannot start builds through the server function');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build(auth.uid(), '11111111-0000-0000-0000-000000000001', 'create', 'starter', 'x', 1) $q$), 'users cannot start builds through the server function');
 select pg_temp.assert(pg_temp.fails($q$ select public.server_settle_build(gen_random_uuid(), 0, false, 'failed', null, 0, '{}') $q$), 'users cannot settle builds');
 select pg_temp.assert(pg_temp.fails($q$ select public.server_claim_build(gen_random_uuid(), 60) $q$), 'users cannot claim builds');
 select pg_temp.assert((select public.request_build_stop('22222222-0000-0000-0000-000000000002')), 'user can stop own running build');
@@ -235,6 +235,45 @@ select pg_temp.assert(pg_temp.fails($q$ insert into public.admin_users (user_id)
 reset role;
 select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
 select pg_temp.assert((select count(*) from public.admin_users) = 0, 'non-admin sees no admin rows');
+reset role;
+
+-- 10. AI builds, artifacts, versions
+create temp table t_ai (n int, id uuid);
+grant all on t_ai to public;
+insert into public.projects (id, user_id, name, idea) values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'B project', 'idea of B');
+select pg_temp.as_server();
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'edit', 'ai', 'change it', 1) $q$), 'an edit needs an existing version');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'create', 'bogus', 'x', 1) $q$), 'unknown mode rejected');
+insert into t_ai select 1, public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'create', 'ai', 'make a shop', 2);
+select pg_temp.assert((select mode from public.builds where id = (select id from t_ai where n = 1)) = 'ai', 'build remembers its mode');
+-- artifacts are server-only
+insert into public.build_artifacts (build_id, user_id, spec, files) values ((select id from t_ai where n = 1), 'bbbbbbbb-0000-0000-0000-000000000002', '{"name":"shop"}', '[{"path":"src/App.tsx","content":"hello"},{"path":"index.html","content":"<div id=\"root\"></div>"}]');
+update public.build_artifacts set files = '[{"path":"src/App.tsx","content":"hello 2"}]' where build_id = (select id from t_ai where n = 1);
+select pg_temp.assert(pg_temp.fails($q$ update public.build_artifacts set user_id = user_id $q$), 'server cannot change artifact owner');
+update public.builds set tokens_in = 100, tokens_out = 50, model_cost_usd = 0.0123, fix_round = 1 where id = (select id from t_ai where n = 1);
+select pg_temp.assert((select tokens_in from public.builds where id = (select id from t_ai where n = 1)) = 100, 'server records token usage');
+-- versions
+select pg_temp.assert((select public.server_create_version((select id from t_ai where n = 1), 'first')) = 1, 'first version is number 1');
+select pg_temp.assert((select public.server_create_version((select id from t_ai where n = 1), 'again')) = 1, 'creating a version twice returns the same one');
+select pg_temp.assert((select count(*) from public.versions where project_id = '33333333-0000-0000-0000-000000000003') = 1, 'only one version row per build');
+select pg_temp.assert((select current_version_id from public.projects where id = '33333333-0000-0000-0000-000000000003') = (select id from public.versions where build_id = (select id from t_ai where n = 1)), 'project points at its newest version');
+select pg_temp.assert((select files_manifest -> 0 ->> 'path' from public.versions where build_id = (select id from t_ai where n = 1)) = 'src/App.tsx', 'manifest lists the files');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_create_version(gen_random_uuid(), 'x') $q$), 'unknown build rejected');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select count(*) from public.versions) = 1, 'owner can read own version with files');
+select pg_temp.assert((select files -> 0 ->> 'content' from public.versions limit 1) = 'hello 2', 'version carries the files');
+select pg_temp.assert(pg_temp.fails($q$ select * from public.build_artifacts $q$), 'artifacts are closed to users');
+select pg_temp.assert(pg_temp.fails($q$ select public.server_create_version(gen_random_uuid(), 'x') $q$), 'users cannot create versions');
+select pg_temp.assert(pg_temp.fails($q$ update public.versions set summary = 'hacked' $q$), 'versions cannot be edited by users');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.versions) = 0, 'user A cannot see user B versions');
+reset role;
+-- an edit is now allowed for B because a version exists (credits: B has 10, build above reserved 2)
+select pg_temp.as_server();
+select pg_temp.assert((select public.server_settle_build((select id from t_ai where n = 1), 2, true, 'succeeded', null, 30, '{}')) = 0, 'AI build settles like any build');
+select pg_temp.assert(public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'edit', 'ai', 'make it blue', 1) is not null, 'edit starts once a version exists');
 reset role;
 
 \echo 'DB TESTS PASSED'

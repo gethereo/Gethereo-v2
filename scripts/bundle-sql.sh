@@ -10,9 +10,10 @@ declare -A BUNDLES=(
   [block-2]="supabase/migrations/0001_core_tables.sql supabase/migrations/0002_signup_and_credits.sql"
   [block-3]="supabase/migrations/0003_rate_limit.sql"
   [block-3b]="supabase/migrations/0004_build_runner.sql"
+  [block-4]="supabase/migrations/0005_ai_builds_versions.sql"
 )
 status=0
-for name in block-2 block-3 block-3b; do
+for name in block-2 block-3 block-3b block-4; do
   out="supabase/bundles/$name.sql"
   tmp=$(mktemp)
   {

@@ -1,9 +1,7 @@
 import { advanceBuild } from './builds/advance'
-import { createSupabaseJobStore } from './builds/supabase-store'
+import { buildAdvanceDeps } from './builds/deps'
 import { createAdminClient } from './db/admin'
 import type { AppEnv } from './env'
-import { selectProvider } from './sandbox/provider'
-import { getScaffoldFiles } from './templates/scaffold'
 
 /**
  * Runs every few minutes. Picks up builds nobody has advanced for a while (closed browser, crashed request)
@@ -12,11 +10,10 @@ import { getScaffoldFiles } from './templates/scaffold'
 export async function runWatchdog(env: AppEnv): Promise<{ checked: number; finished: number }> {
   const admin = createAdminClient(env)
   if (!admin) return { checked: 0, finished: 0 }
-  const store = createSupabaseJobStore(admin)
-  const provider = selectProvider(env)
+  const deps = buildAdvanceDeps(env, admin)
   let ids: string[]
   try {
-    ids = await store.findStale(90, 5)
+    ids = await deps.store.findStale(90, 5)
   } catch {
     console.error('watchdog FAILED', JSON.stringify({ reason: 'stale_lookup' }))
     return { checked: 0, finished: 0 }
@@ -24,16 +21,7 @@ export async function runWatchdog(env: AppEnv): Promise<{ checked: number; finis
   let finished = 0
   for (const id of ids) {
     try {
-      const r = await advanceBuild(
-        {
-          provider, store,
-          files: async (rec) => {
-            const { data: p } = await admin.from('projects').select('name').eq('id', rec.projectId).maybeSingle()
-            return getScaffoldFiles((p as { name?: string } | null)?.name ?? 'my-app')
-          },
-        },
-        id,
-      )
+      const r = await advanceBuild(deps, id)
       if (r.state === 'done') finished += 1
     } catch {
       console.error('watchdog FAILED', JSON.stringify({ reason: 'advance_error' }))

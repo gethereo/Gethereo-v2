@@ -1,6 +1,8 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import { useState } from 'react'
 import { Header } from '~/components/app/Header'
 import { BuildPanel } from '~/components/app/BuildPanel'
+import { CodeView } from '~/components/app/CodeView'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
 import { useLocale, useT } from '~/i18n/context'
 import { formatDate } from '~/lib/format'
@@ -18,6 +20,7 @@ function ProjectPage() {
   const t = useT()
   const locale = useLocale()
   const page = Route.useLoaderData()
+  const [tab, setTab] = useState<'build' | 'code'>('build')
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -45,11 +48,34 @@ function ProjectPage() {
               </CardHeader>
               <CardContent className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{page.project.idea}</CardContent>
             </Card>
-            <BuildPanel
-              key={page.project.id}
-              projectId={page.project.id}
-              initial={{ builds: page.builds, events: page.events, balance: page.balance, cost: page.cost, canBuild: page.canBuild }}
-            />
+            {page.versions.length > 0 && (
+              <div role="tablist" aria-label={page.project.name} className="mt-6 inline-flex rounded-md border bg-card p-0.5 text-sm font-medium">
+                {(['build', 'code'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === id}
+                    onClick={() => setTab(id)}
+                    className={`min-h-9 rounded px-4 ${tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    {t(id === 'build' ? 'project.tab.build' : 'project.tab.code')}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tab === 'code' && page.versions.length > 0 ? (
+              <CodeView projectName={page.project.name} versions={page.versions} />
+            ) : (
+              <BuildPanel
+                key={page.project.id}
+                projectId={page.project.id}
+                initial={{
+                  builds: page.builds, events: page.events, balance: page.balance, costs: page.costs, canBuild: page.canBuild,
+                  aiReady: page.aiReady, dbReady: page.dbReady, hasVersion: page.versions.length > 0,
+                }}
+              />
+            )}
           </>
         )}
       </main>

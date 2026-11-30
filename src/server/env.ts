@@ -8,6 +8,12 @@ export interface AppEnv {
   SUPABASE_SECRET_KEY?: string
   /** Server-only. Used only by the Daytona provider. */
   DAYTONA_API_KEY?: string
+  /** Server-only. Used only by src/server/ai/openrouter.ts. */
+  OPENROUTER_API_KEY?: string
+  /** Optional, not secret: override the model ids from src/server/config/models.ts. */
+  MODEL_PLANNER?: string
+  MODEL_CODER?: string
+  MODEL_FIXER?: string
 }
 
 export function getEnv(): AppEnv {

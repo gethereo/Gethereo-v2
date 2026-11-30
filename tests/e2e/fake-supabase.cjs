@@ -38,7 +38,7 @@ http.createServer((req, res) => {
       return send(res, 200, projects.filter((p) => p.user_id === uid && p.status === 'active'))
     }
     if (url.pathname === '/rest/v1/rpc/credit_balance') return send(res, 200, ledger.filter((l) => l.user_id === uid).reduce((s, l) => s + l.credits, 0))
-    if (url.pathname === '/rest/v1/builds' || url.pathname === '/rest/v1/build_events' || url.pathname === '/rest/v1/admin_users') return send(res, 200, [])
+    if (url.pathname === '/rest/v1/builds' || url.pathname === '/rest/v1/build_events' || url.pathname === '/rest/v1/admin_users' || url.pathname === '/rest/v1/versions') return send(res, 200, [])
     if (url.pathname === '/rest/v1/credit_ledger') return send(res, 200, ledger.filter((l) => l.user_id === uid))
     send(res, 404, { message: 'unknown ' + url.pathname })
   })

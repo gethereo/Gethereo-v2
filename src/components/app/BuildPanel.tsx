@@ -2,16 +2,26 @@ import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
+import { Textarea } from '~/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
-import { deriveSteps, describeError, isFinalStatus, lastDetail, receiptText, type StepView } from '~/lib/build-view'
+import { deriveFixes, deriveSteps, describeError, isFinalStatus, lastDetail, receiptText, type FixView, type StepView } from '~/lib/build-view'
 import { formatDate } from '~/lib/format'
 import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildView, type EventView } from '~/server/builds'
 
 type Props = {
   projectId: string
-  initial: { builds: BuildView[]; events: EventView[]; balance: number; cost: number; canBuild: boolean }
+  initial: {
+    builds: BuildView[]
+    events: EventView[]
+    balance: number
+    costs: { create: number; edit: number }
+    canBuild: boolean
+    aiReady: boolean
+    dbReady: boolean
+    hasVersion: boolean
+  }
 }
 
 export function BuildPanel({ projectId, initial }: Props) {
@@ -25,6 +35,7 @@ export function BuildPanel({ projectId, initial }: Props) {
   const [stopping, setStopping] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [request, setRequest] = useState('')
 
   const active = build ? !isFinalStatus(build.status) : false
   const buildId = build?.id
@@ -64,11 +75,11 @@ export function BuildPanel({ projectId, initial }: Props) {
     }
   }, [buildId, active, status, router])
 
-  async function onStart() {
+  async function onStart(change?: string) {
     setStarting(true)
     setMessage(null)
     try {
-      const res = await startBuild({ data: { projectId } })
+      const res = await startBuild({ data: { projectId, ...(change ? { request: change } : {}) } })
       if (!res.ok) {
         const base = t(`build.start.error.${res.code}` as MessageKey)
         setMessage(res.code === 'rate_limited' && res.retryAfterSeconds ? `${base} ${res.retryAfterSeconds} ${t('build.seconds')}` : base)
@@ -79,6 +90,7 @@ export function BuildPanel({ projectId, initial }: Props) {
         setBuild(live.build)
         setEvents(live.events)
         setBalance(live.balance)
+        setRequest('')
       }
     } catch {
       setMessage(t('build.start.error.unknown'))
@@ -98,19 +110,26 @@ export function BuildPanel({ projectId, initial }: Props) {
   }
 
   const steps = build ? deriveSteps(build, events) : []
-  const notEnough = balance < initial.cost
+  const fixes = build ? deriveFixes(events) : []
+  const isChange = initial.aiReady && initial.hasVersion
+  const cost = isChange ? initial.costs.edit : initial.costs.create
+  const notEnough = balance < cost
 
   return (
     <Card className="mt-6">
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>{t('build.title')}</CardTitle>
-          <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">{t('build.badge.test')}</span>
+          <CardTitle>{t(initial.aiReady ? 'build.title.ai' : 'build.title')}</CardTitle>
+          <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
+            {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
+          </span>
         </div>
-        <CardDescription>{t('build.subtitle')}</CardDescription>
+        <CardDescription>{t(initial.aiReady ? 'build.subtitle.ai' : 'build.subtitle')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {!initial.canBuild ? (
+        {!initial.dbReady ? (
+          <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
+        ) : !initial.canBuild ? (
           <div role="status" className="rounded-md bg-surface-subtle p-4">
             <p className="font-medium">{t('build.soon.title')}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t('build.soon.body')}</p>
@@ -118,34 +137,48 @@ export function BuildPanel({ projectId, initial }: Props) {
         ) : (
           !active && (
             <div className="flex flex-col gap-3">
+              {isChange && (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="change-request" className="text-sm font-medium">{t('build.composer.label')}</label>
+                  <Textarea
+                    id="change-request"
+                    value={request}
+                    maxLength={2000}
+                    onChange={(e) => setRequest(e.target.value)}
+                    placeholder={t('build.composer.placeholder')}
+                  />
+                </div>
+              )}
               <div className="rounded-md bg-surface-subtle p-4">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-sm text-muted-foreground">{t('build.cost.label')}</span>
                   <span className="num inline-flex items-center gap-1.5 font-medium">
                     <span aria-hidden className="size-2 rounded-full bg-primary" />
-                    {initial.cost} <span className="font-sans text-sm font-normal text-muted-foreground">{t('build.unit')}</span>
+                    {cost} <span className="font-sans text-sm font-normal text-muted-foreground">{t('build.unit')}</span>
                   </span>
                 </div>
                 <p className="num mt-1 text-xs text-muted-foreground">
-                  {t('build.cost.after')}: {Math.max(0, balance - initial.cost)}
+                  {t('build.cost.after')}: {Math.max(0, balance - cost)}
                 </p>
               </div>
               {notEnough && (
-                <p role="alert" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">
-                  {t('build.lowcredits')}
-                </p>
+                <p role="alert" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.lowcredits')}</p>
               )}
               {message && (
-                <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">
-                  {message}
-                </p>
+                <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">{message}</p>
               )}
-              <Button size="lg" disabled={starting || notEnough} aria-busy={starting} onClick={() => void onStart()}>
+              <Button
+                size="lg"
+                disabled={starting || notEnough || (isChange && request.trim().length < 3)}
+                aria-busy={starting}
+                onClick={() => void onStart(isChange ? request.trim() : undefined)}
+              >
                 {starting ? (
                   t('build.action.starting')
                 ) : (
                   <>
-                    {t('build.action.start')} · <span className="num">{initial.cost}</span> {t('build.unit')}
+                    {t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')} ·{' '}
+                    <span className="num">{cost}</span> {t('build.unit')}
                   </>
                 )}
               </Button>
@@ -160,9 +193,15 @@ export function BuildPanel({ projectId, initial }: Props) {
               <h3 className="text-sm font-semibold">{t('build.timeline')}</h3>
               <span className="text-xs text-muted-foreground">{t(`build.status.${build.status}` as MessageKey)}</span>
             </div>
+            {build.prompt && build.mode === 'ai' && (
+              <p className="mt-2 line-clamp-3 break-words rounded-md bg-accent-subtle px-3 py-2 text-sm">{build.prompt}</p>
+            )}
             <ol className="mt-2 divide-y rounded-md border bg-card">
               {steps.map((s) => (
                 <StepRow key={s.id} step={s} />
+              ))}
+              {fixes.map((f) => (
+                <FixRow key={f.round} fix={f} />
               ))}
             </ol>
             {active && (
@@ -177,6 +216,7 @@ export function BuildPanel({ projectId, initial }: Props) {
           <Receipt
             build={build}
             steps={steps}
+            fixes={fixes}
             detail={lastDetail(events)}
             when={formatDate(build.startedAt, locale)}
             onCopy={async () => {
@@ -197,8 +237,39 @@ export function BuildPanel({ projectId, initial }: Props) {
             copied={copied}
           />
         )}
+
+        {initial.builds.length > 1 && (
+          <div>
+            <h3 className="text-sm font-semibold">{t('build.history')}</h3>
+            <ul className="mt-2 divide-y rounded-md border bg-card">
+              {initial.builds.slice(1, 8).map((b) => (
+                <li key={b.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                  <span className="min-w-0 truncate">{b.mode === 'ai' ? b.prompt || b.kind : t('build.badge.test')}</span>
+                  <span className="num shrink-0 text-muted-foreground">
+                    {t(`build.status.${b.status}` as MessageKey)} · {b.chargedCredits}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
+  )
+}
+
+function FixRow({ fix }: { fix: FixView }) {
+  const t = useT()
+  return (
+    <li className="flex items-center justify-between gap-3 bg-warning-subtle px-4 py-3 text-sm">
+      <span className="flex items-center gap-2 text-warning">
+        <Loader2 aria-hidden className={`size-4 ${fix.state === 'running' ? 'animate-spin motion-reduce:animate-none' : 'hidden'}`} />
+        {fix.state === 'applied' && <CheckCircle2 aria-hidden className="size-4" />}
+        {t('build.fix.round')} {fix.round}
+        {fix.step ? ` · ${t(`build.step.${fix.step}` as MessageKey)}` : ''}
+      </span>
+      <span className="text-xs text-warning">{t(fix.state === 'running' ? 'build.fix.running' : 'build.fix.applied')}</span>
+    </li>
   )
 }
 
@@ -231,7 +302,7 @@ function StepRow({ step }: { step: StepView }) {
   )
 }
 
-function Receipt({ build, steps, detail, when, onCopy, copied }: { build: BuildView; steps: StepView[]; detail?: string; when: string; onCopy: () => void; copied: boolean }) {
+function Receipt({ build, steps, fixes, detail, when, onCopy, copied }: { build: BuildView; steps: StepView[]; fixes: FixView[]; detail?: string; when: string; onCopy: () => void; copied: boolean }) {
   const t = useT()
   const err = describeError(build.errorCode)
   const tone = build.status === 'succeeded' ? 'text-success border-success' : build.status === 'stopped' ? 'text-muted-foreground border-border' : 'text-danger border-danger'
@@ -262,6 +333,12 @@ function Receipt({ build, steps, detail, when, onCopy, copied }: { build: BuildV
             <dd>{k === 'receipt.refunded' && v > 0 ? '↩ ' : ''}{v}</dd>
           </div>
         ))}
+        {fixes.length > 0 && (
+          <div className="flex justify-between py-0.5 text-warning">
+            <dt>{t('receipt.repairs')}</dt>
+            <dd>{fixes.length}</dd>
+          </div>
+        )}
         <div className="flex justify-between py-0.5 text-muted-foreground">
           <dt>{t('receipt.sandbox')}</dt>
           <dd>{build.sandboxSeconds} {t('build.seconds')}</dd>

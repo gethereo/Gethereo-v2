@@ -1,6 +1,9 @@
 # ROADMAP.md — Gethereo v2
 
 ## Open owner items (kept current)
+- Apply `supabase/bundles/block-4.sql` (right away; until then builds show "database update pending"). Then, if the file `block-3b.sql` was not applied yet, apply that first.
+- OpenRouter: create an account, add a small credit, create a key with a spending limit, store it as the Cloudflare Secret `OPENROUTER_API_KEY` (docs/BLOCK-4-OWNER-STEPS.md). Paid step, owner only.
+- GitHub export needs a GitHub OAuth app (owner) before it can be built; Stripe needs test-mode keys (owner) in Block 7.
 - Sandbox provider: **Daytona first** (replaces E2B). Connected on the server; real behaviour is proven only after the owner runs the sandbox check and a starter build (Block 3 proof items).
 - `SUPABASE_SECRET_KEY` and `DAYTONA_API_KEY` are stored (owner confirmed). Daytona: $100 free credit, expires 2027-11-30, no card, no auto top-up; the API key expires 2027-02-28 (renew before then).
 - Apply `supabase/bundles/block-3.sql` and then `block-3b.sql` in the Supabase SQL editor, add yourself as admin, run the sandbox check (docs/BLOCK-3-OWNER-STEPS.md).
@@ -65,23 +68,25 @@ Verified on the official pricing and billing pages (2026-11-30): $200 free compu
 - Stop rule: when less than $20 of free credit remains, pause and ask the owner (no automatic card charge is set up, and none will be added without approval).
 
 ## Block 4 — AI generation
-- [ ] Sandbox runs on Daytona through the sandbox interface (needs the Daytona connection above; no AI code runs anywhere else)
-- [ ] `models.ts` single config + OpenRouter client (server only, usage captured)
-- [ ] Planner: idea → spec + file plan (schema-validated)
-- [ ] Coder: spec → multi-file project within size caps
-- [ ] Cost estimate shown **before** the user confirms; reserve credits
-- [ ] Chat UI: idea in, timeline and preview out
-- [ ] Per-build cost ledger (tokens, model cost, sandbox seconds, credits)
-- [ ] Full refund on failure / stop / timeout
+- [x] Sandbox runs on Daytona through the sandbox interface (live proof still pending, see Block 3)
+- [x] `models.ts` single config + OpenRouter client (server only, usage captured, key never logged, model ids overridable by plain variables)
+- [x] Planner: idea -> spec + file plan (schema-validated)
+- [x] Coder: spec -> multi-file project on top of the starter; only `src/`, `public/` and `index.html` may be written; no new packages; size caps
+- [x] Cost shown **before** the user confirms; credits reserved first (flat price: build 2, change 1)
+- [x] Per-build cost ledger: tokens in/out, model cost (USD), sandbox seconds and estimate, fix rounds, credits (builds columns + settle breakdown)
+- [x] Full refund on failure / stop / timeout, including every model error (quota, bad key, rejected model, busy, bad output, budget)
+- [x] Hard model budget per build (tokens and USD), checked before every call
+- [ ] **Proof with a real model**: owner stores `OPENROUTER_API_KEY` and applies `block-4.sql` (docs/BLOCK-4-OWNER-STEPS.md), then one real AI build is run and its measured cost recorded
+- [~] Chat UI: first version is the build panel (idea -> build, change composer, history). A full conversation view is in Block 4B
 
 ## Block 4B — Product interface (chat, live progress, code, preview) and theme
 Goal: the place where people spend their time must feel premium and trustworthy, built to `docs/DESIGN.md`. No comparison claims anywhere in the product or docs; the quality bar is the owner's review on a real phone. Today's project page is a scaffold (idea card plus a test build panel); this block replaces it.
-- [ ] Chat-based flow: one conversation per project (idea first, then follow-up requests), messages stored per project, composer with the cost shown before sending, one primary action, keyboard-aware on phones
-- [ ] Live generation progress inside the conversation: streamed steps (plan, files written, install, checks, fix rounds 1 to 3) as they really happen, with the Build Receipt closing each build; stop button always reachable
-- [ ] File tree and code viewer: read-only first, syntax highlighting, search, copy file, download, shows exactly what was built per version
+- [~] Chat-based flow (first version done: build from the idea, change requests with cost shown first, history list). Still to do: one conversation per project (idea first, then follow-up requests), messages stored per project, composer with the cost shown before sending, one primary action, keyboard-aware on phones
+- [x] Live generation progress (plan, write code, sandbox, five checks, repair rounds, receipt; refreshed every 2.5 s, stop button always reachable). Still to do, true streaming: streamed steps (plan, files written, install, checks, fix rounds 1 to 3) as they really happen, with the Build Receipt closing each build; stop button always reachable
+- [~] File tree and code viewer: done: read-only, numbered lines, copy file, .zip download, version picker. Still to do: syntax colours, search. Original goal: syntax highlighting, search, copy file, download, shows exactly what was built per version
 - [ ] Live preview in an iframe: auth-gated signed preview link from the sandbox, short TTL, loading and error states, device-width toggle on desktop, full-bleed on phones, open-in-new-tab
 - [ ] Phone-first layout: chat, preview and code as switchable panes (bottom tab bar), sheets instead of dialogs, thumb-reachable actions; split view from tablet width up
-- [ ] Versions: version list, open any version in preview and code, restore, compare summary
+- [~] Versions: done: list and open any version in the code view. Still to do: restore, compare summary. Original goal: version list, open any version in preview and code, restore, compare summary
 - [ ] Entry experience: landing idea box continues straight into the first build; empty, error, loading and offline states everywhere
 - [ ] Theme: DESIGN.md tokens fully applied, light and dark with a manual toggle, restrained motion with `prefers-reduced-motion` support
 - [ ] Performance and accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom), EN/TR copy fits
@@ -89,16 +94,17 @@ Goal: the place where people spend their time must feel premium and trustworthy,
 Depends on: Block 4 (AI generation) for real content, and the signed preview link flow (Block 3 deferred item). Block 8 then only covers the remaining polish.
 
 ## Block 5 — Auto-fix loop and versions
-- [ ] Fixer: failure logs → patch, max 3 rounds
-- [ ] Failure after round 3 → clear message + refund
-- [ ] Versions saved to Storage, version list, open any version
-- [ ] Code view (file tree + file viewer)
-- [ ] Edit flow: change request on an existing project (estimated cost shown first)
-- [ ] End-to-end tests: success, forced failure, fix success, stop, timeout
+- [x] Fixer: failed check + log tail -> repaired files, at most 3 rounds, then the checks run again from the type check (a failed install is not repaired: packages are off limits)
+- [x] Failure after round 3 -> clear message, full refund, rounds used shown on the receipt
+- [x] Versions saved with their files in the database (not Storage), one per successful build; a build whose version cannot be saved is not a success
+- [x] Code view (file tree + file viewer + version picker)
+- [x] Edit flow: change request on an existing project (cost shown first, starts from the current version)
+- [x] Logic tests for success, forced failure, fix success, repair limit, stop, timeout, budget (unit and database tests)
+- [ ] Real end-to-end run against Daytona and a real model (owner proof items)
 
 ## Block 6 — Export to GitHub and hardening
 - [ ] GitHub OAuth (minimal scope) and export of a version to a repo
-- [ ] Download as zip
+- [x] Download as zip (browser side, from the code view)
 - [ ] Security pass: secret scan of repo and history, RLS re-check, prompt-injection and sandbox-escape review
 - [ ] Abuse tests on rate limits and caps
 - [ ] Turn email confirmation back ON in Supabase with a custom email sender before any public launch

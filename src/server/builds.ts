@@ -2,20 +2,23 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import type { BuildStatus } from './agent/types'
 import { advanceBuild } from './builds/advance'
-import { createSupabaseJobStore } from './builds/supabase-store'
-import { estimateCredits } from './config/pricing'
+import { buildAdvanceDeps, isAiReady } from './builds/deps'
+import { LIMITS } from './config/limits'
+import { PRICES } from './config/pricing'
 import { createAdminClient } from './db/admin'
 import { getEnv } from './env'
 import { checkRateLimit } from './ratelimit'
-import { isSandboxReady, selectProvider } from './sandbox/provider'
-import { getScaffoldFiles } from './templates/scaffold'
+import { isSandboxReady } from './sandbox/provider'
 import { requireUser } from './supabase'
 
 export type BuildView = {
   id: string
   kind: 'create' | 'edit'
+  mode: 'starter' | 'ai'
+  prompt: string
   status: BuildStatus
   stepIndex: number
+  fixRound: number
   errorCode: string | null
   estimatedCredits: number
   reservedCredits: number
@@ -28,28 +31,31 @@ export type BuildView = {
 }
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
 export type EventView = { seq: number; type: string; payload: { [key: string]: Json }; createdAt: string }
+export type VersionView = { id: string; number: number; summary: string | null; createdAt: string; fileCount: number }
+export type FileView = { path: string; content: string }
 
 const idInput = z.object({ id: z.string().uuid() })
 
-const BUILD_COLUMNS =
-  'id, kind, status, step_index, error_code, estimated_credits, reserved_credits, charged_credits, refunded_credits, sandbox_seconds, stop_requested, started_at, finished_at'
+const COLUMNS =
+  'id, kind, mode, prompt, status, step_index, fix_round, error_code, estimated_credits, reserved_credits, charged_credits, refunded_credits, sandbox_seconds, stop_requested, started_at, finished_at'
 
 type BuildRow = {
-  id: string; kind: 'create' | 'edit'; status: BuildStatus; step_index: number; error_code: string | null
-  estimated_credits: number; reserved_credits: number; charged_credits: number; refunded_credits: number
-  sandbox_seconds: number; stop_requested: boolean; started_at: string; finished_at: string | null
+  id: string; kind: 'create' | 'edit'; mode: 'starter' | 'ai'; prompt: string; status: BuildStatus; step_index: number
+  fix_round: number; error_code: string | null; estimated_credits: number; reserved_credits: number
+  charged_credits: number; refunded_credits: number; sandbox_seconds: number; stop_requested: boolean
+  started_at: string; finished_at: string | null
 }
 
 function toView(r: BuildRow): BuildView {
   return {
-    id: r.id, kind: r.kind, status: r.status, stepIndex: r.step_index, errorCode: r.error_code,
-    estimatedCredits: r.estimated_credits, reservedCredits: r.reserved_credits, chargedCredits: r.charged_credits,
-    refundedCredits: r.refunded_credits, sandboxSeconds: r.sandbox_seconds, stopRequested: r.stop_requested,
-    startedAt: r.started_at, finishedAt: r.finished_at,
+    id: r.id, kind: r.kind, mode: r.mode ?? 'starter', prompt: r.prompt ?? '', status: r.status, stepIndex: r.step_index,
+    fixRound: r.fix_round ?? 0, errorCode: r.error_code, estimatedCredits: r.estimated_credits, reservedCredits: r.reserved_credits,
+    chargedCredits: r.charged_credits, refundedCredits: r.refunded_credits, sandboxSeconds: r.sandbox_seconds,
+    stopRequested: r.stop_requested, startedAt: r.started_at, finishedAt: r.finished_at,
   }
 }
 
-/** Project page data: the project, its latest builds with events, what a build costs, and whether builds can run. */
+/** Project page data: the project, its builds and versions, what things cost, and what can run right now. */
 export const getProjectPage = createServerFn({ method: 'GET' })
   .validator((d: unknown) => idInput.parse(d))
   .handler(async ({ data }) => {
@@ -58,13 +64,14 @@ export const getProjectPage = createServerFn({ method: 'GET' })
       .from('projects').select('id, name, idea, status, created_at').eq('id', data.id).maybeSingle()
     if (error) throw new Error('db_error')
     if (!project) return null
-    const [builds, balance] = await Promise.all([
-      supabase.from('builds').select(BUILD_COLUMNS).eq('project_id', data.id).order('started_at', { ascending: false }).limit(5),
+    const [builds, balance, versions] = await Promise.all([
+      supabase.from('builds').select(COLUMNS).eq('project_id', data.id).order('started_at', { ascending: false }).limit(20),
       supabase.rpc('credit_balance'),
+      supabase.from('versions').select('id, number, summary, created_at, files_manifest').eq('project_id', data.id).order('number', { ascending: false }).limit(50),
     ])
-    // Until the Block 3 SQL files are applied the builds query can fail; the page still opens, with builds switched off.
-    const buildsReady = !builds.error
-    const list = buildsReady ? ((builds.data ?? []) as BuildRow[]).map(toView) : []
+    // Until the newest SQL file is applied these queries can fail; the page still opens, with builds paused.
+    const dbReady = !builds.error && !versions.error
+    const list = dbReady ? ((builds.data ?? []) as BuildRow[]).map(toView) : []
     const latest = list[0]
     let events: EventView[] = []
     if (latest) {
@@ -73,27 +80,47 @@ export const getProjectPage = createServerFn({ method: 'GET' })
       events = ((ev.data ?? []) as { seq: number; type: string; payload: { [key: string]: Json }; created_at: string }[])
         .map((e) => ({ seq: e.seq, type: e.type, payload: e.payload, createdAt: e.created_at }))
     }
+    const env = getEnv()
     return {
       project: { id: project.id as string, name: project.name as string, idea: project.idea as string, createdAt: project.created_at as string },
       builds: list,
       events,
+      versions: dbReady
+        ? ((versions.data ?? []) as { id: string; number: number; summary: string | null; created_at: string; files_manifest: unknown[] | null }[]).map(
+            (v): VersionView => ({ id: v.id, number: v.number, summary: v.summary, createdAt: v.created_at, fileCount: Array.isArray(v.files_manifest) ? v.files_manifest.length : 0 }),
+          )
+        : [],
       balance: Number(balance.data ?? 0),
-      cost: estimateCredits('create'),
-      canBuild: buildsReady && isSandboxReady(getEnv()) && createAdminClient() !== null,
+      costs: { create: PRICES.create, edit: PRICES.edit },
+      dbReady,
+      aiReady: isAiReady(env),
+      canBuild: dbReady && isSandboxReady(env) && createAdminClient() !== null,
     }
   })
 
 export type StartResult =
   | { ok: true; buildId: string }
-  | { ok: false; code: 'not_available' | 'rate_limited' | 'rate_unavailable' | 'insufficient_credits' | 'too_many_running' | 'project_not_found' | 'unknown'; retryAfterSeconds?: number }
+  | { ok: false; code: 'not_available' | 'rate_limited' | 'rate_unavailable' | 'insufficient_credits' | 'too_many_running' | 'project_not_found' | 'no_version' | 'unknown'; retryAfterSeconds?: number }
 
-/** Starts a build: checks limits, then creates it and reserves the credits in one database step. */
+/**
+ * Starts a build. Without a request it builds the project from its idea (AI when a model key exists,
+ * otherwise the starter project). With a request it edits the current version. Limits are checked first,
+ * then the build is created and the credits reserved in one database step.
+ */
 export const startBuild = createServerFn({ method: 'POST' })
-  .validator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) =>
+    z.object({
+      projectId: z.string().uuid(),
+      request: z.string().trim().min(3).max(LIMITS.ai.maxIdeaChars).optional(),
+    }).parse(d),
+  )
   .handler(async ({ data }): Promise<StartResult> => {
     const { supabase, userId } = await requireUser()
+    const env = getEnv()
     const admin = createAdminClient()
-    if (!admin || !isSandboxReady(getEnv())) return { ok: false, code: 'not_available' }
+    if (!admin || !isSandboxReady(env)) return { ok: false, code: 'not_available' }
+    const ai = isAiReady(env)
+    if (data.request && !ai) return { ok: false, code: 'not_available' }
 
     for (const bucket of ['buildBurst', 'buildStart'] as const) {
       const d = await checkRateLimit(supabase, bucket)
@@ -102,14 +129,22 @@ export const startBuild = createServerFn({ method: 'POST' })
       }
     }
 
+    let prompt = data.request ?? 'starter build'
+    if (!data.request && ai) {
+      const { data: p } = await supabase.from('projects').select('idea').eq('id', data.projectId).maybeSingle()
+      prompt = (p as { idea?: string } | null)?.idea ?? ''
+      if (!prompt) return { ok: false, code: 'project_not_found' }
+    }
+    const kind = data.request ? 'edit' : 'create'
     const { data: id, error } = await admin.rpc('server_start_build', {
-      p_user: userId, p_project: data.projectId, p_kind: 'create', p_prompt: 'starter build', p_credits: estimateCredits('create'),
+      p_user: userId, p_project: data.projectId, p_kind: kind, p_mode: ai ? 'ai' : 'starter', p_prompt: prompt, p_credits: PRICES[kind],
     })
     if (error || typeof id !== 'string') {
       const msg = String((error as { message?: string } | null)?.message ?? '')
       if (msg.includes('insufficient_credits')) return { ok: false, code: 'insufficient_credits' }
       if (msg.includes('too_many_running')) return { ok: false, code: 'too_many_running' }
       if (msg.includes('project_not_found')) return { ok: false, code: 'project_not_found' }
+      if (msg.includes('no_version')) return { ok: false, code: 'no_version' }
       return { ok: false, code: 'unknown' }
     }
     return { ok: true, buildId: id }
@@ -125,17 +160,7 @@ export const advanceProjectBuild = createServerFn({ method: 'POST' })
     if (!own) return { state: 'idle' }
     const admin = createAdminClient()
     if (!admin) return { state: 'idle' }
-    const result = await advanceBuild(
-      {
-        provider: selectProvider(getEnv()),
-        store: createSupabaseJobStore(admin),
-        files: async (rec) => {
-          const { data: p } = await admin.from('projects').select('name').eq('id', rec.projectId).maybeSingle()
-          return getScaffoldFiles((p as { name?: string } | null)?.name ?? 'my-app')
-        },
-      },
-      data.id,
-    )
+    const result = await advanceBuild(buildAdvanceDeps(getEnv(), admin), data.id)
     return { state: result.state }
   })
 
@@ -153,7 +178,7 @@ export const getBuildLive = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     const { supabase } = await requireUser()
     const [b, ev, bal] = await Promise.all([
-      supabase.from('builds').select(BUILD_COLUMNS).eq('id', data.id).maybeSingle(),
+      supabase.from('builds').select(COLUMNS).eq('id', data.id).maybeSingle(),
       supabase.from('build_events').select('seq, type, payload, created_at').eq('build_id', data.id).order('seq', { ascending: true }).limit(400),
       supabase.rpc('credit_balance'),
     ])
@@ -164,4 +189,15 @@ export const getBuildLive = createServerFn({ method: 'GET' })
         .map((e): EventView => ({ seq: e.seq, type: e.type, payload: e.payload, createdAt: e.created_at })),
       balance: Number(bal.data ?? 0),
     }
+  })
+
+/** The files of one version, for the code view and the zip download. Only the owner can read them. */
+export const getVersionFiles = createServerFn({ method: 'GET' })
+  .validator((d: unknown) => idInput.parse(d))
+  .handler(async ({ data }): Promise<{ number: number; files: FileView[] } | null> => {
+    const { supabase } = await requireUser()
+    const { data: v, error } = await supabase.from('versions').select('number, files').eq('id', data.id).maybeSingle()
+    if (error || !v) return null
+    const files = Array.isArray((v as { files: unknown }).files) ? ((v as { files: FileView[] }).files) : []
+    return { number: (v as { number: number }).number, files: files.filter((f) => typeof f?.path === 'string' && typeof f?.content === 'string') }
   })

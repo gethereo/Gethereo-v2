@@ -51,6 +51,21 @@ export const LIMITS = {
     maxEventsPerBuild: 400,
   },
 
+  /** Model calls. Every build has a hard budget; a call that would exceed it is not made. */
+  ai: {
+    requestTimeoutMs: 120_000,
+    plannerMaxOutputTokens: 1_500,
+    coderMaxOutputTokens: 14_000,
+    fixerMaxOutputTokens: 10_000,
+    /** Prompt + answer tokens, all calls of one build together. */
+    maxTotalTokensPerBuild: 90_000,
+    maxModelUsdPerBuild: 0.5,
+    maxPlannedFiles: 20,
+    /** Characters of project files sent along with an edit or a fix request. */
+    maxContextChars: 60_000,
+    maxIdeaChars: 2_000,
+  },
+
   /** Fixed-window request caps per signed-in user. */
   rate: {
     buildStart: { limit: 10, windowSeconds: 3600 },

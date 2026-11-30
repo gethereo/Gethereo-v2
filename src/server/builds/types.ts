@@ -6,6 +6,14 @@ export interface BuildRecord {
   userId: string
   projectId: string
   kind: 'create' | 'edit'
+  /** "starter" builds the starter project only; "ai" plans, writes and repairs code with a model. */
+  mode: 'starter' | 'ai'
+  /** The idea (create) or the change request (edit). */
+  prompt: string
+  fixRound: number
+  tokensIn: number
+  tokensOut: number
+  modelCostUsd: number
   status: BuildStatus
   stepIndex: number
   sandboxId: string | null
@@ -30,9 +38,17 @@ export interface JobStore {
   /** Saves progress. `release` gives the build back so the next call can take it. */
   update(
     buildId: string,
-    patch: { status?: BuildStatus; stepIndex?: number; sandboxId?: string },
+    patch: { status?: BuildStatus; stepIndex?: number; sandboxId?: string; fixRound?: number },
     release: boolean,
   ): Promise<void>
+  /** The plan and files of a running build. */
+  loadArtifacts(buildId: string): Promise<{ spec: unknown | null; files: SandboxFile[] | null }>
+  saveArtifacts(buildId: string, userId: string, data: { spec?: unknown; files?: SandboxFile[] }): Promise<void>
+  /** Files of the project's current version (the starting point of an edit), or null. */
+  loadCurrentFiles(projectId: string): Promise<SandboxFile[] | null>
+  saveUsage(buildId: string, usage: { tokensIn: number; tokensOut: number; modelCostUsd: number }): Promise<void>
+  /** Saves the build's files as the next version of the project. Safe to repeat. Returns the version number. */
+  createVersion(buildId: string, summary: string): Promise<number>
   appendEvent(buildId: string, type: 'status' | 'log' | 'check' | 'fix' | 'cost', payload: Record<string, unknown>): Promise<void>
   /** Charges or refunds and closes the build. Safe to call again. */
   settle(buildId: string, args: SettleArgs): Promise<void>

@@ -1,7 +1,7 @@
 // Pure helpers for showing a build: step states, error wording, receipt text. No server code here.
 export const STEP_IDS = ['install', 'typecheck', 'lint', 'build', 'smoke'] as const
 export type CheckStepId = (typeof STEP_IDS)[number]
-export type StepId = 'sandbox' | CheckStepId
+export type StepId = 'plan' | 'write' | 'sandbox' | CheckStepId
 export type StepState = 'pending' | 'running' | 'passed' | 'failed'
 
 export interface StepView {
@@ -15,22 +15,60 @@ type EventLike = { seq: number; type: string; payload: Record<string, unknown> }
 export const FINAL_STATUSES = ['succeeded', 'failed', 'stopped', 'timed_out'] as const
 export const isFinalStatus = (s: string) => (FINAL_STATUSES as readonly string[]).includes(s)
 
+export interface FixView {
+  round: number
+  step: string
+  state: 'running' | 'applied'
+}
+
+/** Repair rounds in order, each with its latest state. */
+export function deriveFixes(events: EventLike[]): FixView[] {
+  const rounds = new Map<number, FixView>()
+  for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
+    if (e.type !== 'fix' || typeof e.payload.round !== 'number') continue
+    rounds.set(e.payload.round, { round: e.payload.round, step: String(e.payload.step ?? ''), state: e.payload.state === 'applied' ? 'applied' : 'running' })
+  }
+  return [...rounds.values()].sort((a, b) => a.round - b.round)
+}
+
+const isModelProblem = (code: string | null) => Boolean(code && (code.startsWith('ai_') || code === 'no_version'))
+
 export function deriveSteps(
-  build: { status: string; stepIndex: number; errorCode: string | null },
+  build: { status: string; stepIndex: number; errorCode: string | null; mode?: string; kind?: string },
   events: EventLike[],
 ): StepView[] {
   const final = isFinalStatus(build.status)
+  const ai = build.mode === 'ai'
   const checks = new Map<string, EventLike>()
+  const seen = new Set<string>()
   for (const e of [...events].sort((a, b) => a.seq - b.seq)) {
     if (e.type === 'check' && typeof e.payload.id === 'string') checks.set(e.payload.id, e)
+    if (e.type === 'status' && typeof e.payload.status === 'string') seen.add(e.payload.status)
   }
+  const reachedSandbox = checks.size > 0 || build.stepIndex > 0 || seen.has('building')
+  const steps: StepView[] = []
+
+  if (ai) {
+    const planned = reachedSandbox || seen.has('generating')
+    const modelFailed = final && isModelProblem(build.errorCode)
+    if (build.kind !== 'edit') {
+      steps.push({ id: 'plan', state: planned ? 'passed' : modelFailed ? 'failed' : final ? 'pending' : 'running' })
+    }
+    const planDone = build.kind === 'edit' || planned
+    steps.push({
+      id: 'write',
+      state: reachedSandbox ? 'passed' : modelFailed && planDone ? 'failed' : final ? 'pending' : planDone ? 'running' : 'pending',
+    })
+  }
+
   const sandboxProblem = build.errorCode?.startsWith('sandbox_') || build.errorCode?.startsWith('files_')
   let sandbox: StepState
-  if (checks.size > 0 || build.stepIndex > 0) sandbox = 'passed'
+  if (reachedSandbox) sandbox = 'passed'
   else if (final) sandbox = sandboxProblem ? 'failed' : build.status === 'succeeded' ? 'passed' : 'pending'
+  else if (ai) sandbox = 'pending'
   else sandbox = build.status === 'queued' || build.status === 'building' ? 'running' : 'pending'
+  steps.push({ id: 'sandbox', state: sandbox })
 
-  const steps: StepView[] = [{ id: 'sandbox', state: sandbox }]
   for (const id of STEP_IDS) {
     const e = checks.get(id)
     let state: StepState = 'pending'
@@ -56,7 +94,7 @@ export function describeError(code: string | null): { key: string; step?: CheckS
     return { key: 'check_failed', step: (STEP_IDS as readonly string[]).includes(id) ? (id as CheckStepId) : undefined }
   }
   if (code.startsWith('files_rejected')) return { key: 'files_rejected' }
-  const known = ['sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network', 'build_time_limit', 'internal_error']
+  const known = ['ai_unavailable', 'ai_unauthorized', 'ai_quota', 'ai_rate_limited', 'ai_model_rejected', 'ai_http_error', 'ai_network', 'ai_bad_output', 'ai_budget_exceeded', 'ai_error', 'no_version', 'sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network', 'build_time_limit', 'internal_error']
   return { key: known.includes(code) ? code : 'unknown' }
 }
 
