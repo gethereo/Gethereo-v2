@@ -196,8 +196,26 @@ describe('architect and worker', () => {
     expect((await designBlueprint(ctx([withDesign]).ctx, 'x')).design?.palette?.accent).toBe('#4aa3ff')
     expect((await designBlueprint(ctx([SPEC]).ctx, 'x')).design).toBeUndefined()
   })
-  it('rejects a blueprint with the wrong shape', async () => {
-    await expect(designBlueprint(ctx([JSON.stringify({ name: 'x' })]).ctx, 'a shop')).rejects.toMatchObject({ code: 'ai_bad_output' })
+  it('rejects a blueprint with the wrong shape, and says which parts were wrong (never the content)', async () => {
+    await expect(designBlueprint(ctx([JSON.stringify({ name: 'x' })]).ctx, 'a shop')).rejects.toMatchObject({ code: 'ai_bad_output', detail: expect.stringContaining('summary:') })
+  })
+  it('a messy but usable blueprint is cut and tidied, not refused (the first real run was refused for this)', async () => {
+    const messy = JSON.stringify({
+      name: 'N'.repeat(100), summary: 'S'.repeat(900), screens: Array.from({ length: 15 }, (_, i) => `screen ${i} ${'x'.repeat(200)}`),
+      design: { mood: 'm'.repeat(500), palette: { background: '#0b0d12', accent: { hex: '#4aa3ff' }, text: '#ffffff', note: null }, typography: { heading: 'Inter', body: 'Inter' }, details: null },
+      files: [...Array.from({ length: 25 }, (_, i) => ({ path: `src/c${i}.tsx`, purpose: 'p'.repeat(400) })), { path: '', purpose: 'dropped by length rule' }].slice(0, 25),
+      dataFlow: { App: 'holds state' },
+    })
+    const spec = await designBlueprint(ctx([messy]).ctx, 'x')
+    expect(spec.name).toHaveLength(60)
+    expect(spec.summary).toHaveLength(600)
+    expect(spec.screens).toHaveLength(12)
+    expect(spec.screens[0]).toHaveLength(120)
+    expect(spec.files).toHaveLength(LIMITS.ai.maxPlannedFiles)
+    expect(spec.files[0]?.purpose).toHaveLength(200)
+    expect(spec.design?.palette).toEqual({ background: '#0b0d12', text: '#ffffff' })
+    expect(spec.design?.typography).toBe('{"heading":"Inter","body":"Inter"}')
+    expect(spec.dataFlow).toBe('{"App":"holds state"}')
   })
   it('stage 2: the worker writes the files from the blueprint, on top of the starter, and usage is counted', async () => {
     const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'export default function App() { return <div>shop</div> }' })])

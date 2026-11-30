@@ -13,24 +13,31 @@ import { filesForPrompt, mergeEdit, mergeFiles } from './files'
  *  3. Edits and repairs are also the worker's job (small search-and-replace patches where possible).
  *  4. Only when two repairs in a row did not fix a failing check does the architect give one short piece of advice.
  */
-const short = (max: number) => z.string().trim().max(max)
-export const specSchema = z.object({
-  name: z.string().trim().min(1).max(60),
-  summary: z.string().trim().min(1).max(600),
-  /** Design identity: kept optional so blueprints saved by older builds still parse. */
-  design: z
-    .object({
-      mood: short(200).optional(),
-      palette: z.record(z.string().max(30), short(40)).optional(),
-      typography: short(200).optional(),
-      details: short(300).optional(),
-    })
-    .optional(),
-  screens: z.array(z.string().trim().min(1).max(120)).min(1).max(12),
-  files: z.array(z.object({ path: z.string().min(1).max(LIMITS.output.maxPathLength), purpose: z.string().max(200) })).min(1).max(LIMITS.ai.maxPlannedFiles),
-  dataFlow: short(500).optional(),
+/**
+ * The blueprint comes from a model, so the check is tolerant about SIZE and SHAPE of the soft parts (design, notes):
+ * text is cut to its limit, a structured value (for example typography as an object) is turned into text, and
+ * items that cannot be used are dropped. What the rest of the pipeline depends on (name, at least one screen,
+ * at least one file path) is still required.
+ */
+const clip = (max: number) => z.unknown().transform((v) => (typeof v === 'string' ? v.trim().slice(0, max) : v == null ? undefined : JSON.stringify(v).slice(0, max)))
+const palette = z.unknown().transform((v): Record<string, string> | undefined => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined
+  const out: Record<string, string> = {}
+  for (const [k, c] of Object.entries(v as Record<string, unknown>).slice(0, 12)) if (typeof c === 'string') out[k.slice(0, 30)] = c.trim().slice(0, 40)
+  return out
 })
-export type Spec = z.infer<typeof specSchema>
+const screenName = z.string().trim().min(1).transform((x) => x.slice(0, 120))
+const plannedFile = z.object({ path: z.string().min(1).max(LIMITS.output.maxPathLength), purpose: clip(200) })
+export const specSchema = z.object({
+  name: z.string().trim().min(1).transform((x) => x.slice(0, 60)),
+  summary: z.string().trim().min(1).transform((x) => x.slice(0, 600)),
+  /** Design identity: optional so blueprints saved by older builds still parse. */
+  design: z.object({ mood: clip(200), palette, typography: clip(200), details: clip(300) }).partial().optional(),
+  screens: z.array(screenName).min(1).transform((a) => a.slice(0, 12)),
+  files: z.array(plannedFile).min(1).transform((a) => a.slice(0, LIMITS.ai.maxPlannedFiles)),
+  dataFlow: clip(500).optional(),
+})
+export type Spec = z.output<typeof specSchema>
 
 export type BlueprintView = { name: string; mood?: string; palette: string[]; screens: number; files: number }
 const HEX = /^#[0-9a-f]{3,8}$/i
@@ -80,7 +87,7 @@ Answer with ONE compact JSON object (about 30-40 lines when printed), nothing el
 Plan at most ${LIMITS.ai.maxPlannedFiles} files, all under src/, a clean component structure for one focused app. Choose a premium, trustworthy look that fits the idea.`
   const { data } = await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)
   const parsed = specSchema.safeParse(stripNulls(data))
-  if (!parsed.success) throw new AiError('ai_bad_output', undefined, 'blueprint did not match the expected shape')
+  if (!parsed.success) throw new AiError('ai_bad_output', undefined, `blueprint did not match the expected shape (${parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}:${i.code}`).join(', ')})`)
   return parsed.data
 }
 

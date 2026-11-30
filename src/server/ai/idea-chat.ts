@@ -8,9 +8,9 @@ import { AiError, extractJson, stripNulls, type OpenRouter, type Usage } from '.
  * The person then presses the build button themselves, which creates the project. The text is data, not instructions.
  */
 export const ideaTurnSchema = z.object({
-  reply: z.string().trim().min(1).max(1_200),
-  options: z.array(z.string().trim().min(2).max(90)).max(3).optional(),
-  brief: z.string().trim().max(1_500).optional(),
+  reply: z.string().trim().min(1).transform((x) => x.slice(0, 1_200)),
+  options: z.array(z.string().trim().min(2).transform((x) => x.slice(0, 90))).transform((a) => a.slice(0, 3)).optional(),
+  brief: z.string().trim().transform((x) => x.slice(0, 1_500)).optional(),
 })
 export type IdeaTurn = { reply: string; options: string[]; brief: string | null }
 export type IdeaMessage = { role: 'user' | 'assistant'; content: string }

@@ -13,9 +13,9 @@ import type { SandboxFile } from '../sandbox/types'
  */
 export const chatTurnSchema = z.object({
   intent: z.enum(['chat', 'build']),
-  reply: z.string().trim().min(1).max(1_500),
+  reply: z.string().trim().min(1).transform((x) => x.slice(0, 1_500)),
   brief: z.string().trim().max(1_500).optional(),
-  options: z.array(z.string().trim().min(2).max(90)).max(3).optional(),
+  options: z.array(z.string().trim().min(2).transform((x) => x.slice(0, 90))).transform((a) => a.slice(0, 3)).optional(),
 })
 export type ChatTurn = { intent: 'chat'; reply: string; options?: string[] } | { intent: 'build'; reply: string; brief: string }
 

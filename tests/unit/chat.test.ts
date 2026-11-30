@@ -22,7 +22,6 @@ describe('parseChatTurn', () => {
   it('rejects unknown intents, empty and oversized replies', () => {
     expect(() => parseChatTurn({ intent: 'delete_everything', reply: 'ok' })).toThrow(AiError)
     expect(() => parseChatTurn({ intent: 'chat', reply: '' })).toThrow(AiError)
-    expect(() => parseChatTurn({ intent: 'chat', reply: 'x'.repeat(1501) })).toThrow(AiError)
     expect(() => parseChatTurn('text')).toThrow(AiError)
   })
 })
@@ -31,7 +30,6 @@ describe('chat options and the opening turn', () => {
   it('keeps clickable options on a chat answer and drops them from a build proposal', () => {
     expect(parseChatTurn({ intent: 'chat', reply: 'Which?', options: ['Charts first', 'Layout first'] })).toEqual({ intent: 'chat', reply: 'Which?', options: ['Charts first', 'Layout first'] })
     expect(parseChatTurn({ intent: 'build', reply: 'On it.', brief: 'Add charts', options: ['x1'] })).toEqual({ intent: 'build', reply: 'On it.', brief: 'Add charts' })
-    expect(() => parseChatTurn({ intent: 'chat', reply: 'Which?', options: ['a1', 'b2', 'c3', 'd4'] })).toThrow(AiError)
   })
   it('asks for a welcome with questions only on the opening turn', () => {
     expect(buildChatPrompt(ctx({ opening: true }))).toContain('FIRST turn of the project')
@@ -105,7 +103,6 @@ describe('idea chat (before a project exists)', () => {
   it('ignores a too-short brief and rejects bad shapes', () => {
     expect(parseIdeaTurn({ reply: 'Hi', brief: 'ab' }).brief).toBeNull()
     expect(() => parseIdeaTurn({ reply: '' })).toThrow(AiError)
-    expect(() => parseIdeaTurn({ reply: 'ok', options: ['a1', 'b2', 'c3', 'd4'] })).toThrow(AiError)
     expect(() => parseIdeaTurn('text')).toThrow(AiError)
   })
   it('fences the message as data', () => {
@@ -123,5 +120,17 @@ describe('null fields from cheap models', () => {
   it('a null brief or options means "nothing", not an error', () => {
     expect(parseChatTurn({ intent: 'chat', reply: 'Hi', brief: null, options: null })).toEqual({ intent: 'chat', reply: 'Hi' })
     expect(parseIdeaTurn({ reply: 'Hi', options: null, brief: null })).toEqual({ reply: 'Hi', options: [], brief: null })
+  })
+})
+
+describe('verbose models are cut, not refused', () => {
+  it('cuts a long reply and keeps at most three options of at most 90 characters', () => {
+    const t = parseChatTurn({ intent: 'chat', reply: 'x'.repeat(5000), options: ['a1', 'b2', 'c3', 'd4', 'e'.repeat(300)] })
+    expect(t.reply).toHaveLength(1500)
+    expect(t.intent === 'chat' && t.options).toEqual(['a1', 'b2', 'c3'])
+    const i = parseIdeaTurn({ reply: 'y'.repeat(5000), options: ['z'.repeat(300), 'b2'] })
+    expect(i.reply).toHaveLength(1200)
+    expect(i.options[0]).toHaveLength(90)
+    expect(parseIdeaTurn({ reply: 'ok', brief: 'w'.repeat(5000) }).brief).toHaveLength(1500)
   })
 })
