@@ -8,7 +8,7 @@ import { useToast } from '~/components/ui/toast'
 import { Textarea } from '~/components/ui/input'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
-import { deriveFixes, deriveSteps, isFinalStatus, lastDetail, receiptText } from '~/lib/build-view'
+import { deriveFixes, deriveSteps, isFinalStatus, lastBlueprint, lastDetail, receiptText } from '~/lib/build-view'
 import { formatDate } from '~/lib/format'
 import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildView, type EventView } from '~/server/builds'
 import { dismissAction, sendMessage, startConversation, type MessageView } from '~/server/chat'
@@ -196,6 +196,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
       steps={steps}
       fixes={fixes}
       detail={lastDetail(events)}
+      blueprint={lastBlueprint(events)}
       when={formatDate(build.startedAt, locale)}
       stopping={stopping}
       copied={copied}

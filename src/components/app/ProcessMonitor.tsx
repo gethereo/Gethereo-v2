@@ -3,7 +3,7 @@ import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import type { MessageKey } from '~/i18n'
 import { useT } from '~/i18n/context'
-import { buildProgress, derivePhases, describeError, formatTokens, isFinalStatus, type FixView, type PhaseView, type StepState, type StepView } from '~/lib/build-view'
+import { buildProgress, derivePhases, describeError, formatTokens, isFinalStatus, type BlueprintInfo, type FixView, type PhaseView, type StepState, type StepView } from '~/lib/build-view'
 import type { BuildView } from '~/server/builds'
 
 function StateIcon({ state, stopped = false, className = 'size-4' }: { state: StepState; stopped?: boolean; className?: string }) {
@@ -24,6 +24,7 @@ export function ProcessMonitor(props: {
   steps: StepView[]
   fixes: FixView[]
   detail?: string
+  blueprint?: BlueprintInfo
   when: string
   stopping: boolean
   copied: boolean
@@ -31,7 +32,7 @@ export function ProcessMonitor(props: {
   onCopy: () => void
   onOpenPreview?: () => void
 }) {
-  const { build, steps, fixes, detail, stopping, copied } = props
+  const { build, steps, fixes, detail, blueprint, stopping, copied } = props
   const t = useT()
   const active = !isFinalStatus(build.status)
   const stopped = build.status === 'stopped'
@@ -80,6 +81,23 @@ export function ProcessMonitor(props: {
           <Phase key={ph.id} phase={ph} stopped={stopped} />
         ))}
       </ol>
+
+      {blueprint && (
+        <div className="mt-3 rounded-lg border bg-background/40 px-3 py-2 text-xs" data-testid="blueprint">
+          <p className="font-medium text-foreground">{t('monitor.blueprint')}: {blueprint.name}</p>
+          <p className="mt-0.5 text-muted-foreground">
+            {blueprint.mood ? `${blueprint.mood} · ` : ''}
+            {blueprint.screens} {t('monitor.screens')} · {blueprint.files} {t('monitor.files')}
+          </p>
+          {blueprint.palette.length > 0 && (
+            <ul className="mt-1.5 flex gap-1.5" aria-label={t('monitor.palette')}>
+              {blueprint.palette.map((c) => (
+                <li key={c} title={c} className="size-4 rounded-full border border-white/15" style={{ backgroundColor: c }} />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <details className="group mt-3 rounded-lg border bg-background/40" open={active || failedEnd}>
         <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-muted-foreground">{t('monitor.terminal')}</summary>

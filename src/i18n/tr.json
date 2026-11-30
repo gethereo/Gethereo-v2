@@ -428,5 +428,9 @@
   "env.err.too_many": "En fazla 20 değişken tanımlayabilirsin.",
   "env.err.looks_secret": "Bir değer gizli anahtara benziyor. Kaydedilmedi. Bu değerler tarayıcıya girer.",
   "env.err.rate_limited": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
-  "env.err.save_failed": "Kaydedilemedi. Lütfen tekrar dene."
+  "env.err.save_failed": "Kaydedilemedi. Lütfen tekrar dene.",
+  "monitor.blueprint": "Mimari plan",
+  "monitor.screens": "ekran",
+  "monitor.files": "dosya",
+  "monitor.palette": "Renk paleti"
 }

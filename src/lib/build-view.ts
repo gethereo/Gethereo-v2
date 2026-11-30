@@ -128,7 +128,27 @@ export function receiptText(input: {
 export function lastDetail(events: { type: string; payload: Record<string, unknown> }[]): string | undefined {
   for (let i = events.length - 1; i >= 0; i--) {
     const e = events[i]!
-    if (e.type === 'log' && typeof e.payload.detail === 'string') return e.payload.detail
+    if (e.type === 'log' && !e.payload.blueprint && typeof e.payload.detail === 'string') return e.payload.detail
+  }
+  return undefined
+}
+
+export type BlueprintInfo = { name: string; mood?: string; palette: string[]; screens: number; files: number }
+
+/** The architect's blueprint summary, if this build produced one (new projects only). */
+export function lastBlueprint(events: { type: string; payload: Record<string, unknown> }[]): BlueprintInfo | undefined {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!
+    const b = e.type === 'log' ? (e.payload.blueprint as Partial<BlueprintInfo> | undefined) : undefined
+    if (b && typeof b.name === 'string' && Array.isArray(b.palette)) {
+      return {
+        name: b.name,
+        mood: typeof b.mood === 'string' ? b.mood : undefined,
+        palette: b.palette.filter((c): c is string => typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)).slice(0, 6),
+        screens: Number(b.screens) || 0,
+        files: Number(b.files) || 0,
+      }
+    }
   }
   return undefined
 }

@@ -41,6 +41,7 @@ describe('AI build', () => {
     expect(r).toMatchObject({ state: 'done', status: 'succeeded' })
     expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m'])
     expect(s.store.statuses).toEqual(expect.arrayContaining(['planning', 'generating', 'building', 'checking']))
+    expect(s.store.events.some((e) => e.type === 'log' && (e.payload.blueprint as { name?: string } | undefined)?.name === 'Shop')).toBe(true)
     expect(s.sandbox.files.get('src/App.tsx')).toBe(APP_V1)
     expect(s.store.versions).toHaveLength(1)
     expect(s.store.versions[0]?.files?.find((f) => f.path === 'src/App.tsx')?.content).toBe(APP_V1)

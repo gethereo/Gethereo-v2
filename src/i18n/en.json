@@ -428,5 +428,9 @@
   "env.err.too_many": "You can set up to 20 variables.",
   "env.err.looks_secret": "One value looks like a secret key. It was not saved. These values end up in the browser.",
   "env.err.rate_limited": "Too many attempts. Please wait a while and try again.",
-  "env.err.save_failed": "It could not be saved. Please try again."
+  "env.err.save_failed": "It could not be saved. Please try again.",
+  "monitor.blueprint": "Blueprint",
+  "monitor.screens": "screens",
+  "monitor.files": "files",
+  "monitor.palette": "Colour palette"
 }

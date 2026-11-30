@@ -32,6 +32,15 @@ export const specSchema = z.object({
 })
 export type Spec = z.infer<typeof specSchema>
 
+export type BlueprintView = { name: string; mood?: string; palette: string[]; screens: number; files: number }
+const HEX = /^#[0-9a-f]{3,8}$/i
+
+/** The few facts of a blueprint the live monitor shows. Colours are kept only if they are plain hex values. */
+export function blueprintSummary(spec: Spec): BlueprintView {
+  const palette = Object.values(spec.design?.palette ?? {}).filter((c) => HEX.test(c)).slice(0, 6)
+  return { name: spec.name, ...(spec.design?.mood ? { mood: spec.design.mood.slice(0, 120) } : {}), palette, screens: spec.screens.length, files: spec.files.length }
+}
+
 const RULES = `Rules for all code you write:
 - Stack: React 19, TypeScript (strict), Vite, Tailwind CSS v4 (utility classes only, already set up), and @supabase/supabase-js through src/lib/supabase.ts (already exists; keep using getSupabase()).
 - Use ONLY these packages: react, react-dom, @supabase/supabase-js. Do not import anything else. Do not change package.json or config files.

@@ -176,3 +176,23 @@ describe('process monitor logic', () => {
     expect(formatTokens(12_400)).toBe('12k')
   })
 })
+
+import { lastBlueprint } from '../../src/lib/build-view'
+import { blueprintSummary } from '../../src/server/ai/generate'
+describe('blueprint in the monitor', () => {
+  it('summarises a blueprint and keeps only plain hex colours (nothing else can reach a style)', () => {
+    const v = blueprintSummary({ name: 'Shop', summary: 's', screens: ['a', 'b'], files: [{ path: 'src/a.ts', purpose: 'p' }], design: { mood: 'calm luxury', palette: { bg: '#0b0d12', accent: '#4aa3ff', bad: 'red; background:url(x)', worse: 'url(javascript:1)' } } })
+    expect(v).toEqual({ name: 'Shop', mood: 'calm luxury', palette: ['#0b0d12', '#4aa3ff'], screens: 2, files: 1 })
+  })
+  it('works without a design block', () => {
+    expect(blueprintSummary({ name: 'Shop', summary: 's', screens: ['a'], files: [{ path: 'src/a.ts', purpose: 'p' }] })).toEqual({ name: 'Shop', palette: [], screens: 1, files: 1 })
+  })
+  it('reads the newest blueprint from log events and re-checks the colours', () => {
+    const ev = [{ type: 'log', payload: { detail: 'blueprint: Shop', blueprint: { name: 'Shop', palette: ['#fff', 'javascript:1'], screens: 2, files: 5 } } }]
+    expect(lastBlueprint(ev)).toEqual({ name: 'Shop', mood: undefined, palette: ['#fff'], screens: 2, files: 5 })
+    expect(lastBlueprint([{ type: 'log', payload: { detail: 'x' } }])).toBeUndefined()
+  })
+  it('a blueprint line is never shown as the failure detail', () => {
+    expect(lastDetail([{ type: 'log', payload: { detail: 'blueprint: Shop', blueprint: { name: 'Shop', palette: [] } } }])).toBeUndefined()
+  })
+})

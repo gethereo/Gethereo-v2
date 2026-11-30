@@ -1,7 +1,7 @@
 import type { OpenRouter } from '../ai/openrouter'
 import { AiError, UsageMeter } from '../ai/openrouter'
 import { changedFiles } from '../ai/files'
-import { designBlueprint, editProject, fixProject, writeProject, type Spec } from '../ai/generate'
+import { blueprintSummary, designBlueprint, editProject, fixProject, writeProject, type Spec } from '../ai/generate'
 import type { Models } from '../config/models'
 import { prepareEventPayload } from '../agent/events'
 import type { FinalStatus } from '../agent/types'
@@ -132,6 +132,7 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
             await emit('status', { status: 'planning' })
             const planned = await designBlueprint(ctx, rec.prompt)
             await deps.store.saveArtifacts(rec.id, rec.userId, { spec: planned })
+            await emit('log', { detail: `blueprint: ${planned.name}`, blueprint: blueprintSummary(planned) })
             await emit('cost', { tokens: meter.totalTokens, usd: meter.costUsd })
           } else {
             await deps.store.update(rec.id, { status: 'generating' }, false)
