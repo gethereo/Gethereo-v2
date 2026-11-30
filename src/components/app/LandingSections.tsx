@@ -56,7 +56,14 @@ export function AgentFlow() {
 /** Real sites made by the engine: each card opens the live published site. The pictures are screenshots of those same sites. */
 const SHOWCASE = [
   { slug: 'luks-bodrum-villalari-icin', k: 1 },
+  { slug: 'finans-panel-nova', k: 4 },
+  { slug: 'restoran-ege-sofrasi', k: 5 },
+  { slug: 'fitness-studyo-pulse', k: 6 },
   { slug: 'dis-klinigi-dentara', k: 3 },
+  { slug: 'dil-kursu-lingua', k: 7 },
+  { slug: 'kapadokya-tur-acentesi', k: 8 },
+  { slug: 'takim-proje-paneli', k: 9 },
+  { slug: 'guzellik-salonu-rose', k: 10 },
 ] as const
 
 export function Showcase() {
@@ -65,7 +72,7 @@ export function Showcase() {
     <section aria-labelledby="show-title" className="mt-24">
       <h2 id="show-title" className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t('land.show.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.show.sub')}</p>
-      <ul className="mx-auto mt-10 grid max-w-3xl gap-5 md:grid-cols-2">
+      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {SHOWCASE.map(({ slug, k }) => (
           <li key={slug}>
             <a href={`/s/${slug}`} target="_blank" rel="noopener noreferrer" className="group block overflow-hidden rounded-2xl border border-white/10 bg-card/60 transition-all hover:border-primary/40 hover:shadow-[0_0_32px_-12px_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
