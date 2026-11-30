@@ -164,5 +164,6 @@
   "admin.seconds": "Sandbox seconds",
   "admin.usage": "Daytona usage (before / after)",
   "admin.usage.none": "not available",
-  "admin.recent.empty": "No builds yet."
+  "admin.recent.empty": "No builds yet.",
+  "projects.open": "Open"
 }

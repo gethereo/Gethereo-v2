@@ -164,5 +164,6 @@
   "admin.seconds": "Sandbox saniyesi",
   "admin.usage": "Daytona kullanımı (önce / sonra)",
   "admin.usage.none": "mevcut değil",
-  "admin.recent.empty": "Henüz build yok."
+  "admin.recent.empty": "Henüz build yok.",
+  "projects.open": "Aç"
 }

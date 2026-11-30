@@ -18,8 +18,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   await p.waitForSelector('li:has-text("Köpek kuaförü için randevu sitesi")'); ok(true, 'project created and listed')
   await p.screenshot({ path: D + '/b2-projects.png', fullPage: true })
   await p.reload(); await p.waitForSelector('li:has-text("Köpek kuaförü")'); ok(true, 'session survives reload (cookie)')
-  await p.click('li a:has-text("Köpek kuaförü")'); await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/)
-  await p.waitForSelector('text=Build\'ler yakında'); ok(true, 'project page opens and honestly says builds are coming soon (no sandbox key here)')
+  { const box = await p.locator('li p:has-text("fiyat listesi")').boundingBox(); await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2) }
+  await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/)
+  await p.waitForSelector('text=Build\'ler yakında'); ok(true, 'tapping the card body (not just the name) opens the project; page honestly says builds are coming soon (no sandbox key here)')
   ok(await p.isVisible('text=Başlangıç build\'i'), 'project page shows the starter build panel')
   ok(!(await p.isVisible('button:has-text("çalıştır")')), 'no start button while builds are unavailable (no dead buttons)')
   await p.screenshot({ path: D + '/b3-project.png', fullPage: true })

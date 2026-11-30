@@ -1,5 +1,5 @@
 import { Link, createFileRoute, redirect, useRouter } from '@tanstack/react-router'
-import { FolderOpen } from 'lucide-react'
+import { ChevronRight, FolderOpen } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
@@ -116,12 +116,18 @@ function Projects() {
           <ul className="mt-3 flex flex-col gap-3">
             {projects.map((p) => (
               <li key={p.id}>
-                <Card>
+                <Card className="relative transition-colors hover:border-primary/40 focus-within:border-primary/40">
                   <CardHeader>
-                    <CardTitle className="break-words">
-                      <Link to="/projects/$id" params={{ id: p.id }} className="underline-offset-4 hover:underline">
+                    <CardTitle className="flex items-center justify-between gap-3 break-words">
+                      <Link
+                        to="/projects/$id"
+                        params={{ id: p.id }}
+                        aria-label={`${t('projects.open')}: ${p.name}`}
+                        className="min-w-0 break-words after:absolute after:inset-0 after:content-['']"
+                      >
                         {p.name}
                       </Link>
+                      <ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
                     </CardTitle>
                     <CardDescription className="line-clamp-2 break-words">{p.idea}</CardDescription>
                   </CardHeader>
@@ -129,7 +135,7 @@ function Projects() {
                     <span className="text-xs text-muted-foreground">
                       {t('projects.created')} {formatDate(p.created_at, locale)}
                     </span>
-                    <Button variant="ghost" size="sm" onClick={() => void onArchive(p.id)}>
+                    <Button variant="ghost" size="sm" className="relative z-10" onClick={() => void onArchive(p.id)}>
                       {t('projects.archive')}
                     </Button>
                   </CardContent>
