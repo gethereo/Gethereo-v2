@@ -233,5 +233,9 @@
   "build.error.ai_truncated": "The code writer ran out of room and cut its answer",
   "build.title.change": "Change your project",
   "build.subtitle.change": "Describe what you want different. It is applied to your latest version, then built and checked again. You see the cost first.",
-  "build.steps": "Steps"
+  "build.steps": "Steps",
+  "nav.theme": "Theme",
+  "theme.system": "Match device",
+  "theme.light": "Light",
+  "theme.dark": "Dark"
 }

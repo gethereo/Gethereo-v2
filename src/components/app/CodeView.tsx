@@ -3,6 +3,7 @@ import { Download, FileText, Folder } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { useLocale, useT } from '~/i18n/context'
 import { formatDate } from '~/lib/format'
+import { highlight, langOf } from '~/lib/highlight'
 import { createZip, treeRows, zipName } from '~/lib/zip'
 import { getVersionFiles, type FileView, type VersionView } from '~/server/builds'
 
@@ -50,7 +51,7 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
   const files = typeof loaded === 'object' ? loaded.files : []
   const rows = useMemo(() => treeRows(files.map((f) => f.path)), [files])
   const current = files.find((f) => f.path === path)
-  const lines = useMemo(() => (current ? current.content.split('\n') : []), [current])
+  const lines = useMemo(() => (current ? highlight(current.content, langOf(current.path)) : []), [current])
 
   if (versions.length === 0) return <p className="mt-6 rounded-md bg-surface-subtle p-4 text-sm text-muted-foreground">{t('code.empty')}</p>
 
@@ -157,7 +158,11 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
               {lines.map((line, i) => (
                 <div key={i} className="flex">
                   <span aria-hidden className="w-10 shrink-0 select-none pr-3 text-right text-muted-foreground">{i + 1}</span>
-                  <code className="whitespace-pre pr-3">{line || ' '}</code>
+                  <code className="whitespace-pre pr-3">
+                    {line.length === 0
+                      ? ' '
+                      : line.map((tok, j) => (tok.kind === 'plain' ? tok.text : <span key={j} className={`tok-${tok.kind}`}>{tok.text}</span>))}
+                  </code>
                 </div>
               ))}
             </pre>

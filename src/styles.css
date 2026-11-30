@@ -28,13 +28,19 @@
   --warning-subtle: #fff6e5;
   --danger: #b91c1c;
   --danger-subtle: #fdecec;
+  --tok-comment: #6b7280;
+  --tok-string: #0f766e;
+  --tok-keyword: #6d28d9;
+  --tok-number: #b45309;
+  --tok-tag: #be123c;
+  --tok-punct: #6b7280;
   --radius-sm-px: 6px;
   --radius-md-px: 10px;
   --radius-lg-px: 14px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --background: #0b0b0f;
     --foreground: #f2f2f5;
     --card: #121218;
@@ -58,7 +64,45 @@
     --warning-subtle: #2a2008;
     --danger: #f87171;
     --danger-subtle: #2d1212;
+    --tok-comment: #8b93a1;
+    --tok-string: #5eead4;
+    --tok-keyword: #c4b5fd;
+    --tok-number: #fbbf24;
+    --tok-tag: #fda4af;
+    --tok-punct: #8b93a1;
   }
+}
+
+:root[data-theme='dark'] {
+  --background: #0b0b0f;
+  --foreground: #f2f2f5;
+  --card: #121218;
+  --card-foreground: #f2f2f5;
+  --surface-subtle: #16161d;
+  --primary: #8b8cf8;
+  --primary-foreground: #0b0b0f;
+  --accent-subtle: #1e1f3a;
+  --secondary: #181820;
+  --secondary-foreground: #f2f2f5;
+  --muted: #16161d;
+  --muted-foreground: #a0a0ac;
+  --accent: #1e1f3a;
+  --accent-foreground: #f2f2f5;
+  --border: #25252e;
+  --input: #34343f;
+  --ring: #8b8cf8;
+  --success: #4ade80;
+  --success-subtle: #10261a;
+  --warning: #fbbf24;
+  --warning-subtle: #2a2008;
+  --danger: #f87171;
+  --danger-subtle: #2d1212;
+  --tok-comment: #8b93a1;
+  --tok-string: #5eead4;
+  --tok-keyword: #c4b5fd;
+  --tok-number: #fbbf24;
+  --tok-tag: #fda4af;
+  --tok-punct: #8b93a1;
 }
 
 @theme inline {
@@ -95,6 +139,8 @@
 @layer base {
   * { border-color: var(--border); }
   html { color-scheme: light dark; }
+  :root[data-theme='light'] { color-scheme: light; }
+  :root[data-theme='dark'] { color-scheme: dark; }
   body {
     background: var(--background);
     color: var(--foreground);
@@ -107,3 +153,10 @@
     * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
 }
+
+.tok-comment { color: var(--tok-comment); font-style: italic; }
+.tok-string { color: var(--tok-string); }
+.tok-keyword { color: var(--tok-keyword); }
+.tok-number { color: var(--tok-number); }
+.tok-tag { color: var(--tok-tag); }
+.tok-punct { color: var(--tok-punct); }
