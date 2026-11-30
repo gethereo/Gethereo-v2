@@ -165,5 +165,14 @@
   "admin.usage": "Daytona usage (before / after)",
   "admin.usage.none": "not available",
   "admin.recent.empty": "No builds yet.",
-  "projects.open": "Open"
+  "projects.open": "Open",
+  "build.error.sandbox_rejected": "The sandbox service rejected our request",
+  "build.error.sandbox_unauthorized": "The sandbox service refused our key",
+  "build.error.sandbox_quota": "The sandbox service has no credit left",
+  "build.error.sandbox_rate_limited": "The sandbox service is busy, try again soon",
+  "build.error.sandbox_start_timeout": "The sandbox took too long to start",
+  "build.error.sandbox_start_failed": "The sandbox failed to start",
+  "build.error.sandbox_network": "We could not reach the sandbox service",
+  "build.error.detail": "Technical detail",
+  "build.error.nocharge": "Nothing was charged."
 }

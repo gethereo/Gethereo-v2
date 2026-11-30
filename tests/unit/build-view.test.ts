@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deriveSteps, describeError, receiptText } from '../../src/lib/build-view'
+import { deriveSteps, describeError, lastDetail, receiptText } from '../../src/lib/build-view'
 
 const ev = (seq: number, id: string, state: string, extra = {}) => ({ seq, type: 'check', payload: { id, state, ...extra } })
 const state = (steps: ReturnType<typeof deriveSteps>) => steps.map((s) => `${s.id}:${s.state}`).join(' ')
@@ -62,5 +62,24 @@ describe('receiptText', () => {
     expect(text).toMatch(/refunded\s+2/)
     expect(text).toMatch(/charged\s+0/)
     expect(text).toContain('75s')
+  })
+})
+
+describe('provider errors on the receipt', () => {
+  it('knows every sandbox error code', () => {
+    for (const k of ['sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network'])
+      expect(describeError(k).key).toBe(k)
+  })
+  it('marks the sandbox step failed for these codes', () => {
+    expect(deriveSteps({ status: 'failed', stepIndex: 0, errorCode: 'sandbox_rejected' }, [])[0]?.state).toBe('failed')
+  })
+  it('finds the latest technical detail', () => {
+    expect(lastDetail([{ type: 'log', payload: { detail: 'old' } }, { type: 'status', payload: {} }, { type: 'log', payload: { detail: 'HTTP 400: nope' } }])).toBe('HTTP 400: nope')
+    expect(lastDetail([])).toBeUndefined()
+  })
+  it('the copied receipt carries the error and the detail', () => {
+    const text = receiptText({ id: 'abcdef12', status: 'failed', estimated: 2, reserved: 2, charged: 0, refunded: 2, sandboxSeconds: 0, steps: [], errorCode: 'sandbox_rejected', detail: 'http_error: HTTP 400: nope' })
+    expect(text).toContain('error      sandbox_rejected')
+    expect(text).toContain('detail     http_error: HTTP 400: nope')
   })
 })

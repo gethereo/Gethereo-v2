@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { DaytonaError, WORKDIR, createDaytonaProvider, shellQuote, toolboxBase } from '../../src/server/sandbox/daytona'
 import { selectProvider, isSandboxReady } from '../../src/server/sandbox/provider'
-import { SandboxUnavailableError } from '../../src/server/sandbox/types'
+import { SandboxProviderError, SandboxUnavailableError, sandboxErrorCode, sandboxErrorDetail } from '../../src/server/sandbox/types'
 import { estimateSandboxUsd } from '../../src/server/config/pricing'
 import { LIMITS } from '../../src/server/config/limits'
 
 const KEY = 'dtn_test_key_0123456789abcdef'
-const OPTS = { ttlMs: LIMITS.sandbox.ttlMs, memoryMb: LIMITS.sandbox.memoryMb, vcpus: LIMITS.sandbox.vcpus }
+const OPTS = { ttlMs: LIMITS.sandbox.ttlMs, memoryMb: LIMITS.sandbox.memoryMb, vcpus: LIMITS.sandbox.vcpus, snapshot: LIMITS.sandbox.snapshot }
 
 interface Call { method: string; url: string; headers: Record<string, string>; body: unknown }
 
@@ -51,21 +51,53 @@ describe('Daytona provider', () => {
     const create = fx.calls.find((c) => c.method === 'POST' && c.url.endsWith('/sandbox'))!
     expect(create.headers.authorization).toBe(`Bearer ${KEY}`)
     expect(create.body).toEqual({
-      cpu: LIMITS.sandbox.vcpus, memory: 2, disk: LIMITS.sandbox.diskGb,
+      snapshot: LIMITS.sandbox.snapshot,
       autoStopInterval: LIMITS.sandbox.autoStopMinutes, autoDeleteInterval: 0,
       ttlMinutes: Math.ceil(LIMITS.sandbox.ttlMs / 60_000), public: false, labels: { app: 'gethereo-v2' },
     })
     expect(JSON.stringify(create.body)).not.toContain(KEY)
+    // Daytona rejects custom sizes unless an image is given, so we must pick a preset and send no size fields.
+    expect(create.body).not.toHaveProperty('cpu')
+    expect(create.body).not.toHaveProperty('memory')
+    expect(create.body).not.toHaveProperty('disk')
     expect(fx.calls.filter((c) => c.url.endsWith('/sandbox/sbx-1') && c.method === 'GET').length).toBe(3)
   })
 
-  it('maps a rejected key or empty credit to "unavailable" and never leaks the key', async () => {
-    for (const status of [401, 403, 402, 429]) {
+  it('keeps the real reason: status, short message, stable code, and never the key', async () => {
+    const cases: [number, string][] = [[401, 'sandbox_unauthorized'], [403, 'sandbox_unauthorized'], [402, 'sandbox_quota'], [429, 'sandbox_rate_limited'], [400, 'sandbox_rejected'], [422, 'sandbox_rejected'], [500, 'sandbox_error']]
+    for (const [status, code] of cases) {
       const fx = fakeDaytona({ createStatus: status })
       const err = await provider(fx).create(OPTS).catch((e: unknown) => e)
-      expect(err).toBeInstanceOf(SandboxUnavailableError)
+      expect(err).toBeInstanceOf(SandboxProviderError)
+      expect(sandboxErrorCode(err)).toBe(code)
+      expect(sandboxErrorDetail(err)).toContain(`HTTP ${status}`)
       expect(String((err as Error).message)).not.toContain(KEY)
+      expect(JSON.stringify(sandboxErrorDetail(err))).not.toContain(KEY)
     }
+  })
+
+  it('includes the provider message in the detail, scrubbed', async () => {
+    const f = (async (u: string | URL, i?: RequestInit) =>
+      String(u).endsWith('/sandbox') && i?.method === 'POST'
+        ? new Response('Cannot specify resources when using a snapshot. token=abcdefghijklmnop', { status: 400 })
+        : new Response('{}', { status: 404 })) as typeof fetch
+    const err = await createDaytonaProvider({ apiKey: KEY, fetchImpl: f }).create(OPTS).catch((e: unknown) => e)
+    const detail = sandboxErrorDetail(err)!
+    expect(detail).toContain('Cannot specify resources')
+    expect(detail).not.toContain('abcdefghijklmnop')
+  })
+
+  it('a network failure becomes sandbox_network', async () => {
+    const f = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
+    const err = await createDaytonaProvider({ apiKey: KEY, fetchImpl: f }).create(OPTS).catch((e: unknown) => e)
+    expect(sandboxErrorCode(err)).toBe('sandbox_network')
+  })
+
+  it('maps start failures and timeouts to their own codes', () => {
+    expect(sandboxErrorCode(new DaytonaError('start_timeout'))).toBe('sandbox_start_timeout')
+    expect(sandboxErrorCode(new DaytonaError('start_failed'))).toBe('sandbox_start_failed')
+    expect(sandboxErrorCode(new SandboxUnavailableError())).toBe('sandbox_unavailable')
+    expect(sandboxErrorCode(new Error('weird'))).toBe('sandbox_error')
   })
 
   it('deletes a sandbox that never starts', async () => {
@@ -164,9 +196,10 @@ describe('helpers', () => {
     expect(isSandboxReady({ DAYTONA_API_KEY: KEY })).toBe(true)
   })
   it('estimates the sandbox price from list prices', () => {
-    const size = { vcpus: 2, memoryGib: 2, diskGib: 3 }
-    expect(estimateSandboxUsd(3600, size)).toBeCloseTo(2 * 0.0504 + 2 * 0.0162, 6)
-    expect(estimateSandboxUsd(180, size)).toBeCloseTo((2 * 0.0504 + 2 * 0.0162) / 20, 6)
+    const size = { vcpus: 2, memoryGib: 4, diskGib: 8 }
+    const perHour = 2 * 0.0504 + 4 * 0.0162 + 3 * 0.000108
+    expect(estimateSandboxUsd(3600, size)).toBeCloseTo(perHour, 6)
+    expect(estimateSandboxUsd(180, size)).toBeCloseTo(perHour / 20, 6)
     expect(estimateSandboxUsd(-5, size)).toBe(0)
     expect(estimateSandboxUsd(3600, { vcpus: 0, memoryGib: 0, diskGib: 10 })).toBeCloseTo(5 * 0.000108, 6)
   })

@@ -3,6 +3,7 @@ import { LIMITS } from './config/limits'
 import { estimateSandboxUsd } from './config/pricing'
 import { getEnv } from './env'
 import { DaytonaClient, DAYTONA_API_URL, createDaytonaProvider } from './sandbox/daytona'
+import { sandboxErrorDetail } from './sandbox/types'
 import { scrubSecrets } from './scrub'
 import { requireUser } from './supabase'
 
@@ -75,7 +76,7 @@ export const runSandboxCheck = createServerFn({ method: 'POST' }).handler(async 
       steps.push({ name, ok: true, ms: Date.now() - t0, note: note?.(v) })
       return v
     } catch (err) {
-      steps.push({ name, ok: false, ms: Date.now() - t0, note: scrubSecrets(err instanceof Error ? err.message : 'error') })
+      steps.push({ name, ok: false, ms: Date.now() - t0, note: scrubSecrets(sandboxErrorDetail(err) ?? 'error') })
       return undefined
     }
   }
@@ -87,7 +88,7 @@ export const runSandboxCheck = createServerFn({ method: 'POST' }).handler(async 
   let deleted = false
   try {
     const created = await step('create', () =>
-      client.createSandbox({ ttlMs: 10 * 60_000, memoryMb: LIMITS.sandbox.memoryMb, vcpus: LIMITS.sandbox.vcpus, diskGb: LIMITS.sandbox.diskGb, autoStopMinutes: LIMITS.sandbox.autoStopMinutes }),
+      client.createSandbox({ ttlMs: 10 * 60_000, memoryMb: LIMITS.sandbox.memoryMb, vcpus: LIMITS.sandbox.vcpus, snapshot: LIMITS.sandbox.snapshot, autoStopMinutes: LIMITS.sandbox.autoStopMinutes }),
     )
     if (created) {
       sandboxId = created.id

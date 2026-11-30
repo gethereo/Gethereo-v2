@@ -5,7 +5,7 @@ import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
-import { deriveSteps, describeError, isFinalStatus, receiptText, type StepView } from '~/lib/build-view'
+import { deriveSteps, describeError, isFinalStatus, lastDetail, receiptText, type StepView } from '~/lib/build-view'
 import { formatDate } from '~/lib/format'
 import { advanceProjectBuild, getBuildLive, startBuild, stopBuild, type BuildView, type EventView } from '~/server/builds'
 
@@ -177,6 +177,7 @@ export function BuildPanel({ projectId, initial }: Props) {
           <Receipt
             build={build}
             steps={steps}
+            detail={lastDetail(events)}
             when={formatDate(build.startedAt, locale)}
             onCopy={async () => {
               try {
@@ -184,6 +185,7 @@ export function BuildPanel({ projectId, initial }: Props) {
                   receiptText({
                     id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
                     charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
+                    errorCode: build.errorCode, detail: lastDetail(events),
                   }),
                 )
                 setCopied(true)
@@ -229,7 +231,7 @@ function StepRow({ step }: { step: StepView }) {
   )
 }
 
-function Receipt({ build, steps, when, onCopy, copied }: { build: BuildView; steps: StepView[]; when: string; onCopy: () => void; copied: boolean }) {
+function Receipt({ build, steps, detail, when, onCopy, copied }: { build: BuildView; steps: StepView[]; detail?: string; when: string; onCopy: () => void; copied: boolean }) {
   const t = useT()
   const err = describeError(build.errorCode)
   const tone = build.status === 'succeeded' ? 'text-success border-success' : build.status === 'stopped' ? 'text-muted-foreground border-border' : 'text-danger border-danger'
@@ -266,9 +268,18 @@ function Receipt({ build, steps, when, onCopy, copied }: { build: BuildView; ste
         </div>
       </dl>
       {build.errorCode && (
-        <p className="mt-3 border-t border-dashed pt-3 font-sans text-sm text-danger">
-          {t(`build.error.${err.key}` as MessageKey)}{err.step ? `: ${t(`build.step.${err.step}` as MessageKey)}` : ''}
-        </p>
+        <div className="mt-3 border-t border-dashed pt-3 font-sans text-sm">
+          <p role="alert" className="text-danger">
+            {t(`build.error.${err.key}` as MessageKey)}{err.step ? `: ${t(`build.step.${err.step}` as MessageKey)}` : ''}.
+            {build.chargedCredits === 0 ? ` ${t('build.error.nocharge')}` : ''}
+          </p>
+          {detail && (
+            <details className="mt-2">
+              <summary className="cursor-pointer text-xs text-muted-foreground">{t('build.error.detail')}</summary>
+              <pre className="num mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-card p-2 text-xs">{detail}</pre>
+            </details>
+          )}
+        </div>
       )}
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed pt-3">
         <span className={`rounded-sm border px-2 py-0.5 text-xs font-semibold tracking-wide ${tone}`}>

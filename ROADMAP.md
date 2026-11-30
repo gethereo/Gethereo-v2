@@ -54,13 +54,13 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [x] Browser bundle scan: no server key names in code sent to browsers (`npm run bundle-scan`)
 - [ ] Apply `block-3.sql` and `block-3b.sql` in Supabase (owner, in that order)
 - [ ] Owner: add yourself as admin (one SQL line) and run the quick check on beta; report the numbers
-- [ ] **Proof against real Daytona**: quick check passes and the sandbox is verified deleted
+- [ ] **Proof against real Daytona**: quick check passes and the sandbox is verified deleted. (First real build failed with "sandbox could not start", 0 s, fully refunded. Cause found in Daytona's docs: the request sent cpu/memory/disk without an image. Fixed by using the `daytona-medium` preset; the real error text now shows on the receipt and in the server logs.)
 - [ ] **Proof of a real starter build** on beta (all five checks pass on Daytona), with measured real cost recorded in the cost note below
 - [ ] Live preview of the scaffold (auth-gated, short TTL): deferred, needs a signed preview-link flow
 - Block 3 stays open until the three proof items above are done.
 
 ### Daytona cost note (to be filled with measurements)
-Verified on the official pricing and billing pages (2026-11-30): $200 free compute for new accounts, no credit card for the free trial, billed per second on reserved resources: vCPU $0.0504/h, memory $0.0162/GiB/h, storage $0.000108/GiB/h (first 5 GiB free). Our planned sandbox (2 vCPU, 2 GiB) is about $0.133/h, which is about $0.0022 per minute, so a 3-minute build is about $0.007 by that formula (estimate, not a measurement). Tier 1 (email verified) pool: 10 vCPU / 10 GiB RAM / 30 GiB disk in total, so about 5 sandboxes of our size at once. The npm registry is reachable on every tier. Free credits have an expiry date: the owner checks it in the Daytona Wallet ("See breakdown and expiration") and writes it here.
+Verified on the official pricing and billing pages (2026-11-30): $200 free compute for new accounts, no credit card for the free trial, billed per second on reserved resources: vCPU $0.0504/h, memory $0.0162/GiB/h, storage $0.000108/GiB/h (first 5 GiB free). Our sandbox uses Daytona's `daytona-medium` preset (2 vCPU, 4 GiB RAM, 8 GiB disk; custom sizes are only allowed with an image, which is why the first real build was rejected). By list price that is about $0.166/h, about $0.0028 per minute, so a 3-minute build is about $0.008 (estimate, not a measurement). Tier 1 (email verified) pool: 10 vCPU / 10 GiB RAM / 30 GiB disk in total, so about 5 sandboxes of our size at once. The npm registry is reachable on every tier. Free credits have an expiry date: the owner checks it in the Daytona Wallet ("See breakdown and expiration") and writes it here.
 - Measure: after the first real builds, compare our per-build sandbox seconds with the Daytona Spending page, then record here: credit balance at start, credit used per build (average), builds left, expiry date.
 - Stop rule: when less than $20 of free credit remains, pause and ask the owner (no automatic card charge is set up, and none will be added without approval).
 
@@ -73,6 +73,20 @@ Verified on the official pricing and billing pages (2026-11-30): $200 free compu
 - [ ] Chat UI: idea in, timeline and preview out
 - [ ] Per-build cost ledger (tokens, model cost, sandbox seconds, credits)
 - [ ] Full refund on failure / stop / timeout
+
+## Block 4B — Product interface (chat, live progress, code, preview) and theme
+Goal: the place where people spend their time must feel premium and trustworthy, built to `docs/DESIGN.md`. No comparison claims anywhere in the product or docs; the quality bar is the owner's review on a real phone. Today's project page is a scaffold (idea card plus a test build panel); this block replaces it.
+- [ ] Chat-based flow: one conversation per project (idea first, then follow-up requests), messages stored per project, composer with the cost shown before sending, one primary action, keyboard-aware on phones
+- [ ] Live generation progress inside the conversation: streamed steps (plan, files written, install, checks, fix rounds 1 to 3) as they really happen, with the Build Receipt closing each build; stop button always reachable
+- [ ] File tree and code viewer: read-only first, syntax highlighting, search, copy file, download, shows exactly what was built per version
+- [ ] Live preview in an iframe: auth-gated signed preview link from the sandbox, short TTL, loading and error states, device-width toggle on desktop, full-bleed on phones, open-in-new-tab
+- [ ] Phone-first layout: chat, preview and code as switchable panes (bottom tab bar), sheets instead of dialogs, thumb-reachable actions; split view from tablet width up
+- [ ] Versions: version list, open any version in preview and code, restore, compare summary
+- [ ] Entry experience: landing idea box continues straight into the first build; empty, error, loading and offline states everywhere
+- [ ] Theme: DESIGN.md tokens fully applied, light and dark with a manual toggle, restrained motion with `prefers-reduced-motion` support
+- [ ] Performance and accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom), EN/TR copy fits
+- [ ] Owner review on a real phone, with a list of changes before this block is closed
+Depends on: Block 4 (AI generation) for real content, and the signed preview link flow (Block 3 deferred item). Block 8 then only covers the remaining polish.
 
 ## Block 5 — Auto-fix loop and versions
 - [ ] Fixer: failure logs → patch, max 3 rounds

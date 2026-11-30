@@ -34,6 +34,8 @@ export interface CreateSandboxOptions {
   ttlMs: number
   memoryMb: number
   vcpus: number
+  /** Provider image preset that has exactly this size (Daytona only allows custom sizes with an image). */
+  snapshot?: string
 }
 
 export type SandboxProviderName = 'unavailable' | 'daytona' | 'e2b'
@@ -51,4 +53,40 @@ export class SandboxUnavailableError extends Error {
   constructor() {
     super('sandbox_unavailable')
   }
+}
+
+/** A failure reported by a sandbox provider. `code` is stable, `detail` is a short scrubbed message from the provider. */
+export class SandboxProviderError extends Error {
+  constructor(
+    readonly code: string,
+    readonly status?: number,
+    readonly detail?: string,
+  ) {
+    super(`sandbox_${code}${status ? `_${status}` : ''}`)
+  }
+}
+
+/** Turns any provider failure into the stable error code stored on the build. */
+export function sandboxErrorCode(err: unknown): string {
+  if (err instanceof SandboxUnavailableError) return 'sandbox_unavailable'
+  if (err instanceof SandboxProviderError) {
+    switch (err.code) {
+      case 'unauthorized': return 'sandbox_unauthorized'
+      case 'quota': return 'sandbox_quota'
+      case 'rate_limited': return 'sandbox_rate_limited'
+      case 'start_timeout': return 'sandbox_start_timeout'
+      case 'start_failed': return 'sandbox_start_failed'
+      case 'network_error': return 'sandbox_network'
+      case 'http_error': return err.status === 400 || err.status === 422 ? 'sandbox_rejected' : 'sandbox_error'
+    }
+  }
+  return 'sandbox_error'
+}
+
+export function sandboxErrorDetail(err: unknown): string | undefined {
+  if (err instanceof SandboxProviderError) {
+    const parts = [err.code, err.status ? `HTTP ${err.status}` : '', err.detail ?? ''].filter(Boolean)
+    return parts.join(': ')
+  }
+  return err instanceof Error ? err.message : undefined
 }

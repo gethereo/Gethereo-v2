@@ -56,7 +56,7 @@ export function describeError(code: string | null): { key: string; step?: CheckS
     return { key: 'check_failed', step: (STEP_IDS as readonly string[]).includes(id) ? (id as CheckStepId) : undefined }
   }
   if (code.startsWith('files_rejected')) return { key: 'files_rejected' }
-  const known = ['sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'build_time_limit', 'internal_error']
+  const known = ['sandbox_unavailable', 'sandbox_error', 'sandbox_lost', 'sandbox_write_failed', 'sandbox_rejected', 'sandbox_unauthorized', 'sandbox_quota', 'sandbox_rate_limited', 'sandbox_start_timeout', 'sandbox_start_failed', 'sandbox_network', 'build_time_limit', 'internal_error']
   return { key: known.includes(code) ? code : 'unknown' }
 }
 
@@ -69,6 +69,8 @@ export function receiptText(input: {
   refunded: number
   sandboxSeconds: number
   steps: StepView[]
+  errorCode?: string | null
+  detail?: string
 }): string {
   const pad = (s: string, n: number) => s.padEnd(n, ' ')
   const lines = [`Gethereo build ${input.id.slice(0, 8)}  ${input.status}`, '']
@@ -79,5 +81,16 @@ export function receiptText(input: {
   lines.push('', `${pad('estimated', 10)} ${input.estimated}`, `${pad('reserved', 10)} ${input.reserved}`,
     `${pad('charged', 10)} ${input.charged}`, `${pad('refunded', 10)} ${input.refunded}`,
     `${pad('sandbox', 10)} ${input.sandboxSeconds}s`)
+  if (input.errorCode) lines.push('', `error      ${input.errorCode}`)
+  if (input.detail) lines.push(`detail     ${input.detail}`)
   return lines.join('\n')
+}
+
+/** The most recent technical detail the runner recorded (for the receipt's "Details" line). */
+export function lastDetail(events: { type: string; payload: Record<string, unknown> }[]): string | undefined {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!
+    if (e.type === 'log' && typeof e.payload.detail === 'string') return e.payload.detail
+  }
+  return undefined
 }

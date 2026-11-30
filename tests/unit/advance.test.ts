@@ -3,6 +3,7 @@ import { advanceBuild, LEASE_SECONDS } from '../../src/server/builds/advance'
 import { LIMITS } from '../../src/server/config/limits'
 import { CHECKS } from '../../src/server/sandbox/checks'
 import { getScaffoldFiles } from '../../src/server/templates/scaffold'
+import { SandboxProviderError } from '../../src/server/sandbox/types'
 import { FakeSandbox, failingProvider, fakeProvider } from '../support/fakes'
 import { MemoryJobStore } from '../support/memory-job-store'
 
@@ -106,6 +107,25 @@ describe('advanceBuild', () => {
     const r = await advanceBuild({ provider: failingProvider, store, files }, 'b1')
     expect(r).toMatchObject({ state: 'done', status: 'failed', errorCode: 'sandbox_unavailable' })
     expect(store.settled[0]).toMatchObject({ actualCredits: 0, sandboxSeconds: 0 })
+  })
+
+  it('records the real reason when the sandbox service rejects the request, and refunds', async () => {
+    const store = new MemoryJobStore()
+    const provider = { name: 'daytona' as const, create: async () => { throw new SandboxProviderError('http_error', 400, 'Cannot specify resources') }, connect: async () => { throw new Error('x') }, destroy: async () => undefined }
+    const r = await advanceBuild({ provider, store, files }, 'b1')
+    expect(r).toMatchObject({ state: 'done', status: 'failed', errorCode: 'sandbox_rejected' })
+    expect(store.settled[0]).toMatchObject({ actualCredits: 0, sandboxSeconds: 0 })
+    const log = store.events.find((e) => e.type === 'log')
+    expect(log?.payload.detail).toContain('HTTP 400')
+    expect(log?.payload.detail).toContain('Cannot specify resources')
+  })
+
+  it('asks the provider for the preset size from the limits file', async () => {
+    const s = setup()
+    let asked: unknown
+    s.provider.create = async (o: unknown) => { asked = o; return s.sandbox }
+    await s.advance()
+    expect(asked).toMatchObject({ snapshot: LIMITS.sandbox.snapshot, ttlMs: LIMITS.sandbox.ttlMs })
   })
 
   it('rejects dangerous files before creating a sandbox', async () => {

@@ -5,7 +5,7 @@ import { estimateSandboxUsd } from '../config/pricing'
 import { CHECKS, runCheck } from '../sandbox/checks'
 import { checkFileSet } from '../sandbox/paths'
 import type { Sandbox, SandboxProvider } from '../sandbox/types'
-import { SandboxUnavailableError } from '../sandbox/types'
+import { sandboxErrorCode, sandboxErrorDetail } from '../sandbox/types'
 import { safeLog } from '../scrub'
 import type { AdvanceResult, BuildRecord, FilesProvider, JobStore } from './types'
 
@@ -114,9 +114,15 @@ async function setup(
       ttlMs: LIMITS.sandbox.ttlMs,
       memoryMb: LIMITS.sandbox.memoryMb,
       vcpus: LIMITS.sandbox.vcpus,
+      snapshot: LIMITS.sandbox.snapshot,
     })
   } catch (err) {
-    return finish('failed', err instanceof SandboxUnavailableError ? 'sandbox_unavailable' : 'sandbox_error')
+    const code = sandboxErrorCode(err)
+    const detail = safeLog(sandboxErrorDetail(err) ?? 'no detail', 400)
+    // The real reason goes to the timeline (shown on the receipt) and to the server logs. Never the key.
+    console.error('sandbox create FAILED', JSON.stringify({ code, detail }))
+    await emit('log', { reason: code, detail })
+    return finish('failed', code)
   }
   // Remember the sandbox BEFORE anything else can fail, so it can always be deleted.
   rec.sandboxId = sandbox.id

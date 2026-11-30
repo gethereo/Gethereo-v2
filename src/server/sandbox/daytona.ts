@@ -2,7 +2,7 @@ import { scrubSecrets } from '../scrub'
 import type {
   CreateSandboxOptions, ExecOptions, ExecResult, Sandbox, SandboxFile, SandboxProvider,
 } from './types'
-import { SandboxUnavailableError } from './types'
+import { SandboxProviderError } from './types'
 
 /**
  * Daytona provider, talking to Daytona's REST API with plain fetch (it runs on a Cloudflare Worker).
@@ -24,12 +24,23 @@ export interface DaytonaConfig {
   sleep?: (ms: number) => Promise<void>
 }
 
-export class DaytonaError extends Error {
+export class DaytonaError extends SandboxProviderError {
   constructor(
-    readonly code: 'unauthorized' | 'rate_limited' | 'quota' | 'not_found' | 'start_failed' | 'start_timeout' | 'http_error' | 'network_error',
-    readonly status?: number,
+    code: 'unauthorized' | 'rate_limited' | 'quota' | 'not_found' | 'start_failed' | 'start_timeout' | 'http_error' | 'network_error',
+    status?: number,
+    detail?: string,
   ) {
-    super(`daytona_${code}${status ? `_${status}` : ''}`)
+    super(code, status, detail)
+  }
+}
+
+/** A short, scrubbed excerpt of an error answer. Never includes request headers, so never the key. */
+async function excerpt(res: Response): Promise<string | undefined> {
+  try {
+    const text = (await res.text()).replace(/\s+/g, ' ').trim()
+    return text ? scrubSecrets(text).slice(0, 300) : undefined
+  } catch {
+    return undefined
   }
 }
 
@@ -77,19 +88,21 @@ export class DaytonaClient {
   }
 
   private async json<T>(res: Response): Promise<T> {
-    if (res.status === 401 || res.status === 403) throw new DaytonaError('unauthorized', res.status)
-    if (res.status === 429) throw new DaytonaError('rate_limited', 429)
-    if (res.status === 404) throw new DaytonaError('not_found', 404)
-    if (res.status === 402) throw new DaytonaError('quota', 402)
-    if (!res.ok) throw new DaytonaError('http_error', res.status)
+    if (!res.ok) {
+      const detail = await excerpt(res)
+      if (res.status === 401 || res.status === 403) throw new DaytonaError('unauthorized', res.status, detail)
+      if (res.status === 429) throw new DaytonaError('rate_limited', 429, detail)
+      if (res.status === 404) throw new DaytonaError('not_found', 404, detail)
+      if (res.status === 402) throw new DaytonaError('quota', 402, detail)
+      throw new DaytonaError('http_error', res.status, detail)
+    }
     return (await res.json()) as T
   }
 
-  async createSandbox(options: CreateSandboxOptions & { diskGb: number; autoStopMinutes: number }): Promise<SandboxInfo> {
+  async createSandbox(options: CreateSandboxOptions & { autoStopMinutes: number }): Promise<SandboxInfo> {
+    // Size comes from the preset (snapshot). Daytona rejects cpu/memory/disk unless an image is given.
     const body = {
-      cpu: options.vcpus,
-      memory: Math.ceil(options.memoryMb / 1024),
-      disk: options.diskGb,
+      ...(options.snapshot ? { snapshot: options.snapshot } : {}),
       autoStopInterval: options.autoStopMinutes,
       autoDeleteInterval: 0,
       ttlMinutes: Math.max(1, Math.ceil(options.ttlMs / 60_000)),
@@ -147,7 +160,7 @@ class DaytonaSandbox implements Sandbox {
         form.append(`files[${idx}].file`, new Blob([f.content]), f.path.split('/').pop() || 'file')
       })
       const res = await this.client.request(`${this.base}/files/bulk-upload`, { method: 'POST', body: form, timeoutMs: 60_000 })
-      if (!res.ok) throw new DaytonaError(res.status === 401 || res.status === 403 ? 'unauthorized' : 'http_error', res.status)
+      if (!res.ok) throw new DaytonaError(res.status === 401 || res.status === 403 ? 'unauthorized' : 'http_error', res.status, await excerpt(res))
     }
   }
 
@@ -165,8 +178,7 @@ class DaytonaSandbox implements Sandbox {
         // a little longer than the command's own limit so the sandbox reports the timeout first
         timeoutMs: options.timeoutMs + 15_000,
       })
-      if (res.status === 401 || res.status === 403) throw new DaytonaError('unauthorized', res.status)
-      if (!res.ok) throw new DaytonaError('http_error', res.status)
+      if (!res.ok) throw new DaytonaError(res.status === 401 || res.status === 403 ? 'unauthorized' : 'http_error', res.status, await excerpt(res))
       const data = (await res.json()) as { exitCode?: number; result?: string }
       const exitCode = typeof data.exitCode === 'number' ? data.exitCode : -1
       const elapsed = Date.now() - started
@@ -184,7 +196,7 @@ class DaytonaSandbox implements Sandbox {
   async readFile(path: string): Promise<string | null> {
     const res = await this.client.request(`${this.base}/files/download?path=${encodeURIComponent(`${WORKDIR}/${path}`)}`)
     if (res.status === 404) return null
-    if (!res.ok) throw new DaytonaError('http_error', res.status)
+    if (!res.ok) throw new DaytonaError('http_error', res.status, await excerpt(res))
     return await res.text()
   }
 
@@ -204,7 +216,6 @@ export function shellQuote(s: string): string {
 }
 
 export interface DaytonaProviderOptions extends DaytonaConfig {
-  diskGb?: number
   autoStopMinutes?: number
 }
 
@@ -218,7 +229,7 @@ export function createDaytonaProvider(opts: DaytonaProviderOptions): SandboxProv
     async create(options) {
       let info: SandboxInfo
       try {
-        info = await client.createSandbox({ ...options, diskGb: opts.diskGb ?? 3, autoStopMinutes: opts.autoStopMinutes ?? 5 })
+        info = await client.createSandbox({ ...options, autoStopMinutes: opts.autoStopMinutes ?? 5 })
       } catch (err) {
         throw toUnavailable(err)
       }
@@ -242,9 +253,8 @@ export function createDaytonaProvider(opts: DaytonaProviderOptions): SandboxProv
   }
 }
 
+/** Keeps the real reason (status and short message) instead of hiding it; a missing key is the only "unavailable". */
 function toUnavailable(err: unknown): Error {
-  if (err instanceof DaytonaError && (err.code === 'unauthorized' || err.code === 'quota' || err.code === 'rate_limited')) {
-    return new SandboxUnavailableError()
-  }
+  if (err instanceof SandboxProviderError) return err
   return err instanceof Error ? new Error(scrubSecrets(err.message)) : new Error('sandbox_error')
 }

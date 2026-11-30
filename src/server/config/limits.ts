@@ -20,9 +20,11 @@ export const LIMITS = {
   sandbox: {
     /** The sandbox is destroyed after this time even if our code forgets to kill it. */
     ttlMs: 20 * 60_000,
-    memoryMb: 2048,
+    /** Daytona preset: 2 vCPU, 4 GiB RAM, 8 GiB disk (custom sizes are only allowed with an image). */
+    snapshot: 'daytona-medium',
+    memoryMb: 4096,
     vcpus: 2,
-    diskGb: 3,
+    diskGb: 8,
     /** Daytona stops an idle sandbox after this many minutes (the hard stop is ttlMs). */
     autoStopMinutes: 5,
     /** How long a preview link stays open. */

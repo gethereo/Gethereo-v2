@@ -165,5 +165,14 @@
   "admin.usage": "Daytona kullanımı (önce / sonra)",
   "admin.usage.none": "mevcut değil",
   "admin.recent.empty": "Henüz build yok.",
-  "projects.open": "Aç"
+  "projects.open": "Aç",
+  "build.error.sandbox_rejected": "Sandbox servisi isteğimizi reddetti",
+  "build.error.sandbox_unauthorized": "Sandbox servisi anahtarımızı reddetti",
+  "build.error.sandbox_quota": "Sandbox servisinde kredi kalmadı",
+  "build.error.sandbox_rate_limited": "Sandbox servisi meşgul, biraz sonra tekrar dene",
+  "build.error.sandbox_start_timeout": "Sandbox başlaması çok uzun sürdü",
+  "build.error.sandbox_start_failed": "Sandbox başlatılamadı",
+  "build.error.sandbox_network": "Sandbox servisine ulaşılamadı",
+  "build.error.detail": "Teknik ayrıntı",
+  "build.error.nocharge": "Ücret alınmadı."
 }
