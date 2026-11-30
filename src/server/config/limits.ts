@@ -57,13 +57,14 @@ export const LIMITS = {
   /** Model calls. Every build has a hard budget; a call that would exceed it is not made. */
   ai: {
     requestTimeoutMs: 120_000,
-    plannerMaxOutputTokens: 1_500,
-    /** Output limits INCLUDE the hidden "thinking" tokens of reasoning models, so they are generous. */
+    /** The architect writes a short blueprint, never code. */
+    architectMaxOutputTokens: 1_200,
+    /** A short piece of advice from the architect after two failed repairs. */
+    adviceMaxOutputTokens: 500,
+    adviceFromRound: 3,
+    /** Output limits of the code worker (the model allows at most 16 000 output tokens). */
     coderMaxOutputTokens: 16_000,
     fixerMaxOutputTokens: 12_000,
-    /** Part of the output limit that a reasoning model may spend on thinking (measured: it counts towards the limit). */
-    coderReasoningTokens: 3_000,
-    fixerReasoningTokens: 3_000,
     /** Prompt + answer tokens, all calls of one build together. */
     maxTotalTokensPerBuild: 90_000,
     maxModelUsdPerBuild: 0.5,

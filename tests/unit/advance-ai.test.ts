@@ -11,7 +11,7 @@ import { MemoryJobStore } from '../support/memory-job-store'
 const starter = getScaffoldFiles('Shop')
 const APP_V1 = 'export default function App() { return <div>shop</div> }'
 const APP_V2 = 'export default function App() { return <main>fixed shop</main> }'
-const models = { planner: 'p/m', coder: 'c/m', fixer: 'f/m' }
+const models = { architect: 'arch/m', worker: 'work/m', chat: 'chat/m' }
 const FAIL = { exitCode: 1, stdout: 'error TS2322: bad', stderr: '', timedOut: false }
 const typecheck = CHECKS[1]!.command
 const install = CHECKS[0]!.command
@@ -39,7 +39,7 @@ describe('AI build', () => {
     const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
     const r = await s.run()
     expect(r).toMatchObject({ state: 'done', status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['p/m', 'c/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m'])
     expect(s.store.statuses).toEqual(expect.arrayContaining(['planning', 'generating', 'building', 'checking']))
     expect(s.sandbox.files.get('src/App.tsx')).toBe(APP_V1)
     expect(s.store.versions).toHaveLength(1)
@@ -108,7 +108,7 @@ describe('automatic repair rounds', () => {
     s.sandbox.script.set(typecheck, async () => (++typechecks === 1 ? FAIL : { exitCode: 0, stdout: 'ok', stderr: '', timedOut: false }))
     const r = await s.run()
     expect(r).toMatchObject({ status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['p/m', 'c/m', 'f/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m'])
     expect(s.sandbox.files.get('src/App.tsx')).toBe(APP_V2)
     expect(s.sandbox.commands.filter((c) => c === typecheck)).toHaveLength(2)
     expect(s.sandbox.commands.filter((c) => c === install)).toHaveLength(1)
@@ -119,12 +119,14 @@ describe('automatic repair rounds', () => {
   })
 
   it('gives up after 3 rounds, refunds everything and says how many were used', async () => {
-    const answers = [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), ...[1, 2, 3].map((i) => filesJson({ 'src/App.tsx': `// try ${i}\n${APP_V1}` }))]
+    // repairs 1 and 2: the worker alone; before repair 3 the architect gives one short piece of advice
+    const answers = [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), filesJson({ 'src/App.tsx': `// try 1\n${APP_V1}` }), filesJson({ 'src/App.tsx': `// try 2\n${APP_V1}` }), JSON.stringify({ advice: 'Check the prop types.' }), filesJson({ 'src/App.tsx': `// try 3\n${APP_V1}` })]
     const s = setup({ answers })
     s.sandbox.script.set(typecheck, FAIL)
     const r = await s.run()
     expect(r).toMatchObject({ status: 'failed', errorCode: 'check_failed:typecheck' })
-    expect(s.calls.filter((c) => c.model === 'f/m')).toHaveLength(LIMITS.maxFixRounds)
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m', 'work/m', 'arch/m', 'work/m'])
+    expect(s.calls.filter((c) => c.model === 'arch/m')).toHaveLength(2) // the blueprint and the one piece of advice
     expect(s.store.settled[0]).toMatchObject({ actualCredits: 0 })
     expect(s.store.settled[0]?.breakdown).toMatchObject({ fixRounds: 3 })
     expect(s.store.versions).toHaveLength(0)

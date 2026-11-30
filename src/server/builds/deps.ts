@@ -1,5 +1,5 @@
 import { createOpenRouter } from '../ai/openrouter'
-import { resolveModel } from '../config/models'
+import { resolveModels, type Models } from '../config/models'
 import type { createAdminClient } from '../db/admin'
 import { getOpenRouterUrl, type AppEnv } from '../env'
 import { selectProvider } from '../sandbox/provider'
@@ -13,12 +13,12 @@ export function isAiReady(env: AppEnv): boolean {
 }
 
 /** The model client and model names for chat (null when no key is set). */
-export function createAi(env: AppEnv): { client: ReturnType<typeof createOpenRouter>; models: { planner: string; coder: string; fixer: string } } | null {
+export function createAi(env: AppEnv): { client: ReturnType<typeof createOpenRouter>; models: Models } | null {
   const key = env.OPENROUTER_API_KEY?.trim()
   if (!key) return null
   return {
     client: createOpenRouter({ apiKey: key, url: getOpenRouterUrl(env) }),
-    models: { planner: resolveModel('planner', env), coder: resolveModel('coder', env), fixer: resolveModel('fixer', env) },
+    models: resolveModels(env),
   }
 }
 
@@ -35,7 +35,7 @@ export function buildAdvanceDeps(env: AppEnv, admin: NonNullable<ReturnType<type
     ai: key
       ? {
           client: createOpenRouter({ apiKey: key, url: getOpenRouterUrl(env) }),
-          models: { planner: resolveModel('planner', env), coder: resolveModel('coder', env), fixer: resolveModel('fixer', env) },
+          models: resolveModels(env),
         }
       : undefined,
   }

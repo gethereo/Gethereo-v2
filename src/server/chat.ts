@@ -65,7 +65,7 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
 
   let result: Awaited<ReturnType<typeof chatTurn>>
   try {
-    result = await chatTurn(ai.client, ai.models.planner, { idea: p.idea, files, history, message, opening })
+    result = await chatTurn(ai.client, ai.models.chat, { idea: p.idea, files, history, message, opening })
   } catch (err) {
     const code = err instanceof AiError ? err.code : 'ai_error'
     console.error('chat FAILED', JSON.stringify({ code, detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))

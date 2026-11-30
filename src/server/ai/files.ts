@@ -26,6 +26,11 @@ export function mergeFiles(base: SandboxFile[], answer: unknown): FilesResult {
     if (!isWritablePath(f.path)) return { ok: false, reason: `path_not_allowed:${f.path.slice(0, 60)}` }
     merged.set(f.path, f.content)
   }
+  return finalize(merged)
+}
+
+/** Sorts, checks the file caps and the entry files. */
+function finalize(merged: Map<string, string>): FilesResult {
   const files = [...merged.entries()].map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path))
   const check = checkFileSet(files)
   if (!check.ok) return { ok: false, reason: check.reason }
@@ -55,4 +60,33 @@ export function filesForPrompt(files: SandboxFile[], priority: string[] = []): s
     out.push(block)
   }
   return out.join('\n')
+}
+
+export const patchSchema = z.object({ path: z.string().min(1).max(LIMITS.output.maxPathLength), search: z.string().min(1).max(4_000), replace: z.string().max(8_000) })
+export const editAnswerSchema = z
+  .object({ files: z.array(fileSchema).max(LIMITS.output.maxFiles).optional(), patches: z.array(patchSchema).max(40).optional() })
+  .refine((a) => (a.files?.length ?? 0) + (a.patches?.length ?? 0) > 0)
+
+/**
+ * Applies a model answer made of search-and-replace patches and/or whole files over the current files.
+ * A patch must find its text exactly once, so a vague or stale patch is refused instead of guessing.
+ * Returns `patch_failed:<path>` reasons so the caller can ask once for whole files instead.
+ */
+export function mergeEdit(base: SandboxFile[], answer: unknown): FilesResult {
+  const parsed = editAnswerSchema.safeParse(answer)
+  if (!parsed.success) return { ok: false, reason: 'bad_shape' }
+  const current = new Map(base.map((f) => [f.path, f.content]))
+  for (const p of parsed.data.patches ?? []) {
+    if (!isWritablePath(p.path)) return { ok: false, reason: `path_not_allowed:${p.path.slice(0, 60)}` }
+    const text = current.get(p.path)
+    if (text === undefined) return { ok: false, reason: `patch_failed:${p.path.slice(0, 60)}` }
+    const first = text.indexOf(p.search)
+    if (first === -1 || text.indexOf(p.search, first + 1) !== -1) return { ok: false, reason: `patch_failed:${p.path.slice(0, 60)}` }
+    current.set(p.path, text.slice(0, first) + p.replace + text.slice(first + p.search.length))
+  }
+  for (const f of parsed.data.files ?? []) {
+    if (!isWritablePath(f.path)) return { ok: false, reason: `path_not_allowed:${f.path.slice(0, 60)}` }
+    current.set(f.path, f.content)
+  }
+  return finalize(current)
 }

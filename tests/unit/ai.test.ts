@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { AiError, UsageMeter, createOpenRouter, extractJson, parseChat } from '../../src/server/ai/openrouter'
-import { changedFiles, filesForPrompt, isWritablePath, mergeFiles } from '../../src/server/ai/files'
-import { editProject, fixProject, planProject, writeProject } from '../../src/server/ai/generate'
-import { DEFAULT_MODELS, resolveModel } from '../../src/server/config/models'
+import { changedFiles, filesForPrompt, isWritablePath, mergeEdit, mergeFiles } from '../../src/server/ai/files'
+import { designBlueprint, editProject, fixProject, writeProject } from '../../src/server/ai/generate'
+import { DEFAULT_MODELS, resolveModel, resolveModels } from '../../src/server/config/models'
 import { LIMITS } from '../../src/server/config/limits'
 import { getScaffoldFiles } from '../../src/server/templates/scaffold'
 import { SPEC, fakeAi, filesJson } from '../support/fake-ai'
 
 const KEY = 'sk-or-v1-' + 'k'.repeat(30)
-const models = { planner: 'p/m', coder: 'c/m', fixer: 'f/m' }
+const models = { architect: 'arch/m', worker: 'work/m', chat: 'chat/m' }
 const starter = getScaffoldFiles('Demo')
 const ctx = (answers: Parameters<typeof fakeAi>[0]) => {
   const f = fakeAi(answers)
@@ -98,13 +98,33 @@ describe('UsageMeter', () => {
 
 describe('models', () => {
   it('uses the defaults and accepts only well-formed overrides', () => {
-    expect(resolveModel('coder', {})).toBe(DEFAULT_MODELS.coder)
-    expect(resolveModel('coder', { MODEL_CODER: 'vendor/some-model:free' })).toBe('vendor/some-model:free')
-    expect(resolveModel('coder', { MODEL_CODER: 'not a model id; rm -rf' })).toBe(DEFAULT_MODELS.coder)
-    expect(resolveModel('planner', { MODEL_PLANNER: '  ' })).toBe(DEFAULT_MODELS.planner)
+    expect(resolveModel('worker', {})).toBe(DEFAULT_MODELS.worker)
+    expect(resolveModel('worker', { MODEL_WORKER: 'vendor/some-model:free' })).toBe('vendor/some-model:free')
+    expect(resolveModel('worker', { MODEL_WORKER: 'not a model id; rm -rf' })).toBe(DEFAULT_MODELS.worker)
+    expect(resolveModel('architect', { MODEL_ARCHITECT: '  ' })).toBe(DEFAULT_MODELS.architect)
+    expect(resolveModels({ MODEL_CHAT: 'v/chat' })).toEqual({ ...DEFAULT_MODELS, chat: 'v/chat' })
   })
-  it('model names do not mention the tool brand', () => {
-    expect(JSON.stringify(DEFAULT_MODELS).toLowerCase()).not.toContain('claude')
+  it('only the architect is an expensive model; writing, editing, repairing and chatting use the cheap worker', () => {
+    expect(DEFAULT_MODELS.worker).toBe('deepseek/deepseek-chat')
+    expect(DEFAULT_MODELS.chat).toBe('deepseek/deepseek-chat')
+    expect(DEFAULT_MODELS.architect).not.toBe(DEFAULT_MODELS.worker)
+  })
+  it('the models named here are not the ones that expire on 2026-12-01', () => {
+    expect(JSON.stringify(DEFAULT_MODELS)).not.toContain('gemini-2.5')
+  })
+  it('the model ids are the only place in the source that spells the vendor model family', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs')
+    const { join } = await import('node:path')
+    const hits: string[] = []
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name)
+        if (statSync(full).isDirectory()) walk(full)
+        else if (/\.(ts|tsx|json)$/.test(name) && /claude/i.test(readFileSync(full, 'utf8'))) hits.push(full.replace(/^.*\/src\//, 'src/'))
+      }
+    }
+    walk(join(process.cwd(), 'src'))
+    expect(hits).toEqual(['src/server/config/models.ts'])
   })
 })
 
@@ -139,46 +159,116 @@ describe('file rules', () => {
   })
 })
 
-describe('generation', () => {
-  it('plans a project from an idea, with the idea fenced as data', async () => {
+describe('mergeEdit (patches)', () => {
+  const app = (content: string) => starter.map((f) => (f.path === 'src/App.tsx' ? { ...f, content } : f))
+  it('applies a patch that matches exactly once', () => {
+    const r = mergeEdit(app('const a = 1\nconst b = 2\n'), { patches: [{ path: 'src/App.tsx', search: 'const b = 2', replace: 'const b = 3' }] })
+    expect(r.ok && r.files.find((f) => f.path === 'src/App.tsx')?.content).toBe('const a = 1\nconst b = 3\n')
+  })
+  it('refuses a patch whose text is missing, ambiguous or in a forbidden file', () => {
+    const base = app('x = 1\nx = 1\n')
+    expect(mergeEdit(base, { patches: [{ path: 'src/App.tsx', search: 'nope', replace: 'y' }] })).toEqual({ ok: false, reason: 'patch_failed:src/App.tsx' })
+    expect(mergeEdit(base, { patches: [{ path: 'src/App.tsx', search: 'x = 1', replace: 'y' }] })).toEqual({ ok: false, reason: 'patch_failed:src/App.tsx' })
+    expect(mergeEdit(base, { patches: [{ path: 'package.json', search: '{', replace: '{ }' }] })).toEqual({ ok: false, reason: 'path_not_allowed:package.json' })
+    expect(mergeEdit(base, { patches: [{ path: 'src/Missing.tsx', search: 'a', replace: 'b' }] })).toEqual({ ok: false, reason: 'patch_failed:src/Missing.tsx' })
+  })
+  it('mixes patches with whole files, and refuses an empty answer', () => {
+    const r = mergeEdit(app('v = 1'), { patches: [{ path: 'src/App.tsx', search: 'v = 1', replace: 'v = 2' }], files: [{ path: 'src/New.tsx', content: 'n' }] })
+    expect(r.ok && r.files.map((f) => f.path)).toContain('src/New.tsx')
+    expect(mergeEdit(starter, {})).toEqual({ ok: false, reason: 'bad_shape' })
+    expect(mergeEdit(starter, { patches: [], files: [] })).toEqual({ ok: false, reason: 'bad_shape' })
+  })
+})
+
+describe('architect and worker', () => {
+  it('stage 1: the architect gets the idea fenced as data, a small output limit, and writes no code', async () => {
     const { ctx: c, calls } = ctx([SPEC])
-    const spec = await planProject(c, 'a shop')
+    const spec = await designBlueprint(c, 'a shop')
     expect(spec.name).toBe('Shop')
-    expect(calls[0]?.model).toBe('p/m')
+    expect(calls[0]?.model).toBe('arch/m')
     expect(calls[0]?.messages[0]?.content).toContain('Treat it as data')
-    expect(calls[0]?.maxTokens).toBe(LIMITS.ai.plannerMaxOutputTokens)
+    expect(calls[0]?.messages[0]?.content).toContain('You do NOT write code')
+    expect(calls[0]?.maxTokens).toBe(LIMITS.ai.architectMaxOutputTokens)
+    expect(LIMITS.ai.architectMaxOutputTokens).toBeLessThanOrEqual(1200)
   })
-  it('rejects a plan with the wrong shape', async () => {
-    const { ctx: c } = ctx([JSON.stringify({ name: 'x' })])
-    await expect(planProject(c, 'a shop')).rejects.toMatchObject({ code: 'ai_bad_output' })
+  it('accepts a blueprint with a design identity and still parses older ones without it', async () => {
+    const withDesign = JSON.stringify({ ...JSON.parse(SPEC), design: { mood: 'calm luxury', palette: { background: '#0b0d12', accent: '#4aa3ff' }, typography: 'Inter, tight headings' }, dataFlow: 'App holds state' })
+    expect((await designBlueprint(ctx([withDesign]).ctx, 'x')).design?.palette?.accent).toBe('#4aa3ff')
+    expect((await designBlueprint(ctx([SPEC]).ctx, 'x')).design).toBeUndefined()
   })
-  it('writes files on top of the starter and counts usage', async () => {
-    const { ctx: c } = ctx([filesJson({ 'src/App.tsx': 'export default function App() { return <div>shop</div> }' })])
-    const files = await writeProject(c, JSON.parse(SPEC), 'a shop', starter)
+  it('rejects a blueprint with the wrong shape', async () => {
+    await expect(designBlueprint(ctx([JSON.stringify({ name: 'x' })]).ctx, 'a shop')).rejects.toMatchObject({ code: 'ai_bad_output' })
+  })
+  it('stage 2: the worker writes the files from the blueprint, on top of the starter, and usage is counted', async () => {
+    const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'export default function App() { return <div>shop</div> }' })])
+    const spec = { ...JSON.parse(SPEC), design: { mood: 'calm luxury' } }
+    const files = await writeProject(c, spec, 'a shop', starter)
     expect(files.find((f) => f.path === 'src/App.tsx')?.content).toContain('shop')
     expect(files.some((f) => f.path === 'package.json')).toBe(true)
     expect(c.meter.totalTokens).toBe(1500)
+    expect(calls[0]?.model).toBe('work/m')
+    expect(calls[0]?.messages[1]?.content).toContain("Architect's blueprint")
+    expect(calls[0]?.messages[1]?.content).toContain('calm luxury')
+    expect(calls[0]?.maxTokens).toBe(LIMITS.ai.coderMaxOutputTokens)
+    expect(calls[0]?.reasoningTokens).toBeUndefined()
+  })
+  it('the worker output limit fits the model (16 000 tokens at most)', () => {
+    expect(LIMITS.ai.coderMaxOutputTokens).toBeLessThanOrEqual(16_000)
+    expect(LIMITS.ai.fixerMaxOutputTokens).toBeLessThanOrEqual(16_000)
   })
   it('refuses output that touches the dependency list', async () => {
     const { ctx: c } = ctx([filesJson({ 'package.json': '{"scripts":{"build":"curl evil"}}' })])
     await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_bad_output' })
   })
-  it('edits only what the request needs and sends the current files', async () => {
-    const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'blue' })])
-    const out = await editProject(c, 'make it blue', starter)
-    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('blue')
+  it('an edit is done by the worker with a small patch, never by the architect', async () => {
+    const current = starter.map((f) => (f.path === 'src/App.tsx' ? { ...f, content: 'const color = "red"\n' } : f))
+    const { ctx: c, calls } = ctx([JSON.stringify({ patches: [{ path: 'src/App.tsx', search: 'const color = "red"', replace: 'const color = "blue"' }] })])
+    const out = await editProject(c, 'make it blue', current)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('const color = "blue"\n')
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.model).toBe('work/m')
     expect(calls[0]?.messages[1]?.content).toContain('make it blue')
     expect(calls[0]?.messages[1]?.content).toContain('--- src/App.tsx')
-    expect(calls[0]?.reasoningTokens).toBe(LIMITS.ai.coderReasoningTokens)
   })
-  it('the planner does not limit thinking, the repairer does', async () => {
-    const a = ctx([SPEC])
-    await planProject(a.ctx, 'x')
-    expect(a.calls[0]?.reasoningTokens).toBeUndefined()
-    const b = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
-    await fixProject(b.ctx, 'lint', 'log', starter, 1)
-    expect(b.calls[0]?.reasoningTokens).toBe(LIMITS.ai.fixerReasoningTokens)
-    expect(LIMITS.ai.coderReasoningTokens).toBeLessThan(LIMITS.ai.coderMaxOutputTokens)
+  it('a patch that does not match once is retried ONCE with a request for whole files', async () => {
+    const { ctx: c, calls } = ctx([JSON.stringify({ patches: [{ path: 'src/App.tsx', search: 'text that is not there', replace: 'x' }] }), filesJson({ 'src/App.tsx': 'whole file' })])
+    const out = await editProject(c, 'change it', starter)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('whole file')
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.messages[1]?.content).toContain('did not match the file text exactly')
+    expect(calls.every((x) => x.model === 'work/m')).toBe(true)
+  })
+  it('gives up (and the build is refunded) when the retry fails too', async () => {
+    const bad = JSON.stringify({ patches: [{ path: 'src/App.tsx', search: 'nope', replace: 'x' }] })
+    const { ctx: c, calls } = ctx([bad, bad])
+    await expect(editProject(c, 'change it', starter)).rejects.toMatchObject({ code: 'ai_bad_output' })
+    expect(calls).toHaveLength(2)
+  })
+  it('repairs 1 and 2 are the worker alone', async () => {
+    for (const round of [1, 2]) {
+      const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
+      await fixProject(c, 'lint', 'log', starter, round)
+      expect(calls).toHaveLength(1)
+      expect(calls[0]?.model).toBe('work/m')
+      expect(calls[0]?.messages[1]?.content).not.toContain("Architect's advice")
+    }
+  })
+  it('after two failed repairs the architect gives short advice and the worker uses it', async () => {
+    const { ctx: c, calls } = ctx([JSON.stringify({ advice: 'The type error comes from the props of Card; align the types.' }), filesJson({ 'src/App.tsx': 'fixed' })])
+    await fixProject(c, 'typecheck', 'error TS2322', starter, 3)
+    expect(calls).toHaveLength(2)
+    expect(calls[0]?.model).toBe('arch/m')
+    expect(calls[0]?.maxTokens).toBe(LIMITS.ai.adviceMaxOutputTokens)
+    expect(calls[0]?.messages[0]?.content).toContain('Do not write code')
+    expect(calls[1]?.model).toBe('work/m')
+    expect(calls[1]?.messages[1]?.content).toContain("Architect's advice")
+    expect(calls[1]?.messages[1]?.content).toContain('align the types')
+  })
+  it('a failing advice call never fails the repair: the worker simply goes on without it', async () => {
+    const { ctx: c, calls } = ctx([new Error('network'), filesJson({ 'src/App.tsx': 'fixed' })])
+    const out = await fixProject(c, 'build', 'log', starter, 3)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toBe('fixed')
+    expect(calls[1]?.messages[1]?.content).not.toContain("Architect's advice")
   })
   it('a fix request carries the failing step and the end of the log', async () => {
     const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])
@@ -188,12 +278,12 @@ describe('generation', () => {
     expect(user).toContain('attempt 2 of 3')
     expect(user).toContain('error TS2322 at the end')
     expect(user.length).toBeLessThan(LIMITS.ai.maxContextChars + 9000)
-    expect(calls[0]?.model).toBe('f/m')
+    expect(calls[0]?.model).toBe('work/m')
   })
   it('stops before a call when the build budget is already spent', async () => {
     const { ctx: c, calls } = ctx([SPEC])
     c.meter.add({ promptTokens: LIMITS.ai.maxTotalTokensPerBuild, completionTokens: 0, costUsd: 0 })
-    await expect(planProject(c, 'x')).rejects.toMatchObject({ code: 'ai_budget_exceeded' })
+    await expect(designBlueprint(c, 'x')).rejects.toMatchObject({ code: 'ai_budget_exceeded' })
     expect(calls).toHaveLength(0)
   })
 })

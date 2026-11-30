@@ -11,9 +11,9 @@ export interface AppEnv {
   /** Server-only. Used only by src/server/ai/openrouter.ts. */
   OPENROUTER_API_KEY?: string
   /** Optional, not secret: override the model ids from src/server/config/models.ts. */
-  MODEL_PLANNER?: string
-  MODEL_CODER?: string
-  MODEL_FIXER?: string
+  MODEL_ARCHITECT?: string
+  MODEL_WORKER?: string
+  MODEL_CHAT?: string
   /** Optional, not secret: where model calls go. Only https (or localhost for tests) is accepted. */
   OPENROUTER_URL?: string
   /** Optional, not secret: GitHub API address. Only https (or localhost for tests) is accepted. */

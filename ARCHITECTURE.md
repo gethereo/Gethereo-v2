@@ -130,8 +130,9 @@ POST /api/builds  {projectId, prompt, kind}
  3. reserve credits (ledger, atomic)  → create builds row (queued) → enqueue job → return buildId
 
 JOB (runs server side, writes build_events as it goes):
- 4. PLAN      model(planner) : idea → short spec + file list (JSON, schema-validated)
- 5. GENERATE  model(coder)   : spec + scaffold → files (caps: file count, bytes per file, total bytes)
+ 4. BLUEPRINT model(architect): idea → short blueprint: design identity, screens, file plan, data flow (JSON, schema-validated,
+                      at most 1 200 output tokens, never code)
+ 5. GENERATE  model(worker)  : blueprint + scaffold → files (caps: file count, bytes per file, total bytes)
  6. SANDBOX   Daytona create (hard TTL) → write scaffold + files
  7. CHECK     in sandbox, each step with its own timeout:
                 a. npm install
@@ -140,8 +141,10 @@ JOB (runs server side, writes build_events as it goes):
                 d. vite build
                 e. smoke test: start preview server, request "/" → HTTP 200 and no console errors
  8. if all pass → go to 11
- 9. FIX (round 1..3)  model(fixer): trimmed failure logs + relevant files → patch (diff / replaced files)
+ 9. FIX (round 1..3)  model(worker): trimmed failure logs + relevant files → search-and-replace patches (or whole files)
+                      from round 3 on (after two failed repairs) the architect adds one short piece of advice (≤ 500 tokens)
                       apply patch in sandbox → back to step 7
+    Chat, idea chat and small edits use the cheap worker model too. The architect is never used for them.
 10. if round 3 still fails → status=failed
 11. SUCCESS: snapshot files → Storage, insert versions row, set project.current_version_id,
              open live preview URL from the sandbox (short TTL, auth-gated), status=succeeded
@@ -182,7 +185,7 @@ Secrets are **never** in the repo. Local dev uses a git-ignored `.env`; deployed
 |---|---|---|---|
 | Supabase (server side: login, projects, keep-alive) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | public by design (RLS protects data), but stored as Cloudflare **Secrets** by owner choice | Supabase dashboard → Project Settings → API (copy) → Cloudflare dashboard → Workers → gethereo-v2 → Settings → Variables and Secrets (type Secret) |
 | Server DB writes, ledger | `SUPABASE_SERVICE_ROLE_KEY` | **SECRET** | Supabase → Project Settings → API → paste into Cloudflare → Worker → Settings → Variables and Secrets → "Secret" type |
-| AI (planner/coder/fixer) | `OPENROUTER_API_KEY` | **SECRET** | openrouter.ai → Keys → create key with a spending limit → paste as Cloudflare Worker secret |
+| AI (architect / worker / chat) | `OPENROUTER_API_KEY` | **SECRET** | openrouter.ai → Keys → create key with a spending limit → paste as Cloudflare Worker secret |
 | Sandbox (Daytona) | `DAYTONA_API_KEY` | **SECRET** | app.daytona.io → Dashboard → API Keys → Create Key (least-privilege scopes) → paste as Cloudflare Worker secret |
 | GitHub export | `GITHUB_CLIENT_ID` (public), `GITHUB_CLIENT_SECRET` | secret part: **SECRET** | GitHub → Settings → Developer settings → OAuth Apps → new app (callback on beta.gethereo.com) → paste secret into Cloudflare Worker secret |
 | Rate-limit / session signing | `APP_SECRET` (random 32+ bytes) | **SECRET** | generated with a one-off command whose output is **not stored anywhere**; owner pastes it into Cloudflare Worker secret |

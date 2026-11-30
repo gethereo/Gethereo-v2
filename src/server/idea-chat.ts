@@ -33,7 +33,7 @@ export const ideaChat = createServerFn({ method: 'POST' })
       if (!d.allowed) return { ok: false, code: d.reason === 'limited' ? 'rate_limited' : 'rate_unavailable', retryAfterSeconds: d.retryAfterSeconds }
     }
     try {
-      const { turn } = await ideaTurn(ai.client, ai.models.planner, data.history, data.text)
+      const { turn } = await ideaTurn(ai.client, ai.models.chat, data.history, data.text)
       return { ok: true, turn }
     } catch (err) {
       console.error('idea chat FAILED', JSON.stringify({ code: err instanceof AiError ? err.code : 'ai_error', detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))
