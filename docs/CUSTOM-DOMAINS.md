@@ -18,3 +18,7 @@ Free published sites carry a small "Built with Gethereo" badge. It is removed au
 
 ## Not built yet, in order
 verification table and RLS tests, TXT check service, attach and release endpoints, hostname routing, badge switch, plan check (Pro).
+
+
+## Free addresses today
+Published sites live at `beta.gethereo.com/s/<address>` (v2 owns that host). `<name>.gethereo.com` is not used: the `*.gethereo.com/*` route belongs to the v1 Worker, which may already use those names, and the rule is never to change it. Choosing a separate domain for v2 sites is an owner decision.

@@ -26,7 +26,16 @@ This is our own review, not an outside audit. It lists what is protected, how it
 | GitHub token (push to GitHub) | Sent once in the request body, used only for the GitHub calls of that push, never stored, logged or returned; the field is cleared right after. Limited to 5 pushes per hour per user. GitHub token shapes are also removed by the log scrubber | unit tests (token never in a result, scrubber), end-to-end test (token not left in the page) |
 | Supabase connection | Only the public (anon / publishable) key is accepted. Secret and service keys are refused by the server and again by a database check constraint. Only the server writes the two columns | unit tests, database tests, end-to-end test |
 
+## Published sites
+| Item | How it is handled | Checked by |
+|---|---|---|
+| Model-written code served from our address | The site page is served with `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups` (no same-origin), and shown in a sandboxed frame inside a page of ours that runs no script. The code gets an opaque origin: no cookies, no storage of ours | unit tests (headers, shell), live check |
+| Who can publish | Only the project owner, their current version, through a server function (rate limited, 20 per hour). People cannot write the table | database tests (RLS), unit tests |
+| Address rules | 3 to 30 characters, no leading, trailing or double dash, reserved names refused, unique. Enforced in code and again by the database | unit tests, database tests |
+| Public reads | Served by the server for an exact address only; unknown or malformed addresses give 404 | live check |
+
 ## Still open (honest list)
+- **Published pages can be abused** (for example a fake login page under our address). The sandbox stops it from touching our users' data, but not from deceiving visitors. A report link, moderation and a block list are needed before public launch.
 - **Pasted GitHub token travels through our server.** It is not stored, but it does pass through it. A GitHub OAuth app would remove this; until then the form tells people to delete the token afterwards and to give it only the needed permission.
 - **Sandbox isolation is the provider's.** We reduce the risk (no secrets inside, no install scripts, time-to-live, only our files) but we have not tested escape attempts ourselves.
 - **The preview runs the generated app's scripts in the viewer's browser** (in the isolated frame). It can still make https requests to other sites; it holds no secrets of ours. A malicious idea could build an app that does something unwanted inside that frame; the isolation limits the damage to the frame.
