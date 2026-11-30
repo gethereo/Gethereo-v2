@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { BuildStatus } from './agent/types'
 import { advanceBuild } from './builds/advance'
 import { buildAdvanceDeps, isAiReady } from './builds/deps'
+import { toMessageView, type ChatAction } from './chat'
 import { LIMITS } from './config/limits'
 import { PRICES } from './config/pricing'
 import { createAdminClient } from './db/admin'
@@ -64,10 +65,11 @@ export const getProjectPage = createServerFn({ method: 'GET' })
       .from('projects').select('id, name, idea, status, created_at').eq('id', data.id).maybeSingle()
     if (error) throw new Error('db_error')
     if (!project) return null
-    const [builds, balance, versions] = await Promise.all([
+    const [builds, balance, versions, msgs] = await Promise.all([
       supabase.from('builds').select(COLUMNS).eq('project_id', data.id).order('started_at', { ascending: false }).limit(20),
       supabase.rpc('credit_balance'),
       supabase.from('versions').select('id, number, summary, created_at, files_manifest').eq('project_id', data.id).order('number', { ascending: false }).limit(50),
+      supabase.from('messages').select('id, role, content, action, created_at').eq('project_id', data.id).order('created_at', { ascending: true }).limit(200),
     ])
     // Until the newest SQL file is applied these queries can fail; the page still opens, with builds paused.
     const dbReady = !builds.error && !versions.error
@@ -90,6 +92,8 @@ export const getProjectPage = createServerFn({ method: 'GET' })
             (v): VersionView => ({ id: v.id, number: v.number, summary: v.summary, createdAt: v.created_at, fileCount: Array.isArray(v.files_manifest) ? v.files_manifest.length : 0 }),
           )
         : [],
+      messages: msgs.error ? [] : ((msgs.data ?? []) as Parameters<typeof toMessageView>[0][]).map(toMessageView),
+      chatReady: !msgs.error && dbReady && isAiReady(env) && createAdminClient() !== null,
       balance: Number(balance.data ?? 0),
       costs: { create: PRICES.create, edit: PRICES.edit },
       dbReady,
@@ -112,6 +116,8 @@ export const startBuild = createServerFn({ method: 'POST' })
     z.object({
       projectId: z.string().uuid(),
       request: z.string().trim().min(3).max(LIMITS.ai.maxIdeaChars).optional(),
+      /** A proposal the person confirmed in the chat; its brief becomes the build request. */
+      messageId: z.string().uuid().optional(),
     }).parse(d),
   )
   .handler(async ({ data }): Promise<StartResult> => {
@@ -129,13 +135,32 @@ export const startBuild = createServerFn({ method: 'POST' })
       }
     }
 
-    let prompt = data.request ?? 'starter build'
-    if (!data.request && ai) {
-      const { data: p } = await supabase.from('projects').select('idea').eq('id', data.projectId).maybeSingle()
-      prompt = (p as { idea?: string } | null)?.idea ?? ''
-      if (!prompt) return { ok: false, code: 'project_not_found' }
+    let request = data.request
+    let fromAction: ChatAction | null = null
+    if (data.messageId) {
+      // Only a pending proposal in THIS project, visible to this user, can start a build.
+      const { data: m } = await supabase.from('messages').select('project_id, action').eq('id', data.messageId).maybeSingle()
+      const row = m as { project_id: string; action: ChatAction | null } | null
+      if (!row || row.project_id !== data.projectId || !row.action || row.action.type !== 'build' || row.action.state !== 'pending') {
+        return { ok: false, code: 'unknown' }
+      }
+      fromAction = row.action
     }
-    const kind = data.request ? 'edit' : 'create'
+    let prompt = 'starter build'
+    let kind: 'create' | 'edit' = 'create'
+    if (fromAction?.kind === 'edit') {
+      request = fromAction.brief
+    }
+    if (request) {
+      prompt = request
+      kind = 'edit'
+    } else if (ai) {
+      const { data: p } = await supabase.from('projects').select('idea').eq('id', data.projectId).maybeSingle()
+      const idea = (p as { idea?: string } | null)?.idea ?? ''
+      if (!idea) return { ok: false, code: 'project_not_found' }
+      // A first build can carry details agreed in the chat.
+      prompt = fromAction ? `${idea.slice(0, 1000)}\n\n${fromAction.brief.slice(0, 1000)}` : idea
+    }
     const { data: id, error } = await admin.rpc('server_start_build', {
       p_user: userId, p_project: data.projectId, p_kind: kind, p_mode: ai ? 'ai' : 'starter', p_prompt: prompt, p_credits: PRICES[kind],
     })
@@ -146,6 +171,10 @@ export const startBuild = createServerFn({ method: 'POST' })
       if (msg.includes('project_not_found')) return { ok: false, code: 'project_not_found' }
       if (msg.includes('no_version')) return { ok: false, code: 'no_version' }
       return { ok: false, code: 'unknown' }
+    }
+    if (data.messageId && fromAction) {
+      // Remember which build the proposal became, so the card cannot be used twice.
+      await admin.from('messages').update({ action: { ...fromAction, state: 'started', buildId: id } }).eq('id', data.messageId)
     }
     return { ok: true, buildId: id }
   })

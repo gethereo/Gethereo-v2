@@ -69,6 +69,7 @@ function ProjectPage() {
             initial={{
               builds: page.builds, events: page.events, balance: page.balance, costs: page.costs, canBuild: page.canBuild,
               aiReady: page.aiReady, dbReady: page.dbReady, hasVersion,
+              messages: page.messages, chatReady: page.chatReady, idea: page.project.idea,
             }}
           />
         </section>

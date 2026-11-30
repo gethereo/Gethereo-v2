@@ -1,5 +1,6 @@
 // TEST ONLY: tiny in-memory stand-in for Supabase, used by tests/e2e. Never part of the app.
 const http = require('http')
+const stats = { builds: 0, aiCalls: 0 }; const messages = []
 const users = new Map(); const sessions = new Map(); const projects = []; const ledger = []; const builds = []; const events = []; const versions = []
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 function mkSession(u) {
@@ -53,6 +54,30 @@ http.createServer((req, res) => {
     if (url.pathname === '/auth/v1/user') { if (!uid) return send(res, 401, { code: 'bad_jwt' }); const { password, ...pub } = users.get(uid); return send(res, 200, pub) }
     if (url.pathname === '/auth/v1/logout') { sessions.delete(bearer); return send(res, 204) }
     if (url.pathname === '/rest/v1/app_heartbeat') return send(res, 200, [{ id: 1 }])
+    const isAdmin = bearer === 'local-placeholder'
+    if (url.pathname === '/__stats') return send(res, 200, stats)
+    if (url.pathname === '/rest/v1/rpc/rate_limit_hit') return send(res, 200, [{ allowed: true, hits: 1, retry_after_seconds: 0 }])
+    if (isAdmin && url.pathname === '/rest/v1/rpc/server_start_build') {
+      const id = crypto.randomUUID(); stats.builds += 1
+      builds.push({ id, project_id: body.p_project, user_id: body.p_user, kind: body.p_kind, mode: body.p_mode, prompt: body.p_prompt, status: 'queued', step_index: 0, fix_round: 0, error_code: null, estimated_credits: body.p_credits, reserved_credits: body.p_credits, charged_credits: 0, refunded_credits: 0, sandbox_seconds: 0, stop_requested: false, started_at: new Date().toISOString(), finished_at: null })
+      return send(res, 200, id)
+    }
+    if (isAdmin && url.pathname === '/rest/v1/rpc/server_claim_build') return send(res, 200, [])
+    if (url.pathname === '/rest/v1/messages') {
+      if (isAdmin && req.method === 'POST') {
+        const rows = (Array.isArray(body) ? body : [body]).map((m, i) => ({ id: crypto.randomUUID(), created_at: new Date(Date.now() + i).toISOString(), action: null, ...m }))
+        messages.push(...rows); return send(res, 201, rows)
+      }
+      if (isAdmin && req.method === 'PATCH') { const id = eq(url, 'id'); const m = messages.find((x) => x.id === id); if (m) Object.assign(m, body); return send(res, 204) }
+      if (!uid) return send(res, 401, { message: 'JWT required' })
+      const pid = eq(url, 'project_id'), id = eq(url, 'id')
+      const mine = messages.filter((m) => m.user_id === uid && (!pid || m.project_id === pid) && (!id || m.id === id))
+      if (req.method === 'HEAD') { res.writeHead(200, { 'content-range': `0-0/${mine.length}` }); return res.end() }
+      let out = mine.sort((a, b) => a.created_at.localeCompare(b.created_at))
+      if ((url.searchParams.get('order') || '').includes('desc')) out = [...out].reverse()
+      const lim = Number(url.searchParams.get('limit') || 0); if (lim) out = out.slice(0, lim)
+      return send(res, 200, out)
+    }
     if (!uid) return send(res, 401, { message: 'JWT required' })
     if (url.pathname === '/rest/v1/projects') {
       if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString() }; projects.push(p); if (process.env.FAKE_SEED) seed(p); return send(res, 201, p) }
@@ -69,3 +94,19 @@ http.createServer((req, res) => {
     send(res, 404, { message: 'unknown ' + url.pathname })
   })
 }).listen(54399, () => console.log('fake supabase on 54399'))
+
+// Fake model server for the chat tests: "make ..." or "change ..." means a build request, anything else is a question.
+http.createServer((req, res) => {
+  let raw = ''; req.on('data', (c) => raw += c); req.on('end', () => {
+    stats.aiCalls += 1
+    let user = ''
+    try { const b = JSON.parse(raw); user = (b.messages || []).map((m) => m.content).join('\n') } catch {}
+    const msg = (user.match(/New message from the person:\n"""\n([\s\S]*?)\n"""/) || [])[1] || ''
+    const wantsBuild = /\b(make|change|add)\b/i.test(msg)
+    const turn = wantsBuild
+      ? { intent: 'build', reply: 'I can do that. Press the button when you are ready.', brief: 'Apply this request: ' + msg.slice(0, 200) }
+      : { intent: 'chat', reply: 'Good question. The page will list prices and have a contact form.' }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(turn) } }], usage: { prompt_tokens: 300, completion_tokens: 60, cost: 0.0004 } }))
+  })
+}).listen(54398, () => console.log('fake model on 54398'))

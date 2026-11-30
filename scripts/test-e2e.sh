@@ -25,6 +25,14 @@ npx vite preview --port 4173 >/dev/null 2>&1 &
 for i in $(seq 1 40); do curl -s localhost:4173/api/health | grep -q '"db":"ok"' && break; sleep 0.5; done
 out="$out
 $(NODE_PATH=$(npm root -g) node tests/e2e/a11y.cjs 2>&1 | grep -E "^(PASS|FAIL|CRASH)" || true)"
+# fourth pass: chat mode with a fake model and fake build functions
+pkill -f "tests/e2e/fake-supabase" 2>/dev/null || true; pkill -f "vite preview --port 4173" 2>/dev/null || true; sleep 0.5
+printf 'SUPABASE_URL=http://localhost:54399\nSUPABASE_ANON_KEY=local-test-key\nSUPABASE_SECRET_KEY=local-placeholder\nDAYTONA_API_KEY=local-placeholder\nOPENROUTER_API_KEY=local-placeholder\nOPENROUTER_URL=http://localhost:54398/v1/chat/completions\n' > dist/server/.dev.vars
+node tests/e2e/fake-supabase.cjs >/dev/null 2>&1 &
+npx vite preview --port 4173 >/dev/null 2>&1 &
+for i in $(seq 1 40); do curl -s localhost:4173/api/health | grep -q '"db":"ok"' && break; sleep 0.5; done
+out="$out
+$(NODE_PATH=$(npm root -g) node tests/e2e/chat.cjs 2>&1 | grep -E "^(PASS|FAIL|CRASH)" || true)"
 echo "$out" | grep -E "^(PASS|FAIL|CRASH)"
 echo "$out" | grep -q -E "^(FAIL|CRASH)" && { echo "test-e2e: FAILED"; exit 1; }
 echo "$out" | grep -c "^PASS" | xargs -I{} echo "test-e2e: PASSED ({} steps)"

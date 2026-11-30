@@ -71,6 +71,12 @@ export const LIMITS = {
     /** Characters of project files sent along with an edit or a fix request. */
     maxContextChars: 60_000,
     maxIdeaChars: 2_000,
+    /** One chat answer: its text, the question and how much history and code the model gets. */
+    chatMaxOutputTokens: 900,
+    chatMaxMessageChars: 2_000,
+    chatHistoryMessages: 8,
+    chatContextChars: 12_000,
+    maxMessagesPerProject: 500,
   },
 
   /** Fixed-window request caps per signed-in user. */
@@ -78,6 +84,9 @@ export const LIMITS = {
     buildStart: { limit: 10, windowSeconds: 3600 },
     buildBurst: { limit: 3, windowSeconds: 60 },
     projectCreate: { limit: 30, windowSeconds: 3600 },
+    /** Chat is free for the user, so it is capped hard. */
+    chatMessage: { limit: 40, windowSeconds: 3600 },
+    chatBurst: { limit: 6, windowSeconds: 60 },
   },
 
   /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */

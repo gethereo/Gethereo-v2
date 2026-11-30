@@ -294,4 +294,29 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
 select pg_temp.assert((select count(*) from public.versions where preview_html is not null) = 0, 'other users cannot read previews');
 reset role;
 
+-- 12. chat messages: readable by their owner only, written by the server only
+select pg_temp.as_server();
+insert into public.messages (project_id, user_id, role, content) values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'user', 'what does this app do?');
+insert into public.messages (project_id, user_id, role, content, action, tokens_in, tokens_out, model_cost_usd)
+  values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'assistant', 'It books visits.', '{"type":"build","brief":"make it blue","kind":"edit","state":"pending"}', 120, 40, 0.0003);
+select pg_temp.assert(pg_temp.fails($q$ insert into public.messages (project_id, user_id, role, content) values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'bogus', 'x') $q$), 'role must be user or assistant');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.messages (project_id, user_id, role, content) values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'user', '') $q$), 'empty messages rejected');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.messages (project_id, user_id, role, content) values ('33333333-0000-0000-0000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'user', repeat('x', 4001)) $q$), 'oversized messages rejected');
+update public.messages set action = jsonb_set(action, '{state}', '"started"') where role = 'assistant';
+select pg_temp.assert((select action ->> 'state' from public.messages where role = 'assistant') = 'started', 'server can update the action state');
+select pg_temp.assert(pg_temp.fails($q$ update public.messages set content = 'edited' $q$), 'server cannot rewrite message text');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select count(*) from public.messages) = 2, 'owner reads own conversation');
+select pg_temp.assert(pg_temp.fails($q$ insert into public.messages (project_id, user_id, role, content) values ('33333333-0000-0000-0000-000000000003', auth.uid(), 'assistant', 'forged') $q$), 'users cannot write messages (no forged assistant answers)');
+select pg_temp.assert(pg_temp.fails($q$ update public.messages set action = null $q$), 'users cannot change actions');
+select pg_temp.assert(pg_temp.fails($q$ delete from public.messages $q$), 'users cannot delete messages');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.messages) = 0, 'other users cannot read the conversation');
+reset role;
+select pg_temp.as_anon();
+select pg_temp.assert(pg_temp.fails($q$ select * from public.messages $q$), 'anonymous visitors cannot read messages');
+reset role;
+
 \echo 'DB TESTS PASSED'
