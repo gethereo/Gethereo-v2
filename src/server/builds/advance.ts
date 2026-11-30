@@ -285,6 +285,7 @@ async function setup(
   }
   // Remember the sandbox BEFORE anything else can fail, so it can always be deleted.
   rec.sandboxId = sandbox.id
+  await emit('log', { info: sandbox.snapshot ? `workspace: fast start from ${sandbox.snapshot}` : 'workspace: standard start' })
   await deps.store.update(rec.id, { status: 'building', sandboxId: sandbox.id }, false)
   await emit('status', { status: 'building' })
   try {

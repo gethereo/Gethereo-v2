@@ -21,6 +21,8 @@ export interface ExecOptions {
 
 export interface Sandbox {
   readonly id: string
+  /** Name of the ready-made snapshot this sandbox started from, if it used one. */
+  readonly snapshot?: string
   writeFiles(files: SandboxFile[]): Promise<void>
   exec(command: string, options: ExecOptions): Promise<ExecResult>
   readFile(path: string): Promise<string | null>

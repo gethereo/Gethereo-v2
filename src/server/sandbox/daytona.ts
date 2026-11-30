@@ -129,6 +129,20 @@ export class DaytonaClient {
     return this.json<SandboxInfo>(res)
   }
 
+  /** A snapshot by name, or null when there is none. */
+  async getSnapshot(name: string): Promise<{ state?: string; errorReason?: string } | null> {
+    try {
+      return await this.json<{ state?: string; errorReason?: string }>(await this.request(`${this.apiUrl}/snapshots/${encodeURIComponent(name)}`))
+    } catch (err) {
+      if (err instanceof DaytonaError && err.code === 'not_found') return null
+      throw err
+    }
+  }
+
+  async createSnapshot(body: Record<string, unknown>): Promise<unknown> {
+    return this.json(await this.request(`${this.apiUrl}/snapshots`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), timeoutMs: 60_000 }))
+  }
+
   async getSandbox(id: string): Promise<SandboxInfo> {
     return this.json<SandboxInfo>(await this.request(`${this.apiUrl}/sandbox/${encodeURIComponent(id)}`))
   }
@@ -158,6 +172,7 @@ class DaytonaSandbox implements Sandbox {
     readonly id: string,
     private readonly base: string,
     private readonly client: DaytonaClient,
+    readonly snapshot?: string,
   ) {}
 
   async writeFiles(files: SandboxFile[]): Promise<void> {
@@ -233,6 +248,8 @@ export function shellQuote(s: string): string {
 }
 
 export interface DaytonaProviderOptions extends DaytonaConfig {
+  /** A ready-made snapshot to try first (packages installed). Falls back to the normal start when it is not usable. */
+  fastSnapshot?: string
   /** Overrides the snapshot asked for by the build ("default" asks for none, which means Daytona's default). */
   snapshot?: string
   autoStopMinutes?: number
@@ -247,16 +264,28 @@ export function createDaytonaProvider(opts: DaytonaProviderOptions): SandboxProv
     client,
     async create(options) {
       let info: SandboxInfo
+      let usedSnapshot: string | undefined
       try {
         // a plain Cloudflare variable can pick another Daytona snapshot ("default" = Daytona's own default) without a code change
         const snapshot = opts.snapshot === undefined ? options.snapshot : opts.snapshot === 'default' ? undefined : opts.snapshot
-        info = await client.createSandbox({ ...options, snapshot, autoStopMinutes: opts.autoStopMinutes ?? 5 })
+        const autoStopMinutes = opts.autoStopMinutes ?? 5
+        if (!snapshot && opts.fastSnapshot) {
+          // The ready-made snapshot (packages already installed). If it is not ready yet, or is refused, use the normal start.
+          try {
+            info = await client.createSandbox({ ...options, snapshot: opts.fastSnapshot, autoStopMinutes })
+            usedSnapshot = opts.fastSnapshot
+          } catch {
+            info = await client.createSandbox({ ...options, snapshot: undefined, autoStopMinutes })
+          }
+        } else {
+          info = await client.createSandbox({ ...options, snapshot, autoStopMinutes })
+        }
       } catch (err) {
         throw toUnavailable(err)
       }
       try {
         const started = await client.waitUntilStarted(info.id, startTimeout, poll)
-        return new DaytonaSandbox(started.id, toolboxBase(started), client)
+        return new DaytonaSandbox(started.id, toolboxBase(started), client, usedSnapshot)
       } catch (err) {
         // Never leave a half-started sandbox behind.
         await client.deleteSandbox(info.id).catch(() => undefined)
