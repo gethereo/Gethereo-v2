@@ -50,3 +50,14 @@ describe('stand-alone preview page headers', () => {
     expect(h['referrer-policy']).toBe('no-referrer')
   })
 })
+
+import { PREVIEW_CSP } from '../../src/lib/preview'
+describe('images in the preview', () => {
+  it('lets https pictures load (stock photos, the person\'s own storage) and nothing from other schemes except data and blob', () => {
+    const img = PREVIEW_CSP.split(';').map((x) => x.trim()).find((x) => x.startsWith('img-src')) ?? ''
+    expect(img).toContain('https:')
+    expect(img).toContain('data:')
+    expect(img).not.toContain('http:')
+    expect(img).not.toContain('*')
+  })
+})

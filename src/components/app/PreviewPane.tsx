@@ -103,18 +103,21 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           </Button>
         </div>
       </div>
-      <div className="relative min-h-0 flex-1 overflow-auto bg-surface-subtle p-0 md:p-4">
+      <div className="min-h-0 flex-1 overflow-auto bg-surface-subtle p-0 md:p-4">
         <div
           className="mx-auto h-full overflow-hidden bg-white md:rounded-lg md:border md:shadow-sm"
           style={width && !full ? { width: `${width}px`, maxWidth: '100%' } : undefined}
         >
           {frame}
         </div>
+      </div>
+      {/* The badge lives in its own strip under the frame, so it can never cover the app's own bottom menu. */}
+      <div className="flex shrink-0 items-center justify-end border-t px-3 py-1">
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="studio-panel absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] text-muted-foreground opacity-80 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span aria-hidden className="size-1.5 rounded-full bg-primary" />
           {t('preview.badge')}

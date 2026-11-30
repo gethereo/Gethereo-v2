@@ -54,7 +54,9 @@ export function blueprintSummary(spec: Spec): BlueprintView {
 
 const RULES = `Rules for all code you write:
 - Stack: React 19, TypeScript (strict), Vite, Tailwind CSS v4 (utility classes only, already set up), and @supabase/supabase-js through src/lib/supabase.ts (already exists; keep using getSupabase()).
-- Use ONLY these packages: react, react-dom, @supabase/supabase-js. Do not import anything else. Do not change package.json or config files.
+- Use ONLY these packages: react, react-dom, @supabase/supabase-js, lucide-react. Do not import anything else. Do not change package.json or config files.
+- Icons: ALWAYS use lucide-react components (import { Search, Receipt, User } from 'lucide-react'; <Search className="size-5" aria-hidden />). NEVER use Material Symbols or Material Icons, icon fonts, emoji as icons, or icon names written as plain text (a word like search or person on screen is a bug). Pick the icon that matches the meaning.
+- Images: NEVER write a local image path (like /placeholder.jpg) and never invent a photo address. For photos import { photo } from './lib/images' and use photo(category, index), with category one of cars, food, realestate, people, tech, business, fashion, health, travel, fitness, education, finance, music, nature, interior (pick the one that fits the app's field; use different indexes for different items). Always render pictures with the Photo component from src/components/Photo.tsx: <Photo src={photo('cars', 2)} alt="..." className="h-full w-full object-cover" />. It shows a calm placeholder instead of a broken picture if an address does not load. If you must write a plain <img>, add onError={(e) => { e.currentTarget.style.display = 'none' }}. For illustrations without a photo use inline SVG or CSS gradients.
 - Write only files under src/ or public/, plus index.html. Entry files src/main.tsx and src/App.tsx must keep working.
 - Code must compile with TypeScript strict and pass ESLint (no unused variables, no any, hooks rules).
 - Never put keys or secrets in code. Never use eval, dangerouslySetInnerHTML or remote scripts.
