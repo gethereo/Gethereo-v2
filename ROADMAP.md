@@ -157,3 +157,5 @@ Not before the owner confirms the real AI build has been proven (OpenRouter key 
 - [ ] Publish a version as a static site on `*.gethereo.com` with edge caching (needs a publish feature, a hostname route and a plan decision)
 - [ ] Custom domains: design only (docs/CUSTOM-DOMAINS.md); the Settings tab shows "PRO / Soon" with a disabled field
 - [ ] Optional "unchecked draft preview" in the browser if sandbox outages prove common
+- [x] Icons and images for every generated project: the starter ships lucide-react (pinned), a catalog of 75 stock photos whose links were checked (HTTP 200) on images.unsplash.com, and a Photo component that shows a calm placeholder instead of a broken picture. The prompt forbids icon fonts, text icons, local image paths and invented photo addresses. The preview badge now sits in its own strip under the frame. Checked on a real build.
+- [ ] Sample-content quality: the photo catalog is by field, not by make or model (an Audi card can show another car), and the model sometimes repeats the brand ("Audi Audi A4"). Needs a prompt rule for sample data and, later, more specific photo sets.
