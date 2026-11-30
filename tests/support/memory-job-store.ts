@@ -51,6 +51,10 @@ export class MemoryJobStore implements JobStore {
   async loadCurrentFiles() {
     return this.currentFiles
   }
+  previews: string[] = []
+  async savePreview(_id: string, html: string) {
+    this.previews.push(html)
+  }
   async saveUsage(_id: string, usage: { tokensIn: number; tokensOut: number; modelCostUsd: number }) {
     this.usage = usage
     this.rec.tokensIn = usage.tokensIn

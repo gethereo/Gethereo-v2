@@ -1,12 +1,14 @@
 import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import { Code2, Eye, MessageSquare } from 'lucide-react'
 import { useState } from 'react'
-import { Header } from '~/components/app/Header'
-import { PageSkeleton } from '~/components/app/Skeleton'
 import { BuildPanel } from '~/components/app/BuildPanel'
 import { CodeView } from '~/components/app/CodeView'
+import { Header } from '~/components/app/Header'
+import { PageSkeleton } from '~/components/app/Skeleton'
+import { PreviewPane } from '~/components/app/PreviewPane'
+import { WorkspaceHeader } from '~/components/app/WorkspaceHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
-import { useLocale, useT } from '~/i18n/context'
-import { formatDate } from '~/lib/format'
+import { useT } from '~/i18n/context'
 import { getProjectPage } from '~/server/builds'
 
 export const Route = createFileRoute('/projects/$id')({
@@ -18,69 +20,105 @@ export const Route = createFileRoute('/projects/$id')({
   component: ProjectPage,
 })
 
+type View = 'chat' | 'preview' | 'code'
+
 function ProjectPage() {
   const t = useT()
-  const locale = useLocale()
   const page = Route.useLoaderData()
-  const [tab, setTab] = useState<'build' | 'code'>('build')
+  const [view, setView] = useState<View>('chat')
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <Header signedIn balance={page?.balance ?? null} />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-4">
-        <Link to="/projects" className="text-sm text-muted-foreground underline">
-          {t('project.back')}
-        </Link>
-        {!page ? (
+  if (!page) {
+    return (
+      <div className="flex min-h-dvh flex-col">
+        <Header signedIn />
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-4">
+          <Link to="/projects" className="text-sm text-muted-foreground underline">
+            {t('project.back')}
+          </Link>
           <Card className="mt-4">
             <CardHeader>
               <CardTitle>{t('project.notfound')}</CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">{t('project.notfound.body')}</CardContent>
           </Card>
-        ) : (
-          <>
-            <h1 className="mt-2 break-words text-2xl font-bold tracking-tight">{page.project.name}</h1>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t('project.created')} {formatDate(page.project.createdAt, locale)}
-            </p>
-            <Card className="mt-6">
-              <CardHeader>
-                <CardTitle className="text-base">{t('project.idea')}</CardTitle>
-              </CardHeader>
-              <CardContent className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{page.project.idea}</CardContent>
-            </Card>
-            {page.versions.length > 0 && (
-              <div role="tablist" aria-label={page.project.name} className="mt-6 inline-flex rounded-md border bg-card p-0.5 text-sm font-medium">
-                {(['build', 'code'] as const).map((id) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === id}
-                    onClick={() => setTab(id)}
-                    className={`min-h-9 rounded px-4 ${tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                  >
-                    {t(id === 'build' ? 'project.tab.build' : 'project.tab.code')}
-                  </button>
-                ))}
+        </main>
+      </div>
+    )
+  }
+
+  const latest = page.versions[0]
+  const hasVersion = page.versions.length > 0
+  // On wide screens the chat is always visible, so "chat" means "show the preview on the right".
+  const right: 'preview' | 'code' = view === 'code' && hasVersion ? 'code' : 'preview'
+  const tabs: { id: View; label: string; Icon: typeof Eye; show: boolean }[] = [
+    { id: 'chat', label: t('workspace.chat'), Icon: MessageSquare, show: true },
+    { id: 'preview', label: t('workspace.preview'), Icon: Eye, show: true },
+    { id: 'code', label: t('workspace.code'), Icon: Code2, show: hasVersion },
+  ]
+
+  return (
+    <div className="flex h-dvh flex-col bg-background">
+      <WorkspaceHeader name={page.project.name} version={latest?.number} balance={page.balance} />
+
+      <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
+        <section className={`${view === 'chat' ? 'block' : 'hidden'} h-full min-h-0 lg:block lg:border-r`} aria-label={t('workspace.chat')}>
+          <BuildPanel
+            key={page.project.id}
+            projectId={page.project.id}
+            onOpenPreview={() => setView('preview')}
+            initial={{
+              builds: page.builds, events: page.events, balance: page.balance, costs: page.costs, canBuild: page.canBuild,
+              aiReady: page.aiReady, dbReady: page.dbReady, hasVersion,
+            }}
+          />
+        </section>
+
+        <section className={`${view === 'chat' ? 'hidden' : 'flex'} h-full min-h-0 flex-col lg:flex`} aria-label={t(right === 'code' ? 'workspace.code' : 'workspace.preview')}>
+          {/* Wide screens: the choice between preview and code lives here; phones use the bottom bar. */}
+          <div role="tablist" aria-label={t('workspace.tabs')} className="hidden shrink-0 items-center gap-1 border-b px-3 py-2 lg:flex">
+            {(['preview', 'code'] as const).filter((id) => id === 'preview' || hasVersion).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={right === id}
+                onClick={() => setView(id)}
+                className={`min-h-9 rounded-md px-3 text-sm font-medium ${right === id ? 'bg-accent-subtle text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              >
+                {t(id === 'preview' ? 'workspace.preview' : 'workspace.code')}
+              </button>
+            ))}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {right === 'code' ? (
+              <div className="px-4 pb-6">
+                <CodeView projectName={page.project.name} versions={page.versions} />
               </div>
-            )}
-            {tab === 'code' && page.versions.length > 0 ? (
-              <CodeView projectName={page.project.name} versions={page.versions} />
             ) : (
-              <BuildPanel
-                key={page.project.id}
-                projectId={page.project.id}
-                initial={{
-                  builds: page.builds, events: page.events, balance: page.balance, costs: page.costs, canBuild: page.canBuild,
-                  aiReady: page.aiReady, dbReady: page.dbReady, hasVersion: page.versions.length > 0,
-                }}
-              />
+              <PreviewPane versionId={latest?.id} hasVersion={hasVersion} />
             )}
-          </>
-        )}
-      </main>
+          </div>
+        </section>
+      </div>
+
+      <nav
+        aria-label={t('workspace.tabs')}
+        className="grid shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ gridTemplateColumns: `repeat(${tabs.filter((x) => x.show).length}, minmax(0, 1fr))` }}
+      >
+        {tabs.filter((x) => x.show).map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={view === id ? 'page' : undefined}
+            onClick={() => setView(id)}
+            className={`flex h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium ${view === id ? 'text-primary' : 'text-muted-foreground'}`}
+          >
+            <Icon aria-hidden className="size-5" />
+            {label}
+          </button>
+        ))}
+      </nav>
     </div>
   )
 }

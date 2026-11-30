@@ -38,6 +38,7 @@ export const LIMITS = {
     lint: 120_000,
     build: 180_000,
     smoke: 45_000,
+    preview: 30_000,
   },
 
   output: {
@@ -49,6 +50,8 @@ export const LIMITS = {
     maxLogBytesPerStep: 16_000,
     maxEventPayloadBytes: 8_000,
     maxEventsPerBuild: 400,
+    /** The packed preview page (all scripts and styles inlined). */
+    maxPreviewBytes: 1_500_000,
   },
 
   /** Model calls. Every build has a hard budget; a call that would exceed it is not made. */

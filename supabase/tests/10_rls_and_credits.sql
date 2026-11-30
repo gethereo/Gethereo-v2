@@ -276,4 +276,22 @@ select pg_temp.assert((select public.server_settle_build((select id from t_ai wh
 select pg_temp.assert(public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'edit', 'ai', 'make it blue', 1) is not null, 'edit starts once a version exists');
 reset role;
 
+-- 11. preview html travels with the version, readable by its owner only
+create temp table t_pv (n int, id uuid);
+grant all on t_pv to public;
+select pg_temp.as_server();
+insert into t_pv select 1, public.server_start_build('bbbbbbbb-0000-0000-0000-000000000002', '33333333-0000-0000-0000-000000000003', 'edit', 'ai', 'preview please', 1);
+insert into public.build_artifacts (build_id, user_id, files) values ((select id from t_pv where n = 1), 'bbbbbbbb-0000-0000-0000-000000000002', '[{"path":"src/App.tsx","content":"x"}]');
+update public.build_artifacts set preview_html = '<html><div id="root"></div></html>' where build_id = (select id from t_pv where n = 1);
+select pg_temp.assert(pg_temp.fails($q$ update public.build_artifacts set preview_html = repeat('x', 1700000) $q$), 'preview size is capped in the database');
+select pg_temp.assert((select public.server_create_version((select id from t_pv where n = 1), 'with preview')) = 2, 'second version created');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select preview_html from public.versions where number = 2) like '%id="root"%', 'owner reads the preview of their version');
+select pg_temp.assert(pg_temp.fails($q$ update public.versions set preview_html = 'hacked' $q$), 'users cannot write previews');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.versions where preview_html is not null) = 0, 'other users cannot read previews');
+reset role;
+
 \echo 'DB TESTS PASSED'

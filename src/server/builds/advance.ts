@@ -203,12 +203,35 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       if (rec.mode === 'ai') await emit('log', { detail: `no more repairs (${rec.fixRound} of ${LIMITS.maxFixRounds} used)` })
       return await finish('failed', `check_failed:${check.id}`)
     }
-    if (rec.stepIndex + 1 >= CHECKS.length) return await finish('succeeded')
+    if (rec.stepIndex + 1 >= CHECKS.length) {
+      await capturePreview(sandbox, deps, rec.id, emit)
+      return await finish('succeeded')
+    }
     await deps.store.update(rec.id, { stepIndex: rec.stepIndex + 1 }, true)
     return { state: 'progress', status: 'checking' }
   } catch (err) {
     await emit('log', { log: safeLog(err instanceof Error ? err.message : 'unknown error', 500) })
     return await finish('failed', 'internal_error')
+  }
+}
+
+/**
+ * Packs the finished build into one html page and keeps it for the preview. Best effort: a missing preview
+ * never fails an otherwise good build, it only means the version has no preview.
+ */
+async function capturePreview(sandbox: Sandbox, deps: AdvanceDeps, buildId: string, emit: Emit): Promise<void> {
+  try {
+    const r = await sandbox.exec('node scripts/pack-preview.mjs', { timeoutMs: LIMITS.stepTimeoutMs.preview })
+    if (r.exitCode !== 0) throw new Error(`packer exit ${r.exitCode}: ${safeLog(`${r.stdout}\n${r.stderr}`.trim(), 200)}`)
+    const html = await sandbox.readFile('dist/preview.html')
+    if (!html) throw new Error('no preview file')
+    const bytes = new TextEncoder().encode(html).length
+    if (bytes > LIMITS.output.maxPreviewBytes) throw new Error('preview too large')
+    if (!html.includes('id="root"')) throw new Error('preview has no root element')
+    await deps.store.savePreview(buildId, html)
+    await emit('log', { detail: `preview captured (${Math.ceil(bytes / 1024)} KB)` })
+  } catch (err) {
+    await emit('log', { detail: `preview not captured: ${safeLog(err instanceof Error ? err.message : 'error', 200)}` })
   }
 }
 

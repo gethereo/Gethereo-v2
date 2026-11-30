@@ -203,3 +203,53 @@ describe('edit builds and versions', () => {
     expect(s.store.versions[0]?.files?.some((f) => f.path === 'src/App.tsx')).toBe(true)
   })
 })
+
+describe('preview capture', () => {
+  const PAGE = '<!doctype html><html><body><div id="root"></div><script type="module">1</script></body></html>'
+  const run = async (prepare?: (s: ReturnType<typeof setup>) => void) => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
+    prepare?.(s)
+    const r = await s.run()
+    return { s, r }
+  }
+  const details = (s: ReturnType<typeof setup>) => s.store.events.filter((e) => e.type === 'log').map((e) => String(e.payload.detail))
+
+  it('packs and keeps the built page after the last check, before the sandbox is deleted', async () => {
+    const { s, r } = await run((x) => x.sandbox.files.set('dist/preview.html', PAGE))
+    expect(r).toMatchObject({ status: 'succeeded' })
+    expect(s.store.previews).toEqual([PAGE])
+    expect(details(s).some((d) => d.startsWith('preview captured'))).toBe(true)
+    expect(s.sandbox.commands.at(-1)).toBe('node scripts/pack-preview.mjs')
+    expect(s.sandbox.killCount).toBe(1)
+  })
+
+  it.each([
+    ['the packer fails', (x: ReturnType<typeof setup>) => x.sandbox.script.set('node scripts/pack-preview.mjs', { exitCode: 2, stdout: 'PREVIEW SKIPPED: too large', stderr: '', timedOut: false }), 'packer exit 2'],
+    ['no file comes back', () => undefined, 'no preview file'],
+    ['the page is not an app', (x: ReturnType<typeof setup>) => x.sandbox.files.set('dist/preview.html', '<html>nothing</html>'), 'no root element'],
+    ['the page is too large', (x: ReturnType<typeof setup>) => x.sandbox.files.set('dist/preview.html', `<div id="root"></div>${'x'.repeat(LIMITS.output.maxPreviewBytes)}`), 'too large'],
+  ])('a build is still a success when %s, it just has no preview', async (_n, prepare, why) => {
+    const { s, r } = await run(prepare)
+    expect(r).toMatchObject({ status: 'succeeded' })
+    expect(s.store.previews).toHaveLength(0)
+    expect(s.store.settled[0]).toMatchObject({ finalStatus: 'succeeded', actualCredits: 2 })
+    expect(details(s).some((d) => d.includes('preview not captured') && d.includes(why))).toBe(true)
+    expect(s.store.versions).toHaveLength(1)
+  })
+
+  it('never captures a preview for a build that failed', async () => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
+    s.sandbox.files.set('dist/preview.html', PAGE)
+    s.sandbox.script.set(CHECKS[3]!.command, { exitCode: 1, stdout: 'build error', stderr: '', timedOut: false })
+    await s.run()
+    expect(s.store.previews).toHaveLength(0)
+    expect(s.sandbox.commands).not.toContain('node scripts/pack-preview.mjs')
+  })
+
+  it('a failing store write for the preview does not fail the build', async () => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
+    s.sandbox.files.set('dist/preview.html', PAGE)
+    s.store.savePreview = async () => { throw new Error('db down') }
+    expect(await s.run()).toMatchObject({ status: 'succeeded' })
+  })
+})

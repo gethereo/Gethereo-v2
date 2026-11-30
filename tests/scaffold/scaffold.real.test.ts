@@ -38,3 +38,27 @@ describe('starter project (real install, real checks)', () => {
     expect(store.settled[0]?.actualCredits).toBe(0)
   })
 })
+
+describe('preview packer (real build, real packing)', () => {
+  it('turns the production build into one self-contained page', async () => {
+    const sandbox = await LocalDirSandbox.create()
+    await sandbox.writeFiles(getScaffoldFiles('Packed'))
+    const run = async (cmd: string) => {
+      const r = await sandbox.exec(cmd, { timeoutMs: 240_000 })
+      expect(r.exitCode, `${cmd}\n${r.stdout}\n${r.stderr}`).toBe(0)
+      return r.stdout
+    }
+    await run('npm install --no-audit --no-fund --ignore-scripts')
+    await run('npm run build')
+    const out = await run('node scripts/pack-preview.mjs')
+    expect(out).toContain('PREVIEW OK')
+    const html = (await sandbox.readFile('dist/preview.html')) ?? ''
+    const facts = { hasRoot: html.includes('id="root"'), moduleScript: /<script type="module">/.test(html), hasStyle: html.includes('<style>'), linkTags: (html.match(/<link/g) ?? []).length, serverPaths: /<(script|link)\b[^>]*(src|href)="\/(?!\/)/.test(html), bytes: Buffer.byteLength(html) }
+    // never print the page itself: only these facts (and, if it fails, a short look at dist)
+    const dist = (await sandbox.exec('ls dist/assets; head -c 500 dist/index.html', { timeoutMs: 20_000 })).stdout
+    if (!facts.hasStyle) console.log('DIST_DEBUG', dist)
+    expect(facts).toMatchObject({ hasRoot: true, moduleScript: true, hasStyle: true, linkTags: 0, serverPaths: false })
+    expect(facts.bytes).toBeLessThan(1_500_000)
+    await sandbox.kill()
+  })
+})

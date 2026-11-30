@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/input'
 import type { MessageKey } from '~/i18n'
@@ -21,9 +21,11 @@ type Props = {
     dbReady: boolean
     hasVersion: boolean
   }
+  /** Called by the "Open preview" button on a finished build (switches the view on phones). */
+  onOpenPreview?: () => void
 }
 
-export function BuildPanel({ projectId, initial }: Props) {
+export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
   const t = useT()
   const locale = useLocale()
   const router = useRouter()
@@ -35,8 +37,10 @@ export function BuildPanel({ projectId, initial }: Props) {
   const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [request, setRequest] = useState('')
+  const threadRef = useRef<HTMLDivElement>(null)
 
   const active = build ? !isFinalStatus(build.status) : false
+  const eventCount = events.length
   const buildId = build?.id
   const status = build?.status
 
@@ -73,6 +77,12 @@ export function BuildPanel({ projectId, initial }: Props) {
       clearInterval(h)
     }
   }, [buildId, active, status, router])
+
+  // Keep the newest message in view, like a conversation.
+  useEffect(() => {
+    const el = threadRef.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [build?.id, build?.status, eventCount])
 
   async function onStart(change?: string) {
     setStarting(true)
@@ -134,15 +144,15 @@ export function BuildPanel({ projectId, initial }: Props) {
   const actionLabel = t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')
 
   return (
-    <section className="mt-6" aria-label={t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
-      <div className="flex items-center justify-between gap-3">
+    <section className="flex h-full min-h-0 flex-col" aria-label={t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <h2 className="text-lg font-semibold">{t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</h2>
         <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
           {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
         </span>
       </div>
 
-      <div className="mt-4 flex flex-col gap-4">
+      <div ref={threadRef} className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
         {!initial.dbReady && (
           <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
         )}
@@ -199,6 +209,7 @@ export function BuildPanel({ projectId, initial }: Props) {
                     steps={steps}
                     fixes={fixes}
                     detail={lastDetail(events)}
+                    onOpenPreview={build.status === 'succeeded' ? onOpenPreview : undefined}
                     when={formatDate(build.startedAt, locale)}
                     onCopy={async () => {
                       try {
@@ -229,7 +240,7 @@ export function BuildPanel({ projectId, initial }: Props) {
       </div>
 
       {canCompose && (
-        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:mx-0 sm:rounded-lg sm:border sm:px-3">
+        <div className="shrink-0 border-t bg-background px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           {isChange && (
             <>
               <label htmlFor="change-request" className="sr-only">{t('build.composer.label')}</label>
@@ -328,7 +339,7 @@ function StepRow({ step }: { step: StepView }) {
   )
 }
 
-function Receipt({ build, steps, fixes, detail, when, onCopy, copied }: { build: BuildView; steps: StepView[]; fixes: FixView[]; detail?: string; when: string; onCopy: () => void; copied: boolean }) {
+function Receipt({ build, steps, fixes, detail, when, onCopy, copied, onOpenPreview }: { build: BuildView; steps: StepView[]; fixes: FixView[]; detail?: string; when: string; onCopy: () => void; copied: boolean; onOpenPreview?: () => void }) {
   const t = useT()
   const err = describeError(build.errorCode)
   const tone = build.status === 'succeeded' ? 'text-success border-success' : build.status === 'stopped' ? 'text-muted-foreground border-border' : 'text-danger border-danger'
@@ -388,9 +399,16 @@ function Receipt({ build, steps, fixes, detail, when, onCopy, copied }: { build:
         <span className={`rounded-sm border px-2 py-0.5 text-xs font-semibold tracking-wide ${tone}`}>
           {t(`receipt.stamp.${build.status}` as MessageKey)}
         </span>
-        <Button variant="ghost" size="sm" onClick={onCopy}>
-          {copied ? t('receipt.copied') : t('receipt.copy')}
-        </Button>
+        <span className="flex items-center gap-1">
+          {onOpenPreview && (
+            <Button variant="outline" size="sm" className="lg:hidden" onClick={onOpenPreview}>
+              {t('build.openPreview')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" onClick={onCopy}>
+            {copied ? t('receipt.copied') : t('receipt.copy')}
+          </Button>
+        </span>
       </div>
     </section>
   )

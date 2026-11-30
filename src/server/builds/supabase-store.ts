@@ -75,6 +75,10 @@ export function createSupabaseJobStore(db: SupabaseClient): JobStore {
       const v = await db.from('versions').select('files').eq('id', vid).maybeSingle()
       return ((v.data as { files: SandboxFile[] | null } | null)?.files ?? null)
     },
+    async savePreview(buildId, html) {
+      const { error } = await db.from('build_artifacts').update({ preview_html: html, updated_at: new Date().toISOString() }).eq('build_id', buildId)
+      if (error) throw new Error('preview_failed')
+    },
     async saveUsage(buildId, usage) {
       const { error } = await db.from('builds').update({ tokens_in: usage.tokensIn, tokens_out: usage.tokensOut, model_cost_usd: usage.modelCostUsd }).eq('id', buildId)
       if (error) throw new Error('usage_failed')

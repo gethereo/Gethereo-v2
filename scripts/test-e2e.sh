@@ -12,6 +12,12 @@ npx vite preview --port 4173 >/dev/null 2>&1 &
 trap 'pkill -f "tests/e2e/fake-supabase" 2>/dev/null; pkill -f "vite preview --port 4173" 2>/dev/null; rm -f dist/server/.dev.vars' EXIT
 for i in $(seq 1 40); do curl -s localhost:4173/api/health | grep -q '"db":"ok"' && break; sleep 0.5; done
 out=$(NODE_PATH=$(npm root -g) node tests/e2e/flow.cjs 2>&1) || true
+# second pass: a seeded fake (a finished build with a preview) to check the preview and its isolation
+pkill -f "tests/e2e/fake-supabase" 2>/dev/null || true; sleep 0.5
+FAKE_SEED=1 node tests/e2e/fake-supabase.cjs >/dev/null 2>&1 &
+sleep 1
+out="$out
+$(NODE_PATH=$(npm root -g) node tests/e2e/preview.cjs 2>&1 || true)"
 echo "$out" | grep -E "^(PASS|FAIL|CRASH)"
 echo "$out" | grep -q -E "^(FAIL|CRASH)" && { echo "test-e2e: FAILED"; exit 1; }
 echo "$out" | grep -c "^PASS" | xargs -I{} echo "test-e2e: PASSED ({} steps)"

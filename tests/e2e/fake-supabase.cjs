@@ -28,7 +28,8 @@ function seed(p) {
     { path: 'src/components/ContactForm.tsx', content: "export function ContactForm({ onSent, sent }: { onSent: () => void; sent: boolean }) {\n  return <form onSubmit={(e) => { e.preventDefault(); onSent() }}>{sent ? 'Thanks!' : <button>Send</button>}</form>\n}\n" },
     { path: 'src/main.tsx', content: "import { createRoot } from 'react-dom/client'\nimport App from './App'\ncreateRoot(document.getElementById('root')!).render(<App />)\n" },
   ]
-  versions.push({ id: crypto.randomUUID(), project_id: p.id, number: 1, summary: 'A booking page with a price list and a contact form.', created_at: t(7), files, files_manifest: files.map((f) => ({ path: f.path, size: f.content.length })) })
+  const previewHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paws</title><style>body{margin:0;font-family:system-ui;background:#fff7ed;color:#431407}main{max-width:520px;margin:0 auto;padding:40px 24px}h1{font-size:34px;margin:0 0 6px}p{color:#9a3412}.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:16px 18px;margin-top:14px;display:flex;justify-content:space-between}button{margin-top:18px;background:#ea580c;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px}</style></head><body><div id="root"><main><h1>Paws &amp; Co</h1><p>Dog grooming, by appointment</p><div class="card"><span>Bath</span><b>25</b></div><div class="card"><span>Trim</span><b>40</b></div><button>Book a visit</button></main></div></body></html>'
+  versions.push({ id: crypto.randomUUID(), project_id: p.id, number: 1, preview_html: previewHtml, summary: 'A booking page with a price list and a contact form.', created_at: t(7), files, files_manifest: files.map((f) => ({ path: f.path, size: f.content.length })) })
 }
 const eq = (url, key) => { const v = url.searchParams.get(key); return v && v.startsWith('eq.') ? v.slice(3) : null }
 http.createServer((req, res) => {

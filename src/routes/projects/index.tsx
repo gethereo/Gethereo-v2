@@ -5,7 +5,7 @@ import { Header } from '~/components/app/Header'
 import { PageSkeleton } from '~/components/app/Skeleton'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
-import { Label, Textarea } from '~/components/ui/input'
+import { Label } from '~/components/ui/input'
 import { useLocale, useT } from '~/i18n/context'
 import { clearDraft, takeDraft } from '~/lib/draft'
 import { formatDate } from '~/lib/format'
@@ -71,55 +71,68 @@ function Projects() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header signedIn balance={balance} />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-4">
-        <h1 className="text-2xl font-bold tracking-tight">{t('projects.title')}</h1>
-
-        <Card className="mt-6">
-          <CardHeader>
-            <CardTitle>{t('projects.new.title')}</CardTitle>
-            <CardDescription>{t('projects.new.free')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={(e) => void onCreate(e)} className="flex flex-col gap-3">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
+        <section className="mx-auto max-w-2xl text-center">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t('home.title')}</h1>
+          <p className="mt-2 text-muted-foreground">{t('home.subtitle')}</p>
+          <form onSubmit={(e) => void onCreate(e)} className="mt-6 text-left">
+            <div className="rounded-lg border bg-card p-3 shadow-sm focus-within:ring-2 focus-within:ring-ring">
               <Label htmlFor="new-idea" className="sr-only">
                 {t('idea.label')}
               </Label>
-              <Textarea
+              <textarea
                 id="new-idea"
                 required
                 minLength={3}
                 maxLength={2000}
+                rows={3}
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
                 placeholder={t('projects.new.placeholder')}
+                className="w-full resize-none bg-transparent text-base outline-none placeholder:text-muted-foreground"
               />
-              <div className="num self-end text-xs text-muted-foreground">{idea.length} / 2000</div>
-              {message && (
-                <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">
-                  {message}
-                </p>
-              )}
-              <Button type="submit" size="lg" disabled={busy || idea.trim().length < 3} aria-busy={busy}>
-                {t('projects.new.submit')}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+              <div className="mt-2 flex items-center justify-between gap-3">
+                <span className="num text-xs text-muted-foreground">{idea.length} / 2000</span>
+                <Button type="submit" disabled={busy || idea.trim().length < 3} aria-busy={busy}>
+                  {t('projects.new.submit')}
+                </Button>
+              </div>
+            </div>
+            {message && (
+              <p role="alert" className="mt-3 rounded-md bg-danger-subtle p-3 text-sm text-danger">
+                {message}
+              </p>
+            )}
+            <p className="mt-3 text-center text-xs text-muted-foreground">{t('projects.new.free')}</p>
+          </form>
+          <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label={t('home.example')}>
+            {(['home.example.1', 'home.example.2', 'home.example.3'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setIdea(t(k))}
+                className="max-w-full truncate rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground"
+              >
+                {t(k)}
+              </button>
+            ))}
+          </div>
+        </section>
 
-        <h2 className="mt-10 text-lg font-semibold">{t('projects.list.title')}</h2>
+        <h2 className="mt-12 text-lg font-semibold">{t('home.projects')}</h2>
         {projects.length === 0 ? (
           <Card className="mt-3">
             <CardHeader className="items-center text-center">
               <FolderOpen aria-hidden className="size-10 text-muted-foreground" />
               <CardTitle>{t('projects.empty.title')}</CardTitle>
-              <CardDescription>{t('projects.empty.body')}</CardDescription>
+              <CardDescription>{t('home.empty')}</CardDescription>
             </CardHeader>
           </Card>
         ) : (
-          <ul className="mt-3 flex flex-col gap-3">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
             {projects.map((p) => (
               <li key={p.id}>
-                <Card className="relative transition-colors hover:border-primary/40 focus-within:border-primary/40">
+                <Card className="relative h-full transition-colors hover:border-primary/40 focus-within:border-primary/40">
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between gap-3 break-words">
                       <Link

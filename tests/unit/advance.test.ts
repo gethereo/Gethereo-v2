@@ -35,7 +35,7 @@ describe('advanceBuild', () => {
     expect(s.store.rec.sandboxId).toBe('fake-sandbox-1')
     for (let i = 0; i < CHECKS.length - 1; i++) expect(await s.advance()).toEqual({ state: 'progress', status: 'checking' })
     expect(await s.advance()).toMatchObject({ state: 'done', status: 'succeeded' })
-    expect(s.sandbox.commands).toEqual(CHECKS.map((c) => c.command))
+    expect(s.sandbox.commands).toEqual([...CHECKS.map((c) => c.command), 'node scripts/pack-preview.mjs'])
     expect(s.store.settled).toHaveLength(1)
     expect(s.store.settled[0]).toMatchObject({ finalStatus: 'succeeded', actualCredits: 2 })
     expect(s.sandbox.killCount).toBe(1)

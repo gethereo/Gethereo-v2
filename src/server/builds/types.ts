@@ -46,6 +46,8 @@ export interface JobStore {
   saveArtifacts(buildId: string, userId: string, data: { spec?: unknown; files?: SandboxFile[] }): Promise<void>
   /** Files of the project's current version (the starting point of an edit), or null. */
   loadCurrentFiles(projectId: string): Promise<SandboxFile[] | null>
+  /** Keeps the packed preview page of a successful build. */
+  savePreview(buildId: string, html: string): Promise<void>
   saveUsage(buildId: string, usage: { tokensIn: number; tokensOut: number; modelCostUsd: number }): Promise<void>
   /** Saves the build's files as the next version of the project. Safe to repeat. Returns the version number. */
   createVersion(buildId: string, summary: string): Promise<number>

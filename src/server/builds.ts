@@ -201,3 +201,14 @@ export const getVersionFiles = createServerFn({ method: 'GET' })
     const files = Array.isArray((v as { files: unknown }).files) ? ((v as { files: FileView[] }).files) : []
     return { number: (v as { number: number }).number, files: files.filter((f) => typeof f?.path === 'string' && typeof f?.content === 'string') }
   })
+
+/** The captured preview page of one version. Only its owner can read it (row level security). */
+export const getVersionPreview = createServerFn({ method: 'GET' })
+  .validator((d: unknown) => idInput.parse(d))
+  .handler(async ({ data }): Promise<{ number: number; html: string | null } | null> => {
+    const { supabase } = await requireUser()
+    const { data: v, error } = await supabase.from('versions').select('number, preview_html').eq('id', data.id).maybeSingle()
+    if (error || !v) return null
+    const row = v as { number: number; preview_html: string | null }
+    return { number: row.number, html: row.preview_html }
+  })

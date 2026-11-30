@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest'
+import { DEVICES, PREVIEW_SANDBOX, buildSrcDoc } from '../../src/lib/preview'
+
+describe('buildSrcDoc', () => {
+  it('puts the security policy and the storage stand-in first inside <head>, keeping the page intact', () => {
+    const page = '<!doctype html><html lang="en"><head><title>A</title></head><body><div id="root"></div></body></html>'
+    const doc = buildSrcDoc(page)
+    expect(doc.startsWith('<!doctype html>')).toBe(true)
+    const head = doc.indexOf('<head>')
+    expect(doc.indexOf('Content-Security-Policy')).toBeGreaterThan(head)
+    expect(doc.indexOf('Content-Security-Policy')).toBeLessThan(doc.indexOf('<title>'))
+    expect(doc).toContain('id="root"')
+    expect(doc).toContain('localStorage')
+  })
+  it('works with a head that has attributes, and with a page that has no head', () => {
+    expect(buildSrcDoc('<html><head data-x="1"><title>t</title></head><body></body></html>')).toMatch(/<head data-x="1"><meta http-equiv="Content-Security-Policy"/)
+    const bare = buildSrcDoc('<div id="root"></div>')
+    expect(bare).toContain('<head><meta http-equiv="Content-Security-Policy"')
+    expect(bare).toContain('<body><div id="root"></div></body>')
+  })
+  it('the policy blocks other sites, frames, forms and plugins', () => {
+    const doc = buildSrcDoc('<head></head>')
+    for (const rule of ["default-src 'none'", "form-action 'none'", "frame-src 'none'", "object-src 'none'", "base-uri 'none'"]) expect(doc).toContain(rule)
+    expect(doc).not.toMatch(/script-src[^;]*https:/)
+  })
+  it('the frame never gets same-origin, top navigation or downloads', () => {
+    expect(PREVIEW_SANDBOX).not.toContain('allow-same-origin')
+    expect(PREVIEW_SANDBOX).not.toContain('allow-top-navigation')
+    expect(PREVIEW_SANDBOX).not.toContain('allow-downloads')
+    expect(PREVIEW_SANDBOX).toContain('allow-scripts')
+  })
+  it('offers phone, tablet and full width', () => {
+    expect(DEVICES.map((d) => d.id)).toEqual(['phone', 'tablet', 'desktop'])
+    expect(DEVICES[2]!.width).toBeNull()
+  })
+})
