@@ -43,6 +43,23 @@ function fakeDaytona(state: { states?: string[]; createStatus?: number; execResu
 
 const provider = (fx: ReturnType<typeof fakeDaytona>) => createDaytonaProvider({ apiKey: KEY, fetchImpl: fx.f, pollIntervalMs: 1, sleep: async () => {} })
 
+describe('Daytona snapshot choice', () => {
+  const bodyOf = async (opts: { snapshot?: string }, asked: string | undefined) => {
+    const fx = fakeDaytona({ states: ['started'] })
+    await createDaytonaProvider({ apiKey: KEY, fetchImpl: fx.f, pollIntervalMs: 1, sleep: async () => {}, ...opts }).create({ ...OPTS, snapshot: asked })
+    return fx.calls.find((c) => c.method === 'POST' && c.url.endsWith('/sandbox'))!.body as Record<string, unknown>
+  }
+  it('asks for no snapshot by default (Daytona default), so the sandbox has a working shell', async () => {
+    expect(LIMITS.sandbox.snapshot).toBe('')
+    expect(await bodyOf({}, '')).not.toHaveProperty('snapshot')
+  })
+  it('lets a plain variable pick a snapshot, or "default" to ask for none', async () => {
+    expect(await bodyOf({ snapshot: 'daytona-large' }, '')).toMatchObject({ snapshot: 'daytona-large' })
+    expect(await bodyOf({ snapshot: 'default' }, 'daytona-medium')).not.toHaveProperty('snapshot')
+    expect(await bodyOf({}, 'daytona-medium')).toMatchObject({ snapshot: 'daytona-medium' })
+  })
+})
+
 describe('Daytona provider', () => {
   it('creates a sandbox with hard limits, no env vars, and the key only in the Authorization header', async () => {
     const fx = fakeDaytona({ states: ['creating', 'starting', 'started'] })
@@ -51,7 +68,7 @@ describe('Daytona provider', () => {
     const create = fx.calls.find((c) => c.method === 'POST' && c.url.endsWith('/sandbox'))!
     expect(create.headers.authorization).toBe(`Bearer ${KEY}`)
     expect(create.body).toEqual({
-      snapshot: LIMITS.sandbox.snapshot,
+      ...(LIMITS.sandbox.snapshot ? { snapshot: LIMITS.sandbox.snapshot } : {}),
       autoStopInterval: LIMITS.sandbox.autoStopMinutes, autoDeleteInterval: 0,
       ttlMinutes: Math.ceil(LIMITS.sandbox.ttlMs / 60_000), public: false, labels: { app: 'gethereo-v2' },
     })

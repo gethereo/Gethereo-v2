@@ -20,8 +20,12 @@ export const LIMITS = {
   sandbox: {
     /** The sandbox is destroyed after this time even if our code forgets to kill it. */
     ttlMs: 20 * 60_000,
-    /** Daytona preset: 2 vCPU, 4 GiB RAM, 8 GiB disk (custom sizes are only allowed with an image). */
-    snapshot: 'daytona-medium',
+    /**
+     * Daytona snapshot. Empty = Daytona's own default snapshot. The 'daytona-medium' preset was refused on the first
+     * real run: its sandboxes have no zsh, so no command could run ("fork/exec /usr/bin/zsh: no such file").
+     * Can be overridden with the plain variable DAYTONA_SNAPSHOT.
+     */
+    snapshot: '',
     memoryMb: 4096,
     vcpus: 2,
     diskGb: 8,

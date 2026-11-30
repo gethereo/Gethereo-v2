@@ -21,7 +21,7 @@ export const unavailableProvider: SandboxProvider = {
 export function selectProvider(env: AppEnv, fetchImpl: typeof fetch = fetch): SandboxProvider {
   const apiKey = env.DAYTONA_API_KEY?.trim()
   if (!apiKey) return unavailableProvider
-  return createDaytonaProvider({ apiKey, fetchImpl })
+  return createDaytonaProvider({ apiKey, fetchImpl, snapshot: env.DAYTONA_SNAPSHOT?.trim() || undefined })
 }
 
 export function isSandboxReady(env: AppEnv): boolean {

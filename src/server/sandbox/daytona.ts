@@ -226,6 +226,8 @@ export function shellQuote(s: string): string {
 }
 
 export interface DaytonaProviderOptions extends DaytonaConfig {
+  /** Overrides the snapshot asked for by the build ("default" asks for none, which means Daytona's default). */
+  snapshot?: string
   autoStopMinutes?: number
 }
 
@@ -239,7 +241,9 @@ export function createDaytonaProvider(opts: DaytonaProviderOptions): SandboxProv
     async create(options) {
       let info: SandboxInfo
       try {
-        info = await client.createSandbox({ ...options, autoStopMinutes: opts.autoStopMinutes ?? 5 })
+        // a plain Cloudflare variable can pick another Daytona snapshot ("default" = Daytona's own default) without a code change
+        const snapshot = opts.snapshot === undefined ? options.snapshot : opts.snapshot === 'default' ? undefined : opts.snapshot
+        info = await client.createSandbox({ ...options, snapshot, autoStopMinutes: opts.autoStopMinutes ?? 5 })
       } catch (err) {
         throw toUnavailable(err)
       }
