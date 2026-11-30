@@ -7,7 +7,7 @@ import { LIMITS } from './config/limits'
 
 export const MAX_ACTIVE_PROJECTS = LIMITS.projects.maxActivePerUser
 
-export type ProjectRow = { id: string; name: string; idea: string; created_at: string }
+export type ProjectRow = { id: string; name: string; idea: string; created_at: string; current_version_id: string | null }
 export type LedgerRow = {
   id: string
   entry_type: 'grant' | 'reserve' | 'charge' | 'refund' | 'adjust'
@@ -23,12 +23,12 @@ export const listProjects = createServerFn({ method: 'GET' }).handler(async (): 
   const { supabase } = await requireUser()
   const { data, error } = await supabase
     .from('projects')
-    .select('id, name, idea, created_at')
+    .select('id, name, idea, created_at, current_version_id')
     .eq('status', 'active')
     .order('created_at', { ascending: false })
     .limit(MAX_ACTIVE_PROJECTS)
   if (error) throw new Error('db_error')
-  return data ?? []
+  return (data ?? []) as ProjectRow[]
 })
 
 export const createProject = createServerFn({ method: 'POST' })

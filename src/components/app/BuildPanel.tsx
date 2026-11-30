@@ -363,7 +363,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
           onSend={() => void onSend()}
           sending={sending}
           error={chatError}
-          chips={[t('dock.chip.1'), t('dock.chip.2'), t('dock.chip.3')]}
+          chips={[t('dock.chip.1'), t('dock.chip.2'), t('dock.chip.3'), t('dock.chip.4')]}
         />
       )}
 

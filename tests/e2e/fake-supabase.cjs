@@ -103,7 +103,10 @@ http.createServer((req, res) => {
     try { const b = JSON.parse(raw); user = (b.messages || []).map((m) => m.content).join('\n') } catch {}
     const msg = (user.match(/New message from the person:\n"""\n([\s\S]*?)\n"""/) || [])[1] || ''
     const wantsBuild = /\b(make|change|add)\b/i.test(msg)
-    const turn = wantsBuild
+    const isStart = /start screen of Gethereo/.test(user)
+    const turn = isStart
+      ? (/villa/i.test(msg) ? { reply: 'The design is clear. You can start the build.', brief: 'A luxury villa portfolio site with filters and a contact form' } : { reply: 'Hello! What would you like to build?', options: ['Luxury villa portfolio', 'Rental portal with a map'] })
+      : wantsBuild
       ? { intent: 'build', reply: 'I can do that. Press the button when you are ready.', brief: 'Apply this request: ' + msg.slice(0, 200) }
       : { intent: 'chat', reply: 'Good question. The page will list prices and have a contact form.' }
     res.writeHead(200, { 'content-type': 'application/json' })

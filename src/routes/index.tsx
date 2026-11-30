@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '~/components/ui/card'
+import { RotatingWords } from '~/components/app/RotatingWords'
 import { MonitorExample } from '~/components/app/MonitorExample'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
@@ -37,7 +38,7 @@ function Landing() {
           <span className="inline-block rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
             {t('hero.badge')}
           </span>
-          <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+          <RotatingWords />
           <p className="mt-4 text-base text-muted-foreground sm:text-lg">{t('hero.subtitle')}</p>
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-3 text-left">
             <Label htmlFor="idea">{t('idea.label')}</Label>

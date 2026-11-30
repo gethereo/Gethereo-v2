@@ -1,11 +1,11 @@
 import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router'
-import { ChevronRight, FolderOpen } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { ChevronRight, FolderOpen, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Header } from '~/components/app/Header'
+import { IdeaStarter } from '~/components/app/IdeaStarter'
 import { PageSkeleton } from '~/components/app/Skeleton'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
-import { Label } from '~/components/ui/input'
 import { useToast } from '~/components/ui/toast'
 import { useLocale, useT } from '~/i18n/context'
 import { clearDraft, takeDraft } from '~/lib/draft'
@@ -42,12 +42,11 @@ function Projects() {
     setIdea((current) => current || takeDraft())
   }, [])
 
-  async function onCreate(e: FormEvent) {
-    e.preventDefault()
+  async function onCreate(text: string) {
     setBusy(true)
     setMessage(null)
     try {
-      const res = await createProject({ data: { idea } })
+      const res = await createProject({ data: { idea: text } })
       if (res.ok) {
         clearDraft()
         setIdea('')
@@ -62,15 +61,15 @@ function Projects() {
     }
   }
 
-  async function onArchive(id: string) {
+  async function onDelete(id: string) {
     setMessage(null)
     try {
       const res = await archiveProject({ data: { id } })
-      if (res.ok) notify(t('toast.archived'))
-      else notify(t('projects.archive.error'), 'error')
+      if (res.ok) notify(t('toast.deleted'))
+      else notify(t('projects.delete.error'), 'error')
       await router.invalidate()
     } catch {
-      notify(t('projects.archive.error'), 'error')
+      notify(t('projects.delete.error'), 'error')
     }
   }
 
@@ -78,50 +77,10 @@ function Projects() {
     <div className="flex min-h-dvh flex-col">
       <Header signedIn balance={balance} />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
-        <section className="studio-glow relative mx-auto max-w-2xl pt-6 text-center sm:pt-12">
-          <h1 className="relative text-3xl font-semibold tracking-tight sm:text-4xl">{t('home.title')}</h1>
-          <p className="relative mt-2 text-muted-foreground">{t('home.subtitle')}</p>
-          <form onSubmit={(e) => void onCreate(e)} className="relative mt-8 text-left">
-            <div className="studio-panel rounded-3xl p-2 focus-within:ring-2 focus-within:ring-ring">
-              <Label htmlFor="new-idea" className="sr-only">
-                {t('idea.label')}
-              </Label>
-              <textarea
-                id="new-idea"
-                required
-                minLength={3}
-                maxLength={2000}
-                rows={3}
-                value={idea}
-                onChange={(e) => setIdea(e.target.value)}
-                placeholder={t('projects.new.placeholder')}
-                className="w-full resize-none bg-transparent px-3 py-2 text-base outline-none placeholder:text-muted-foreground"
-              />
-              <div className="flex items-center justify-between gap-3 px-2 pb-1">
-                <span className="num text-xs text-muted-foreground">{idea.length} / 2000</span>
-                <Button type="submit" className="rounded-full" disabled={busy || idea.trim().length < 3} aria-busy={busy}>
-                  {t('projects.new.submit')}
-                </Button>
-              </div>
-            </div>
-            {message && (
-              <p role="alert" className="mt-3 rounded-lg border border-danger/30 bg-danger-subtle p-3 text-sm text-danger">
-                {message}
-              </p>
-            )}
-          </form>
-          <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label={t('home.example')}>
-            {(['home.example.1', 'home.example.2', 'home.example.3'] as const).map((k) => (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setIdea(t(k))}
-                className="max-w-full truncate rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground"
-              >
-                {t(k)}
-              </button>
-            ))}
-          </div>
+        <section className="group/hero studio-glow relative mx-auto max-w-2xl pt-2 text-center sm:pt-12">
+          <h1 className="relative text-3xl font-semibold tracking-tight transition-all group-has-[textarea:focus]/hero:text-2xl sm:text-4xl">{t('home.title')}</h1>
+          <p className="relative mt-2 text-muted-foreground group-has-[textarea:focus]/hero:hidden sm:group-has-[textarea:focus]/hero:block">{t('home.subtitle')}</p>
+          <IdeaStarter idea={idea} setIdea={setIdea} busy={busy} message={message} onCreate={(text) => void onCreate(text)} />
         </section>
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
@@ -167,11 +126,26 @@ function Projects() {
                     <CardDescription className="line-clamp-2 break-words">{p.idea}</CardDescription>
                   </CardHeader>
                   <CardContent className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-muted-foreground">
-                      {t('projects.created')} {formatDate(p.created_at, locale)}
-                    </span>
-                    <Button variant="ghost" size="sm" className="relative z-10" onClick={() => void onArchive(p.id)}>
-                      {t('projects.archive')}
+                    <div className="min-w-0">
+                      {p.current_version_id && (
+                        <ul className="mb-1.5 flex flex-wrap gap-1" aria-label={t('project.stack')}>
+                          {(['react', 'tailwind', 'ts', 'vite'] as const).map((k) => (
+                            <li key={k} className="rounded-md border bg-surface-subtle px-1.5 py-0.5 text-[10px] text-muted-foreground">{t(`project.stack.${k}`)}</li>
+                          ))}
+                        </ul>
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {t('projects.created')} {formatDate(p.created_at, locale)}
+                      </span>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="relative z-10 text-muted-foreground hover:text-danger"
+                      aria-label={`${t('projects.delete')}: ${p.name}`}
+                      onClick={() => void onDelete(p.id)}
+                    >
+                      <Trash2 aria-hidden className="size-4" />
                     </Button>
                   </CardContent>
                 </Card>

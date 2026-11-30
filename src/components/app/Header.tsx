@@ -17,7 +17,7 @@ export function Header({ signedIn = false, balance = null }: Props) {
   }
 
   return (
-    <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-4">
+    <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
       <div className="flex items-center gap-4">
         <Link to="/" className="text-lg font-semibold tracking-tight">
           {t('brand')}
