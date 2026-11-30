@@ -20,9 +20,9 @@ export type Tab = (typeof TABS)[number]
 type Project = { id: string; name: string; idea: string; versionId?: string; versionNumber?: number }
 
 /** Project settings and integrations in one place: general, GitHub, Supabase, variables and export. */
-export function SettingsDialog({ open, onClose, project }: { open: boolean; onClose: () => void; project: Project }) {
+export function SettingsDialog({ open, onClose, project, startTab }: { open: boolean; onClose: () => void; project: Project; startTab?: Tab }) {
   const t = useT()
-  const [tab, setTab] = useState<Tab>('general')
+  const [tab, setTab] = useState<Tab>(startTab ?? 'general')
   return (
     <Dialog open={open} onClose={onClose} title={t('settings.title')}>
       <div role="tablist" aria-label={t('settings.title')} className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">

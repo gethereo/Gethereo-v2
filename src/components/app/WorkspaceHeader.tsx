@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, Rocket, Settings } from 'lucide-react'
+import { ChevronLeft, Download, Rocket, Settings } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { PublishDialog } from './PublishDialog'
 import { getPublishState, type PublishState } from '~/server/publish'
 import { sitePath } from '~/lib/slug'
 import { LanguageSwitch } from './LanguageSwitch'
-import { SettingsDialog } from './SettingsDialog'
+import { SettingsDialog, type Tab } from './SettingsDialog'
 import { useT } from '~/i18n/context'
 
 type Project = { id: string; name: string; idea: string }
@@ -14,6 +14,7 @@ type Project = { id: string; name: string; idea: string }
 export function WorkspaceHeader({ project, versionId, version, balance }: { project: Project; versionId?: string; version?: number; balance: number }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<Tab>('general')
   const [publishOpen, setPublishOpen] = useState(false)
   const [pub, setPub] = useState<PublishState>({ published: false })
   const refreshPub = useCallback(() => {
@@ -46,7 +47,7 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-success/40 bg-success-subtle px-2.5 text-xs font-medium text-success focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
-              <span className="hidden sm:inline">{t('publish.live')}</span>
+              <span className="hidden max-w-44 truncate sm:inline">{sitePath(pub.slug)}</span>
             </a>
           )}
           <button
@@ -60,15 +61,31 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
           <PublishDialog open={publishOpen} onClose={() => setPublishOpen(false)} projectId={project.id} projectName={project.name} state={pub} onChanged={refreshPub} />
         </>
       )}
+      {versionId && (
+        <button
+          type="button"
+          onClick={() => {
+            setSettingsTab('export')
+            setOpen(true)
+          }}
+          className="hidden h-9 shrink-0 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex"
+        >
+          <Download aria-hidden className="size-4" />
+          {t('workspace.export')}
+        </button>
+      )}
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setSettingsTab('general')
+          setOpen(true)
+        }}
         aria-label={t('settings.open')}
         className="inline-flex size-9 shrink-0 items-center justify-center rounded-md border bg-card text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Settings aria-hidden className="size-4" />
       </button>
-      <SettingsDialog open={open} onClose={() => setOpen(false)} project={{ ...project, versionId, versionNumber: version }} />
+      <SettingsDialog key={settingsTab} startTab={settingsTab} open={open} onClose={() => setOpen(false)} project={{ ...project, versionId, versionNumber: version }} />
       <Link to="/credits" aria-label={`${t('nav.credits')}: ${balance}`} className="num inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium">
         <span aria-hidden className="size-2 rounded-full bg-primary" />
         {balance}

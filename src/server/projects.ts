@@ -7,7 +7,7 @@ import { LIMITS } from './config/limits'
 
 export const MAX_ACTIVE_PROJECTS = LIMITS.projects.maxActivePerUser
 
-export type ProjectRow = { id: string; name: string; idea: string; created_at: string; updated_at: string; current_version_id: string | null }
+export type ProjectRow = { id: string; name: string; idea: string; created_at: string; updated_at: string; current_version_id: string | null; live_slug?: string | null }
 export type LedgerRow = {
   id: string
   entry_type: 'grant' | 'reserve' | 'charge' | 'refund' | 'adjust'
@@ -28,7 +28,11 @@ export const listProjects = createServerFn({ method: 'GET' }).handler(async (): 
     .order('created_at', { ascending: false })
     .limit(MAX_ACTIVE_PROJECTS)
   if (error) throw new Error('db_error')
-  return (data ?? []) as ProjectRow[]
+  const rows = (data ?? []) as ProjectRow[]
+  // published address of each project (empty when the sites table cannot be read: the card then simply shows no address)
+  const { data: sites } = await supabase.from('sites').select('project_id, slug')
+  const slugOf = new Map(((sites ?? []) as { project_id: string; slug: string }[]).map((s) => [s.project_id, s.slug]))
+  return rows.map((r) => ({ ...r, live_slug: slugOf.get(r.id) ?? null }))
 })
 
 export const createProject = createServerFn({ method: 'POST' })

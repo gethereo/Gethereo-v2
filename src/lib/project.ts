@@ -19,3 +19,24 @@ export function filterByStatus<T extends { current_version_id: string | null }>(
   if (filter === 'all') return projects
   return projects.filter((p) => (filter === 'built') === Boolean(p.current_version_id))
 }
+
+export type SectorKey = 'realestate' | 'health' | 'fintech' | 'saas' | 'food' | 'education' | 'travel' | 'fitness' | 'commerce' | 'auto' | 'creative' | 'other'
+
+/** Keyword rules, first match wins (Turkish and English). A tag for the card only: it never changes how a project is built. */
+const SECTORS: [SectorKey, RegExp][] = [
+  ['realestate', /emlak|villa|konut|gayrimenkul|real estate|property|apartment/i],
+  ['health', /diş|klinik|doktor|hastane|sağlık|veteriner|eczane|dental|clinic|health|medical/i],
+  ['fintech', /fintech|finans|bütçe|yatırım|kripto|banka|ödeme|muhasebe|finance|invest|budget|payment|banking/i],
+  ['auto', /araç|araba|oto|kiralama|galeri|rent a car|car rental|vehicle|\bcar\b/i],
+  ['food', /restoran|kafe|menü|yemek|pastane|restaurant|menu|cafe|food|bakery/i],
+  ['education', /kurs|eğitim|okul|öğrenci|ders|course|education|school|learn/i],
+  ['travel', /seyahat|tur |otel|tatil|acente|travel|hotel|trip|tour/i],
+  ['fitness', /fitness|spor|stüdyo|yoga|antrenman|gym|workout/i],
+  ['commerce', /mağaza|e-ticaret|ürün|sepet|alışveriş|store|shop|e-commerce|cart/i],
+  ['creative', /portfolyo|portfolio|fotoğraf|tasarım|ajans|photograph|design|agency|kuaför|salon/i],
+  ['saas', /saas|panel|dashboard|yönetim|crm|proje yönetimi|platform|analitik|management|analytics|tool|araçları/i],
+]
+export function sectorOf(idea: string): SectorKey {
+  for (const [key, re] of SECTORS) if (re.test(idea)) return key
+  return 'other'
+}

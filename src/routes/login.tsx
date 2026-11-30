@@ -56,13 +56,13 @@ function Login() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
+      <main className="studio-glow mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
         <h1 className="text-center text-3xl font-bold tracking-tight">{t(signup ? 'login.title.signup' : 'login.title.signin')}</h1>
         <p className="mt-2 text-center text-muted-foreground">{t(signup ? 'login.subtitle.signup' : 'login.subtitle.signin')}</p>
 
-        <Card className="mt-6">
+        <Card className="mt-6 rounded-2xl border-white/10 bg-card/60 shadow-2xl backdrop-blur-xl">
           <CardContent className="p-5 pt-5">
-            <div role="tablist" aria-label={t('login.tablist')} className="grid grid-cols-2 rounded-md border bg-muted p-0.5 text-sm font-medium">
+            <div role="tablist" aria-label={t('login.tablist')} className="grid grid-cols-2 rounded-full border border-white/10 bg-secondary/60 p-1 text-sm font-medium">
               {(['signin', 'signup'] as const).map((id) => (
                 <button
                   key={id}
@@ -73,7 +73,7 @@ function Login() {
                     setMode(id)
                     setError(null)
                   }}
-                  className={`min-h-10 rounded ${mode === id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  className={`min-h-10 rounded-full transition-all duration-200 ${mode === id ? 'bg-primary text-primary-foreground shadow-[0_0_20px_-6px_var(--primary)]' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {t(id === 'signin' ? 'login.tab.signin' : 'login.tab.signup')}
                 </button>

@@ -1,21 +1,18 @@
-import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router'
-import { Copy, FolderOpen, Pencil, Plus, Trash2 } from 'lucide-react'
+import { createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router'
+import { FolderOpen, Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Header } from '~/components/app/Header'
 import { IdeaStarter } from '~/components/app/IdeaStarter'
 import { PageSkeleton } from '~/components/app/Skeleton'
 import { Button } from '~/components/ui/button'
-import { Badge } from '~/components/ui/badge'
 import { Card, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Dialog } from '~/components/ui/dialog'
 import { Input, Label } from '~/components/ui/input'
-import { Menu } from '~/components/ui/menu'
-import { ProjectThumb } from '~/components/app/ProjectThumb'
+import { ProjectCard } from '~/components/app/ProjectCard'
 import { useToast } from '~/components/ui/toast'
 import { useLocale, useT } from '~/i18n/context'
 import { clearDraft, takeDraft } from '~/lib/draft'
 import { classifyIdea } from '~/lib/intent'
-import { relativeTime } from '~/lib/format'
 import { filterByStatus, filterProjects, type ProjectFilter } from '~/lib/project'
 import { archiveProject, createProject, duplicateProject, getBalance, listProjects, renameProject, type ProjectRow } from '~/server/projects'
 
@@ -164,40 +161,11 @@ function Projects() {
           </Card>
         ) : (
           <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((p) => {
-              const built = Boolean(p.current_version_id)
-              return (
-                <li key={p.id}>
-                  <article className="studio-panel group relative h-full overflow-hidden rounded-2xl transition-colors focus-within:border-primary/50 hover:border-primary/40">
-                    <ProjectThumb name={p.name} built={built} />
-                    <div className="flex flex-col gap-2 p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="min-w-0 break-words text-base font-semibold leading-snug">
-                          <Link to="/projects/$id" params={{ id: p.id }} aria-label={`${t('projects.open')}: ${p.name}`} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
-                            {p.name}
-                          </Link>
-                        </h3>
-                        <Menu
-                          className="relative z-10 -mr-2 -mt-1.5"
-                          label={`${t('projects.actions')}: ${p.name}`}
-                          items={[
-                            { label: t('projects.rename'), icon: <Pencil aria-hidden className="size-4" />, onSelect: () => setRenaming(p) },
-                            { label: t('projects.duplicate'), icon: <Copy aria-hidden className="size-4" />, onSelect: () => void onDuplicate(p.id) },
-                            { label: t('projects.delete'), icon: <Trash2 aria-hidden className="size-4" />, danger: true, onSelect: () => void onDelete(p.id) },
-                          ]}
-                        />
-                      </div>
-                      <p className="line-clamp-2 break-words text-sm text-muted-foreground">{p.idea}</p>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <Badge tone={built ? 'success' : 'neutral'}>{t(built ? 'projects.status.built' : 'projects.status.draft')}</Badge>
-                        {built && <span className="rounded-md border bg-surface-subtle px-1.5 py-0.5 text-[10px]">{t('project.stack.react')}</span>}
-                        <span className="ml-auto">{t('projects.updated')} {relativeTime(p.updated_at, locale)}</span>
-                      </div>
-                    </div>
-                  </article>
-                </li>
-              )
-            })}
+            {shown.map((p) => (
+              <li key={p.id}>
+                <ProjectCard project={p} onRename={() => setRenaming(p)} onDuplicate={() => void onDuplicate(p.id)} onDelete={() => void onDelete(p.id)} />
+              </li>
+            ))}
           </ul>
         )}
         <Dialog open={renaming !== null} onClose={() => setRenaming(null)} title={t('projects.rename')}>
