@@ -3,6 +3,7 @@ import { AiError, UsageMeter } from '../ai/openrouter'
 import { changedFiles } from '../ai/files'
 import { blueprintSummary, designBlueprint, editProject, fixProject, writeProject, type CheckFailure, type Spec } from '../ai/generate'
 import type { Models } from '../config/models'
+import { PLATFORM } from '../sandbox/browser'
 import { prepareEventPayload } from '../agent/events'
 import type { FinalStatus } from '../agent/types'
 import { LIMITS } from '../config/limits'
@@ -185,6 +186,11 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       if (cutByBudget) return await finish('timed_out', 'build_time_limit')
       // The model may repair code problems. A failed install is about packages, which it may not change.
       const repairable = rec.mode === 'ai' && deps.ai && files && check.id !== 'install' && rec.fixRound < LIMITS.maxFixRounds
+      // A failure of our own machinery (marked [platform]) is not the project's fault: no model repair, the build ends and is refunded.
+      if (repairable && result.log.startsWith(PLATFORM)) {
+        await emit('log', { detail: `platform check failed: ${safeLog(result.log, 200)}`, reason: 'platform_check_failed' })
+        return await finish('failed', 'internal_error')
+      }
       if (repairable) {
         // ONE repair round for ALL the problems: the type check, the lint and the build do not depend on each other,
         // so the ones after the first failure are run now, and the model gets one combined report.

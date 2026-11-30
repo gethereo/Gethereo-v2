@@ -162,6 +162,16 @@ describe('automatic repair rounds', () => {
     expect(order.slice(0, order.indexOf(build) + 1).some((c) => c === CHECKS[4]!.command)).toBe(false)
   })
 
+  it('a failure of our own machinery ([platform]) is never sent to the model: the build ends, refunded, with a clear reason', async () => {
+    const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
+    s.sandbox.script.set(CHECKS[4]!.command, { exitCode: 1, stdout: '', stderr: '[platform] the page has no root element', timedOut: false })
+    const r = await s.run()
+    expect(r).toMatchObject({ status: 'failed', errorCode: 'internal_error' })
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m']) // no repair call
+    expect(s.store.settled[0]?.actualCredits).toBe(0)
+    expect(s.store.events.some((e) => e.payload.reason === 'platform_check_failed')).toBe(true)
+  })
+
   it('gives up after 3 rounds, refunds everything and says how many were used', async () => {
     // repairs 1 and 2: the worker alone; before repair 3 the architect gives one short piece of advice
     const answers = [SPEC, filesJson({ 'src/App.tsx': APP_V1 }), filesJson({ 'src/App.tsx': `// try 1\n${APP_V1}` }), filesJson({ 'src/App.tsx': `// try 2\n${APP_V1}` }), JSON.stringify({ advice: 'Check the prop types.' }), filesJson({ 'src/App.tsx': `// try 3\n${APP_V1}` })]

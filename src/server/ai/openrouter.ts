@@ -1,5 +1,5 @@
 import { LIMITS } from '../config/limits'
-import { safeLog } from '../scrub'
+import { safeLog, scrubSecrets } from '../scrub'
 
 /**
  * The only code that talks to OpenRouter. Server side only. The key is read here and nowhere else,
@@ -100,10 +100,13 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
         throw new AiError('ai_http_error', res.status, detail)
       }
       let data: unknown
+      let raw = ''
       try {
-        data = await res.json()
+        raw = await res.text()
+        data = parseBody(raw)
       } catch {
-        throw new AiError('ai_bad_output', res.status, 'answer was not JSON')
+        // say what came back (its first characters, scrubbed): "not JSON" alone hid the real cause three times
+        throw new AiError('ai_bad_output', res.status, `answer was not JSON (starts with: ${scrubSecrets(raw.slice(0, 80).replace(/\s+/g, ' '))})`)
       }
       const result = parseChat(data)
       // A cut-off answer is almost always broken JSON. Say so plainly instead of failing later.
@@ -111,6 +114,15 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
       return result
     },
   }
+}
+
+/**
+ * OpenRouter keeps a slow request alive by sending blank lines and comment lines (": OPENROUTER PROCESSING") before
+ * the JSON. A plain res.json() fails on those, which is what "answer was not JSON" was on long calls. Skips them.
+ */
+export function parseBody(raw: string): unknown {
+  const body = raw.split(/\r?\n/).filter((line) => !line.startsWith(':')).join('\n').trim()
+  return JSON.parse(body)
 }
 
 export type OpenRouter = ReturnType<typeof createOpenRouter>

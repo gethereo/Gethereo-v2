@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { AiError, UsageMeter, createOpenRouter, extractJson, parseChat } from '../../src/server/ai/openrouter'
-import { changedFiles, filesForPrompt, isWritablePath, mergeEdit, mergeFiles, relevantFiles } from '../../src/server/ai/files'
+import { AiError, UsageMeter, createOpenRouter, extractJson, parseBody, parseChat } from '../../src/server/ai/openrouter'
+import { changedFiles, filesForPrompt, isWritablePath, mentionedPaths, mergeEdit, mergeFiles, relevantFiles } from '../../src/server/ai/files'
 import { designBlueprint, editProject, fixProject, writeProject } from '../../src/server/ai/generate'
 import { DEFAULT_MODELS, resolveModel, resolveModels } from '../../src/server/config/models'
 import { LIMITS } from '../../src/server/config/limits'
@@ -93,6 +93,25 @@ describe('UsageMeter', () => {
     expect(() => m.assertWithinBudget()).toThrow(AiError)
     const rich = new UsageMeter({ costUsd: LIMITS.ai.maxModelUsdPerBuild })
     expect(() => rich.assertWithinBudget()).toThrow(AiError)
+  })
+})
+
+describe('OpenRouter body with keep-alive lines (the "answer was not JSON" on long calls)', () => {
+  const good = { choices: [{ message: { content: '{"a":1}' } }], usage: { prompt_tokens: 10, completion_tokens: 5, cost: 0.002 } }
+  it('skips blank and comment lines before the JSON', () => {
+    expect(parseBody(`: OPENROUTER PROCESSING\n\n: OPENROUTER PROCESSING\n\n${JSON.stringify(good)}`)).toEqual(good)
+    expect(parseBody(`\n\n${JSON.stringify(good)}\n`)).toEqual(good)
+    expect(parseBody(JSON.stringify(good))).toEqual(good)
+  })
+  it('the client accepts such an answer', async () => {
+    const f = (async () => new Response(`: OPENROUTER PROCESSING\n\n${JSON.stringify(good)}`)) as unknown as typeof fetch
+    const r = await createOpenRouter({ apiKey: KEY, fetchImpl: f }).chat({ model: 'a/b', messages: [], maxTokens: 10 })
+    expect(r.text).toBe('{"a":1}')
+  })
+  it('when it really is not JSON, the error shows how the answer starts (scrubbed), never just "not JSON"', async () => {
+    const f = (async () => new Response(`<html>Gateway Timeout</html> token=abcdefghijklmnop`)) as unknown as typeof fetch
+    await expect(createOpenRouter({ apiKey: KEY, fetchImpl: f }).chat({ model: 'a/b', messages: [], maxTokens: 10 })).rejects.toMatchObject({ code: 'ai_bad_output', detail: expect.stringContaining('starts with: <html>Gateway Timeout</html>') })
+    await expect(createOpenRouter({ apiKey: KEY, fetchImpl: f }).chat({ model: 'a/b', messages: [], maxTokens: 10 })).rejects.not.toMatchObject({ detail: expect.stringContaining('abcdefghijklmnop') })
   })
 })
 
@@ -236,9 +255,31 @@ describe('repair with one combined report and only the relevant files', () => {
     const report = "src/components/A.tsx(3,1): error TS2322\n/home/daytona/app/src/components/B.tsx\n  13:20  error  Unexpected any\n[plugin x] /home/daytona/app/src/index.css"
     expect(relevantFiles(proj, report).map((f) => f.path).sort()).toEqual(['src/App.tsx', 'src/components/A.tsx', 'src/components/B.tsx', 'src/index.css'])
   })
-  it('falls back to all files when the report names none, and ignores paths that do not exist', () => {
-    expect(relevantFiles(proj, 'something failed')).toHaveLength(proj.length)
-    expect(relevantFiles(proj, 'src/components/Nope.tsx(1,1): error')).toHaveLength(proj.length)
+  it('when the report names no file, it shows the ENTRY files only (not the whole project), and ignores paths that do not exist', () => {
+    const entry = relevantFiles(proj, 'the page has no root element').map((f) => f.path).sort()
+    expect(entry).toEqual(['index.html', 'src/App.tsx', 'src/index.css', 'src/main.tsx'])
+    expect(relevantFiles(proj, 'src/components/Nope.tsx(1,1): error').map((f) => f.path).sort()).toEqual(entry)
+  })
+  it('lists the paths a report names', () => {
+    expect([...mentionedPaths(proj, 'src/components/A.tsx(3,1): error\n/home/daytona/app/index.html')].sort()).toEqual(['index.html', 'src/components/A.tsx'])
+    expect(mentionedPaths(proj, 'nothing here').size).toBe(0)
+  })
+  it('a repair cannot rewrite index.html or src/main.tsx unless the report names them', async () => {
+    const answer = filesJson({ 'index.html': '<html>changed</html>', 'src/main.tsx': 'changed', 'src/App.tsx': 'export default function App() { return null }' })
+    const a = ctx([answer])
+    const out = await fixProject(a.ctx, [{ step: 'smoke', log: 'something without a path' }], proj, 1)
+    expect(out.find((f) => f.path === 'index.html')?.content).toBe(proj.find((f) => f.path === 'index.html')?.content)
+    expect(out.find((f) => f.path === 'src/main.tsx')?.content).toBe(proj.find((f) => f.path === 'src/main.tsx')?.content)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toContain('return null')
+    expect(a.calls[0]?.messages[0]?.content).toContain('index.html and src/main.tsx are fixed')
+    // named in the report: it may change them
+    const b = ctx([answer])
+    const named = await fixProject(b.ctx, [{ step: 'build', log: 'src/main.tsx(1,1): error TS1005' }], proj, 1)
+    expect(named.find((f) => f.path === 'src/main.tsx')?.content).toBe('changed')
+    expect(named.find((f) => f.path === 'index.html')?.content).not.toBe('<html>changed</html>')
+  })
+  it('an answer that only changes protected files is refused as empty', () => {
+    expect(mergeEdit(proj, { files: [{ path: 'index.html', content: 'x' }] }, { ignore: ['index.html'] })).toMatchObject({ ok: true })
   })
   it('sends ONE combined report for all failures and shows only the named files in full', async () => {
     const { ctx: c, calls } = ctx([filesJson({ 'src/App.tsx': 'fixed' })])

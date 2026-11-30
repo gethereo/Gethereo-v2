@@ -72,10 +72,14 @@ export const editAnswerSchema = z
  * A patch must find its text exactly once, so a vague or stale patch is refused instead of guessing.
  * Returns `patch_failed:<path>` reasons so the caller can ask once for whole files instead.
  */
-export function mergeEdit(base: SandboxFile[], answer: unknown): FilesResult {
+export function mergeEdit(base: SandboxFile[], answer: unknown, opts: { ignore?: readonly string[] } = {}): FilesResult {
   const parsed = editAnswerSchema.safeParse(answer)
   if (!parsed.success) return { ok: false, reason: 'bad_shape' }
   const current = new Map(base.map((f) => [f.path, f.content]))
+  // files the caller keeps as they are (a repair must not rewrite the entry files the report never mentions)
+  const ignored = new Set(opts.ignore ?? [])
+  parsed.data.patches = parsed.data.patches?.filter((p) => !ignored.has(p.path))
+  parsed.data.files = parsed.data.files?.filter((f) => !ignored.has(f.path))
   for (const p of parsed.data.patches ?? []) {
     if (!isWritablePath(p.path)) return { ok: false, reason: `path_not_allowed:${p.path.slice(0, 60)}` }
     const text = current.get(p.path)
@@ -91,20 +95,30 @@ export function mergeEdit(base: SandboxFile[], answer: unknown): FilesResult {
   return finalize(current)
 }
 
-/**
- * The files a repair needs: the ones a failure report names (compiler, linter and bundler reports all print file
- * paths), plus the main file for context. Everything else is only listed by path. Falls back to all files when the
- * report names none, so a repair never has to guess blind.
- */
-export function relevantFiles(files: SandboxFile[], report: string, always: string[] = ['src/App.tsx']): SandboxFile[] {
+/** The entry files: when a report names no file, these are what a repair is shown. */
+export const ENTRY_FILES = ['index.html', 'src/main.tsx', 'src/App.tsx', 'src/index.css'] as const
+
+/** Paths of existing project files that a failure report names (compiler, linter and bundler reports all print paths). */
+export function mentionedPaths(files: SandboxFile[], report: string): Set<string> {
   const known = new Set(files.map((f) => f.path))
-  const wanted = new Set<string>(always.filter((p) => known.has(p)))
   const mentioned = new Set<string>()
   for (const m of report.matchAll(/(?:^|[\s('"`=:\/])((?:src|public)\/[\w@./-]+\.[a-z0-9]+|index\.html)/gm)) {
     const path = m[1]!.replace(/[.,;:)]+$/, '')
     if (known.has(path)) mentioned.add(path)
   }
-  if (mentioned.size === 0) return files
-  for (const p of mentioned) wanted.add(p)
+  return mentioned
+}
+
+/**
+ * The files a repair needs: the ones a failure report names, plus the main file for context. Everything else is only
+ * listed by path. When the report names no file at all, the repair is shown the ENTRY files (index.html, main, App,
+ * styles), not the whole project: a message without a path is about how the page starts, not about some component.
+ */
+export function relevantFiles(files: SandboxFile[], report: string, always: string[] = ['src/App.tsx']): SandboxFile[] {
+  const known = new Set(files.map((f) => f.path))
+  const wanted = new Set<string>(always.filter((p) => known.has(p)))
+  const mentioned = mentionedPaths(files, report)
+  const add = mentioned.size > 0 ? mentioned : new Set(ENTRY_FILES.filter((p) => known.has(p)))
+  for (const p of add) wanted.add(p)
   return files.filter((f) => wanted.has(f.path))
 }

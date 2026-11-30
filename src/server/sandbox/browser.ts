@@ -22,6 +22,9 @@ const COMMANDS = {
   pack: 'node scripts/pack-preview.mjs',
 }
 
+/** Marks a failure that is ours, not the project's: the model cannot repair it, so no repair is asked for. */
+export const PLATFORM = '[platform]'
+
 const ok = (stdout: string): ExecResult => ({ exitCode: 0, stdout, stderr: '', timedOut: false })
 const fail = (stderr: string): ExecResult => ({ exitCode: 1, stdout: '', stderr, timedOut: false })
 
@@ -62,7 +65,7 @@ export class BrowserRuntimeSandbox implements Sandbox {
         const r = this.page ? { ok: true as const, html: this.page } : bundleProject(this.list())
         if (!r.ok) return fail(issueReport(r.issues))
         this.page = r.html
-        return r.html.includes('id="root"') ? ok('SMOKE OK') : fail('the page has no root element')
+        return r.html.includes('id="root"') ? ok('SMOKE OK') : fail(`${PLATFORM} the page has no root element`)
       }
       case COMMANDS.pack: {
         const r = this.page ? { ok: true as const, html: this.page } : bundleProject(this.list())
@@ -71,7 +74,7 @@ export class BrowserRuntimeSandbox implements Sandbox {
         return ok('PREVIEW OK')
       }
       default:
-        return fail(`unknown command: ${command.slice(0, 80)}`)
+        return fail(`${PLATFORM} unknown command: ${command.slice(0, 80)}`)
     }
   }
 
