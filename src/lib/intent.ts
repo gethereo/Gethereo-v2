@@ -19,7 +19,7 @@ const QUESTION_PHRASES = [
 const QUESTION_STARTS = ['ne ', 'neden ', 'nasıl ', 'kim ', 'kaç ', 'hangi ', 'what ', 'why ', 'how ', 'who ', 'which ', 'can you ', 'could you ', 'is it ', 'are you ', 'do you ']
 
 /** Open ideas shorter than this many words are talked through first. */
-export const MIN_BUILD_WORDS = 6
+export const MIN_BUILD_WORDS = 3
 
 const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/[.!…,;:]+/g, ' ').replace(/\s+/g, ' ').trim()
 

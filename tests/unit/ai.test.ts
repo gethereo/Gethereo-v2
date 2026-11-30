@@ -8,7 +8,7 @@ import { getScaffoldFiles } from '../../src/server/templates/scaffold'
 import { SPEC, fakeAi, filesJson } from '../support/fake-ai'
 
 const KEY = 'sk-or-v1-' + 'k'.repeat(30)
-const models = { architect: 'arch/m', worker: 'work/m', chat: 'chat/m' }
+const models = { architect: 'arch/m', builder: 'build/m', worker: 'work/m', chat: 'chat/m' }
 const starter = getScaffoldFiles('Demo')
 const ctx = (answers: Parameters<typeof fakeAi>[0]) => {
   const f = fakeAi(answers)
@@ -125,6 +125,7 @@ describe('models', () => {
   })
   it('only the architect is an expensive model; writing, editing, repairing and chatting use the cheap worker', () => {
     expect(DEFAULT_MODELS.worker).toBe('deepseek/deepseek-chat')
+    expect(DEFAULT_MODELS.builder).toBe(DEFAULT_MODELS.architect)
     expect(DEFAULT_MODELS.chat).toBe('deepseek/deepseek-chat')
     expect(DEFAULT_MODELS.architect).not.toBe(DEFAULT_MODELS.worker)
   })
@@ -227,14 +228,14 @@ describe('the icon list in the rules', () => {
     const b = ctx([filesJson({ 'src/App.tsx': 'x' })])
     await writeProject(b.ctx, JSON.parse(SPEC), 'x', starter)
     const rules = b.calls[0]?.messages[0]?.content ?? ''
-    expect(rules).toContain('Use ONLY icon names from this list')
+    expect(rules).toContain('Names that are certain to exist')
     expect(rules).toContain('Stethoscope')
     expect(rules).toContain('every import path points to a file')
     expect(rules).toContain('src/components/ui.tsx')
-    expect(rules).toContain('No plain text blocks')
-    expect(rules).toContain('Buttons are always filled')
+    expect(rules).toContain('Content depth')
+    expect(rules).toContain('Optional helpers')
     expect(rules).toContain('NEVER text only on a flat background')
-    expect(rules).toContain('lg:grid-cols-2')
+    expect(rules).toContain('Design identity')
     expect(rules).toContain('390px and at 1280px')
     expect(rules).toContain('declared inside an @theme block')
     expect(rules).toContain('Never use @apply with a class that is not built in')
@@ -365,11 +366,11 @@ describe('architect and worker', () => {
     expect(files.find((f) => f.path === 'src/App.tsx')?.content).toContain('shop')
     expect(files.some((f) => f.path === 'package.json')).toBe(true)
     expect(c.meter.totalTokens).toBe(1500)
-    expect(calls[0]?.model).toBe('work/m')
+    expect(calls[0]?.model).toBe('build/m')
     const rules = calls[0]?.messages[0]?.content ?? ''
     expect(rules).toContain('react-dom, @supabase/supabase-js, lucide-react')
     expect(rules).toContain("from 'lucide-react'")
-    expect(rules).toMatch(/NEVER use Material Symbols/)
+    expect(rules).toMatch(/Never Material Symbols/)
     expect(rules).toContain('NEVER write a local image path')
     expect(rules).toContain("photo('cars', 2)")
     expect(rules).toContain('src/components/Photo.tsx')
@@ -407,7 +408,7 @@ describe('architect and worker', () => {
   })
   it('errors that retrying cannot fix (quota, bad key) are not retried, and name the stage', async () => {
     const { ctx: c, calls } = ctx([new AiError('ai_quota', 402, 'no credit')])
-    await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_quota', detail: expect.stringContaining('[write] work/m') })
+    await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_quota', detail: expect.stringContaining('[write] build/m') })
     expect(calls).toHaveLength(1)
   })
   it('a truncation says which stage, which model and which limit', async () => {

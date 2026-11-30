@@ -6,7 +6,8 @@ import type { AppEnv } from '../env'
  * Architect and worker: an expensive model only DIRECTS (a short blueprint, a short piece of advice), a cheap one WRITES.
  *  - architect  analyses the idea, sets the design identity and the file plan. Short output, never code.
  *               Also gives a short piece of advice once two repairs have failed.
- *  - worker     writes the multi-file project, small edits (search and replace patches) and repairs.
+ *  - builder    writes the FIRST full multi-file project (the strongest coding model; the quality of the app is decided here).
+ *  - worker     small edits (search and replace patches) and repairs: cheap and fast.
  *  - chat       talks before and during a project (greetings, clarifying questions). Never the architect.
  *
  * Prices per million tokens (checked on OpenRouter): architect $2 in / $10 out, worker $0.26 in / $1.03 out.
@@ -17,6 +18,8 @@ import type { AppEnv } from '../env'
  */
 export const DEFAULT_MODELS = {
   architect: 'anthropic/claude-sonnet-5.5',
+  /** Writes the FIRST full project: the quality of the whole app is decided here, so it is the strongest coding model. */
+  builder: 'anthropic/claude-sonnet-5.5',
   worker: 'deepseek/deepseek-chat',
   chat: 'deepseek/deepseek-chat',
 } as const
@@ -27,10 +30,10 @@ export type Models = Record<ModelRole, string>
 const MODEL_ID = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i
 
 export function resolveModel(role: ModelRole, env: AppEnv): string {
-  const override = { architect: env.MODEL_ARCHITECT, worker: env.MODEL_WORKER, chat: env.MODEL_CHAT }[role]?.trim()
+  const override = { architect: env.MODEL_ARCHITECT, builder: env.MODEL_BUILDER, worker: env.MODEL_WORKER, chat: env.MODEL_CHAT }[role]?.trim()
   return override && MODEL_ID.test(override) ? override : DEFAULT_MODELS[role]
 }
 
 export function resolveModels(env: AppEnv): Models {
-  return { architect: resolveModel('architect', env), worker: resolveModel('worker', env), chat: resolveModel('chat', env) }
+  return { architect: resolveModel('architect', env), builder: resolveModel('builder', env), worker: resolveModel('worker', env), chat: resolveModel('chat', env) }
 }

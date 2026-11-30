@@ -16,6 +16,7 @@ export interface AppEnv {
   /** Optional, not secret: a Daytona snapshot name, or "default". */
   DAYTONA_SNAPSHOT?: string
   MODEL_ARCHITECT?: string
+  MODEL_BUILDER?: string
   MODEL_WORKER?: string
   MODEL_CHAT?: string
   /** Optional, not secret: where model calls go. Only https (or localhost for tests) is accepted. */

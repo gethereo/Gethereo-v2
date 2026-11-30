@@ -10,12 +10,17 @@ describe('classifyIdea', () => {
       expect(classifyIdea(t)).toBe('chat')
   })
   it('treats questions and idea requests as conversation', () => {
-    for (const t of ['ne yapabilirsin', 'Neler yapabilirsin?', 'bana bir fikir ver', 'what can you do', 'How does the credit system work?', 'Bu kaç kredi tutar'])
+    for (const t of ['ne yapabilirsin', 'Neler yapabilirsin?', 'bana bir fikir ver', 'what can you do', 'How does the credit system work?', 'Bu kaç kredi tutar?'])
       expect(classifyIdea(t)).toBe('chat')
   })
-  it('talks short open ideas through before building', () => {
-    expect(classifyIdea('Bir emlak sitesi yapmak istiyorum')).toBe('chat')
-    expect(classifyIdea('a bakery website')).toBe('chat')
+  it('talks a single word or two through before building', () => {
+    expect(classifyIdea('emlak')).toBe('chat')
+    expect(classifyIdea('araç kiralama')).toBe('chat')
+  })
+  it('builds as soon as an idea is clear enough (three words or more)', () => {
+    expect(classifyIdea('Bir emlak sitesi yapmak istiyorum')).toBe('build')
+    expect(classifyIdea('a bakery website')).toBe('build')
+    expect(classifyIdea('Diş kliniği randevu sitesi')).toBe('build')
   })
   it('lets a described app go to build', () => {
     expect(classifyIdea('Stripe entegrasyonlu çok kiracılı abonelik ve faturalandırma paneli')).toBe('build')

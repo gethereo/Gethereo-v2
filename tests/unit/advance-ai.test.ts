@@ -11,7 +11,7 @@ import { MemoryJobStore } from '../support/memory-job-store'
 const starter = getScaffoldFiles('Shop')
 const APP_V1 = 'export default function App() { return <div>shop</div> }'
 const APP_V2 = 'export default function App() { return <main>fixed shop</main> }'
-const models = { architect: 'arch/m', worker: 'work/m', chat: 'chat/m' }
+const models = { architect: 'arch/m', builder: 'build/m', worker: 'work/m', chat: 'chat/m' }
 const FAIL = { exitCode: 1, stdout: 'error TS2322: bad', stderr: '', timedOut: false }
 const typecheck = CHECKS[1]!.command
 const install = CHECKS[0]!.command
@@ -39,7 +39,7 @@ describe('AI build', () => {
     const s = setup({ answers: [SPEC, filesJson({ 'src/App.tsx': APP_V1 })] })
     const r = await s.run()
     expect(r).toMatchObject({ state: 'done', status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m'])
     expect(s.store.statuses).toEqual(expect.arrayContaining(['planning', 'generating', 'building', 'checking']))
     expect(s.store.events.some((e) => e.type === 'log' && (e.payload.blueprint as { name?: string } | undefined)?.name === 'Shop')).toBe(true)
     expect(s.sandbox.files.get('src/App.tsx')).toBe(APP_V1)
@@ -87,7 +87,7 @@ describe('AI build', () => {
     const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 500, completionTokens: 16000, costUsd: 0.02 })
     const s = setup({ answers: [SPEC, cut, filesJson({ 'src/App.tsx': APP_V1 })] })
     expect(await s.run()).toMatchObject({ status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'build/m'])
     expect(s.store.settled[0]?.breakdown).toMatchObject({ tokensOut: expect.any(Number) })
   })
 
@@ -119,7 +119,7 @@ describe('automatic repair rounds', () => {
     s.sandbox.script.set(typecheck, async () => (++typechecks === 1 ? FAIL : { exitCode: 0, stdout: 'ok', stderr: '', timedOut: false }))
     const r = await s.run()
     expect(r).toMatchObject({ status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'work/m'])
     expect(s.sandbox.files.get('src/App.tsx')).toBe(APP_V2)
     expect(s.sandbox.commands.filter((c) => c === typecheck)).toHaveLength(2)
     expect(s.sandbox.commands.filter((c) => c === install)).toHaveLength(1)
@@ -139,7 +139,7 @@ describe('automatic repair rounds', () => {
     const r = await s.run()
     expect(r).toMatchObject({ status: 'succeeded' })
     expect(s.store.settled[0]?.breakdown).toMatchObject({ fixRounds: 1 })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m']) // blueprint, code, ONE repair
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'work/m']) // blueprint, code, ONE repair
     const repairPrompt = s.calls[2]?.messages[1]?.content ?? ''
     for (const step of ['typecheck', 'lint', 'build']) expect(repairPrompt).toContain(`=== ${step} ===`)
     // the three checks ran BEFORE the one repair, not one per round
@@ -167,7 +167,7 @@ describe('automatic repair rounds', () => {
     s.sandbox.script.set(CHECKS[4]!.command, { exitCode: 1, stdout: '', stderr: '[platform] the page has no root element', timedOut: false })
     const r = await s.run()
     expect(r).toMatchObject({ status: 'failed', errorCode: 'internal_error' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m']) // no repair call
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m']) // no repair call
     expect(s.store.settled[0]?.actualCredits).toBe(0)
     expect(s.store.events.some((e) => e.payload.reason === 'platform_check_failed')).toBe(true)
   })
@@ -179,7 +179,7 @@ describe('automatic repair rounds', () => {
     s.sandbox.script.set(typecheck, FAIL)
     const r = await s.run()
     expect(r).toMatchObject({ status: 'failed', errorCode: 'check_failed:typecheck' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'work/m', 'work/m', 'work/m', 'arch/m', 'work/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'work/m', 'work/m', 'arch/m', 'work/m'])
     expect(s.calls.filter((c) => c.model === 'arch/m')).toHaveLength(2) // the blueprint and the one piece of advice
     expect(s.store.settled[0]).toMatchObject({ actualCredits: 0 })
     expect(s.store.settled[0]?.breakdown).toMatchObject({ fixRounds: 3 })

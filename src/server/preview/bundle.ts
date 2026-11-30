@@ -137,14 +137,19 @@ export function deadControls(src: string): string[] {
   if (/\bconsole\.(log|info|debug)\s*\(/.test(src)) out.push('console.log is not an action: the control must really do something (open a modal, change state, filter, add, show a toast)')
   if (/\bon[A-Z]\w*\s*=\s*\{\s*(?:async\s*)?\(\s*[\w\s,:]*\)\s*=>\s*\{\s*\}\s*\}/.test(src)) out.push('empty event handler (() => {}): give it a real action')
   if (/(?:\/\/|\/\*|\{\/\*)\s*TODO\b|\bTODO:/.test(src)) out.push('TODO left in the code: finish the feature')
+  // A button without any action is only reported when it is the rule rather than the exception: one or two plain
+  // call-to-action buttons never fail a build, a page full of them does.
   if (!/<form\b/.test(src)) {
     let dead = 0
+    let total = 0
     for (const m of src.matchAll(/<(?:button|Button)(?=[\s>/])/g)) {
       const end = tagEnd(src, m.index!)
       const tag = end > 0 ? src.slice(m.index!, end) : ''
-      if (tag && !/\bon[A-Z]\w*\s*=|\.\.\.|\bdisabled\b|\btype\s*=\s*["']submit|\bhref\s*=|\basChild\b/.test(tag)) dead++
+      if (!tag) continue
+      total++
+      if (!/\bon[A-Z]\w*\s*=|\.\.\.|\bdisabled\b|\btype\s*=\s*["']submit|\bhref\s*=|\basChild\b/.test(tag)) dead++
     }
-    if (dead > 0) out.push(`${dead} button${dead > 1 ? 's have' : ' has'} no onClick: every button must do a real action`)
+    if (dead >= 3 || (dead > 0 && dead * 2 > total)) out.push(`${dead} of ${total} buttons have no onClick: give each a real action (state change, modal, tab, filter, toast)`)
   }
   return out
 }

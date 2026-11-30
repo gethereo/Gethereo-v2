@@ -154,6 +154,11 @@ describe('dead and fake controls', () => {
     expect(deadControls('// TODO: later\nconst a = 1').join()).toMatch(/TODO/)
     expect(deadControls('<Button variant="secondary">Book</Button>').join()).toMatch(/no onClick/)
   })
+  it('does not fail a page for one or two plain call-to-action buttons', () => {
+    const page = '<div><Button onClick={a}>A</Button><Button onClick={b}>B</Button><Button onClick={c}>C</Button><Button variant="secondary">Learn more</Button></div>'
+    expect(deadControls(page)).toEqual([])
+    expect(deadControls('<Button>a</Button><Button>b</Button><Button>c</Button><Button onClick={x}>d</Button>').join()).toMatch(/3 of 4/)
+  })
   it('accepts real controls', () => {
     expect(deadControls('<Button onClick={() => setOpen(true)}>Open</Button>')).toEqual([])
     expect(deadControls('<button type="button" onClick={(e) => { go(e) }}>a</button>')).toEqual([])
