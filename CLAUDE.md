@@ -36,6 +36,7 @@ Positioning: **"Tested builds, real code you own, see the cost before you spend.
 
 ## Domain safety
 - `gethereo.com` is the **live v1 site. Never touch its DNS, and never touch the existing `gethereo-sites` Cloudflare worker.** v2 lives only on `beta.gethereo.com` (and its own new worker/project name, e.g. `gethereo-v2`).
+- **Routing (owner confirmed):** the route `*.gethereo.com/*` belongs to the `gethereo-sites` Worker and is **NEVER changed**. `beta.gethereo.com` is served by `gethereo-v2` through its own, more specific route (`beta.gethereo.com/*`) plus a Custom Domain. For any new subdomain use the same method: add a separate, more specific route first, and do not touch the wildcard rule.
 - **Do not rebuild custom domains.** (v1 had a critical custom-domain authorization finding.)
 - Do not copy code from v1. Use v1 only as a feature reference.
 
