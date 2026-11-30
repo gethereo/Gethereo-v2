@@ -62,7 +62,7 @@ export const LIMITS = {
   ai: {
     requestTimeoutMs: 120_000,
     /** The architect writes a short blueprint, never code. */
-    architectMaxOutputTokens: 1_200,
+    architectMaxOutputTokens: 1_600,
     /** A short piece of advice from the architect after two failed repairs. */
     adviceMaxOutputTokens: 500,
     adviceFromRound: 3,

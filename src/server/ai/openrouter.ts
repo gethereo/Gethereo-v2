@@ -16,6 +16,8 @@ export class AiError extends Error {
     readonly code: AiErrorCode,
     readonly status?: number,
     readonly detail?: string,
+    /** Tokens and cost of a call that was paid for but gave no usable answer (cut off), so the build still counts them. */
+    readonly usage?: Usage,
   ) {
     super(code)
   }
@@ -105,7 +107,7 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
       }
       const result = parseChat(data)
       // A cut-off answer is almost always broken JSON. Say so plainly instead of failing later.
-      if (result.finishReason === 'length') throw new AiError('ai_truncated', undefined, 'the answer hit the output limit and was cut off')
+      if (result.finishReason === 'length') throw new AiError('ai_truncated', undefined, 'the answer hit the output limit and was cut off', result.usage)
       return result
     },
   }

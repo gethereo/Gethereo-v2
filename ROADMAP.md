@@ -103,7 +103,7 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 - [x] Code view (file tree + file viewer + version picker)
 - [x] Edit flow: change request on an existing project (cost shown first, starts from the current version)
 - [x] Logic tests for success, forced failure, fix success, repair limit, stop, timeout, budget (unit and database tests)
-- [ ] Real end-to-end run against Daytona and a real model (owner proof items)
+- [x] Real end-to-end run against Daytona and a real model (2026-11-30, live on beta): idea -> welcome questions -> architect blueprint -> worker code -> Daytona checks (1 automatic repair) -> preview. Measured: 5.6k tokens, model cost about $0.011, 70 sandbox seconds, 2 credits. Found and fixed on the way: chat rows saved with different columns, over-strict blueprint check, unbound fetch in the sandbox client (Workers), project folder created from inside itself, truncated answers not counted.
 
 ## Block 6 — Export to GitHub and hardening
 - [x] Push to GitHub: one-time token, new private-by-default repo in the person's own account, one initial commit (unit tests with a fake GitHub, end-to-end test with a fake GitHub server). Still to prove with a real GitHub account.

@@ -66,10 +66,17 @@ type Ctx = { ai: OpenRouter; meter: UsageMeter; models: Models }
 
 async function call(ctx: Ctx, model: string, system: string, user: string, maxTokens: number): Promise<{ data: unknown; usage: Usage }> {
   ctx.meter.assertWithinBudget()
-  const r = await ctx.ai.chat({
-    model, maxTokens, json: true,
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
-  })
+  let r: Awaited<ReturnType<OpenRouter['chat']>>
+  try {
+    r = await ctx.ai.chat({
+      model, maxTokens, json: true,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    })
+  } catch (err) {
+    // a cut-off answer was still paid for: count it, so the receipt and the ledger tell the truth
+    if (err instanceof AiError && err.usage) ctx.meter.add(err.usage)
+    throw err
+  }
   ctx.meter.add(r.usage)
   return { data: extractJson(r.text), usage: r.usage }
 }

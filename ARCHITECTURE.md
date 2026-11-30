@@ -131,7 +131,7 @@ POST /api/builds  {projectId, prompt, kind}
 
 JOB (runs server side, writes build_events as it goes):
  4. BLUEPRINT model(architect): idea → short blueprint: design identity, screens, file plan, data flow (JSON, schema-validated,
-                      at most 1 200 output tokens, never code)
+                      at most 1 600 output tokens, never code)
  5. GENERATE  model(worker)  : blueprint + scaffold → files (caps: file count, bytes per file, total bytes)
  6. SANDBOX   Daytona create (hard TTL) → write scaffold + files
  7. CHECK     in sandbox, each step with its own timeout:
