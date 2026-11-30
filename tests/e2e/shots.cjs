@@ -3,12 +3,11 @@ const { chromium, devices } = require('playwright')
 const OUT = process.argv[2]
 ;(async () => {
   const b = await chromium.launch()
-  for (const [scheme, lang] of [['light', 'tr-TR'], ['dark', 'en-US']]) {
+  for (const [scheme, lang] of [['dark', 'tr-TR'], ['dark', 'en-US']]) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], locale: lang, colorScheme: scheme, extraHTTPHeaders: { 'Accept-Language': lang } })
     const p = await ctx.newPage()
-    await ctx.addCookies([{ name: 'gh_theme', value: scheme, url: 'http://localhost:4173' }])
     const U = 'http://localhost:4173'
-    await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${scheme}-0-landing.png`, fullPage: true })
+    await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${scheme}-${lang}-0-landing.png`, fullPage: true })
     await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123')
     await p.click('button:has-text("Hesap oluştur"), button[type=submit]').catch(() => {})
     // switch to sign-up mode
@@ -16,13 +15,13 @@ const OUT = process.argv[2]
     await p.waitForURL('**/projects')
     await p.fill('#new-idea', 'A booking site for my dog grooming shop with a price list and a contact form'); await p.click('button[type=submit]')
     await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle')
-    await p.screenshot({ path: `${OUT}/${scheme}-1-chat.png` })
+    await p.screenshot({ path: `${OUT}/${scheme}-${lang}-1-chat.png` })
     await p.click('nav button:nth-child(2)'); await p.waitForSelector('iframe'); await p.waitForTimeout(500)
-    await p.screenshot({ path: `${OUT}/${scheme}-2-preview.png` })
+    await p.screenshot({ path: `${OUT}/${scheme}-${lang}-2-preview.png` })
     await p.click('nav button:nth-child(3)'); await p.waitForSelector('pre code'); await p.waitForLoadState('networkidle')
-    await p.screenshot({ path: `${OUT}/${scheme}-3-code.png` })
-    await p.goto(U + '/projects'); await p.waitForLoadState('networkidle'); await p.screenshot({ path: `${OUT}/${scheme}-4-projects.png`, fullPage: true })
-    await p.goto(U + '/pricing'); await p.waitForLoadState('networkidle'); await p.screenshot({ path: `${OUT}/${scheme}-5-pricing.png`, fullPage: true })
+    await p.screenshot({ path: `${OUT}/${scheme}-${lang}-3-code.png` })
+    await p.goto(U + '/projects'); await p.waitForLoadState('networkidle'); await p.screenshot({ path: `${OUT}/${scheme}-${lang}-4-projects.png`, fullPage: true })
+    await p.goto(U + '/pricing'); await p.waitForLoadState('networkidle'); await p.screenshot({ path: `${OUT}/${scheme}-${lang}-5-pricing.png`, fullPage: true })
     await ctx.close()
   }
   {

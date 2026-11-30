@@ -1,15 +1,11 @@
-import { Link, getRouteApi } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { LanguageSwitch } from './LanguageSwitch'
-import { ThemeSwitch } from './ThemeSwitch'
 import { useT } from '~/i18n/context'
 
-const rootApi = getRouteApi('__root__')
-
-/** Slim top bar of the project workspace: back, project name, version, credits, theme, language. */
+/** Slim top bar of the project workspace: back, project name, version, credits, language. */
 export function WorkspaceHeader({ name, version, balance }: { name: string; version?: number; balance: number }) {
   const t = useT()
-  const { theme } = rootApi.useRouteContext()
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-3 backdrop-blur-xl">
       <Link to="/projects" aria-label={t('project.back')} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
@@ -27,7 +23,6 @@ export function WorkspaceHeader({ name, version, balance }: { name: string; vers
         <span aria-hidden className="size-2 rounded-full bg-primary" />
         {balance}
       </Link>
-      <ThemeSwitch theme={theme} />
       <span className="hidden sm:block">
         <LanguageSwitch />
       </span>

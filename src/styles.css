@@ -4,7 +4,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Deep titanium + sapphire. Dark is the default; light is an optional choice from the theme switch. */
+/* Deep titanium + sapphire. One theme: dark. */
 :root {
   --background: oklch(0.115 0.012 265);
   --foreground: oklch(0.965 0.005 265);
@@ -38,72 +38,6 @@
   --radius-sm-px: 6px;
   --radius-md-px: 10px;
   --radius-lg-px: 14px;
-}
-
-/* The optional light theme, with the same sapphire accent. */
-:root[data-theme='light'] {
-  --background: oklch(0.985 0.003 250);
-  --foreground: oklch(0.2 0.02 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0.02 265);
-  --surface-subtle: oklch(0.965 0.005 250);
-  --primary: oklch(0.52 0.19 255);
-  --primary-foreground: oklch(0.99 0 0);
-  --accent-subtle: oklch(0.52 0.19 255 / 0.1);
-  --secondary: oklch(0.955 0.006 250);
-  --secondary-foreground: oklch(0.2 0.02 265);
-  --muted: oklch(0.955 0.006 250);
-  --muted-foreground: oklch(0.46 0.02 265);
-  --accent: oklch(0.52 0.19 255 / 0.08);
-  --accent-foreground: oklch(0.2 0.02 265);
-  --border: oklch(0 0 0 / 0.09);
-  --input: oklch(0 0 0 / 0.16);
-  --ring: oklch(0.52 0.19 255);
-  --success: oklch(0.48 0.14 155);
-  --success-subtle: oklch(0.48 0.14 155 / 0.1);
-  --warning: oklch(0.5 0.12 65);
-  --warning-subtle: oklch(0.6 0.14 70 / 0.12);
-  --danger: oklch(0.5 0.19 20);
-  --danger-subtle: oklch(0.55 0.2 20 / 0.1);
-  --tok-comment: #6b7280;
-  --tok-string: #0f766e;
-  --tok-keyword: #1d4ed8;
-  --tok-number: #b45309;
-  --tok-tag: #be123c;
-  --tok-punct: #6b7280;
-}
-@media (prefers-color-scheme: light) {
-  :root[data-theme='system'] {
-    --background: oklch(0.985 0.003 250);
-    --foreground: oklch(0.2 0.02 265);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.02 265);
-    --surface-subtle: oklch(0.965 0.005 250);
-    --primary: oklch(0.52 0.19 255);
-    --primary-foreground: oklch(0.99 0 0);
-    --accent-subtle: oklch(0.52 0.19 255 / 0.1);
-    --secondary: oklch(0.955 0.006 250);
-    --secondary-foreground: oklch(0.2 0.02 265);
-    --muted: oklch(0.955 0.006 250);
-    --muted-foreground: oklch(0.46 0.02 265);
-    --accent: oklch(0.52 0.19 255 / 0.08);
-    --accent-foreground: oklch(0.2 0.02 265);
-    --border: oklch(0 0 0 / 0.09);
-    --input: oklch(0 0 0 / 0.16);
-    --ring: oklch(0.52 0.19 255);
-    --success: oklch(0.48 0.14 155);
-    --success-subtle: oklch(0.48 0.14 155 / 0.1);
-    --warning: oklch(0.5 0.12 65);
-    --warning-subtle: oklch(0.6 0.14 70 / 0.12);
-    --danger: oklch(0.5 0.19 20);
-    --danger-subtle: oklch(0.55 0.2 20 / 0.1);
-    --tok-comment: #6b7280;
-    --tok-string: #0f766e;
-    --tok-keyword: #1d4ed8;
-    --tok-number: #b45309;
-    --tok-tag: #be123c;
-    --tok-punct: #6b7280;
-  }
 }
 
 @theme inline {
@@ -140,8 +74,6 @@
 @layer base {
   * { border-color: var(--border); }
   html { color-scheme: dark; }
-  :root[data-theme='light'] { color-scheme: light; }
-  @media (prefers-color-scheme: light) { :root[data-theme='system'] { color-scheme: light; } }
   body {
     background: var(--background);
     color: var(--foreground);

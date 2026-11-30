@@ -1,4 +1,4 @@
-// Automatic accessibility audit (axe) of the main screens in light and dark. Needs the seeded fake server.
+// Automatic accessibility audit (axe) of the main screens in the dark theme. Needs the seeded fake server.
 const { chromium, devices } = require('playwright')
 const path = require('node:path')
 const AXE = path.join(process.cwd(), 'node_modules/axe-core/axe.min.js')
@@ -19,10 +19,9 @@ async function audit(p, name) {
 ;(async () => {
   const b = await chromium.launch()
   const U = 'http://localhost:4173'
-  for (const scheme of ['light', 'dark']) {
+  for (const scheme of ['dark']) {
     const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'en-US', colorScheme: scheme, extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
     const p = await ctx.newPage()
-    await ctx.addCookies([{ name: 'gh_theme', value: scheme, url: 'http://localhost:4173' }])
     await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} landing`)
     await p.goto(U + '/pricing'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} pricing`)
     await p.goto(U + '/login'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await audit(p, `${scheme} login`)

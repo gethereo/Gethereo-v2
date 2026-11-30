@@ -89,8 +89,8 @@ Goal: the place where people spend their time must feel premium and trustworthy,
 - [x] Phone-first layout: fixed-height workspace, chat / preview / code as panes with a bottom tab bar on phones, side-by-side chat and preview from laptop width, thumb-reachable composer. Sheets instead of dialogs: no dialogs exist yet
 - [~] Versions: done: list and open any version in the code view. Still to do: restore, compare summary. Original goal: version list, open any version in preview and code, restore, compare summary
 - [~] Entry experience: done: after login a home screen with a large prompt box and example ideas, new project opens its workspace straight away, landing page explains the flow. Still to do: landing idea carried straight into the first build, offline banner
-- [x] Titanium and Sapphire dark studio look: dark default, process monitor, floating prompt dock with voice input, simplified home prompt (docs/DESIGN.md section 9). Owner to confirm whether the light theme should be removed.
-- [~] Theme: done: DESIGN.md colour tokens, light and dark, manual toggle (match device / light / dark, kept in a cookie so the first paint is right), reduced-motion support. Still to do: remaining DESIGN.md details (component states, motion polish) across every screen (Block 8)
+- [x] Titanium and Sapphire dark studio look: dark default, process monitor, floating prompt dock with voice input, simplified home prompt (docs/DESIGN.md section 9). Light theme removed on the owner's request: dark only.
+- [~] Theme: done: DESIGN.md colour tokens, dark only (owner decision, no theme switch), reduced-motion support. Still to do: remaining DESIGN.md details (component states, motion polish) across every screen (Block 8)
 - [~] Performance and accessibility pass: automatic accessibility audit done (see Block 8); still open: performance measurements on a real phone, screen reader walkthrough, 200 % zoom
 - [ ] Owner review on a real phone, with a list of changes before this block is closed
 Depends on: Block 4 (AI generation) for real content, and the signed preview link flow (Block 3 deferred item). Block 8 then only covers the remaining polish.

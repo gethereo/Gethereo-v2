@@ -4,16 +4,14 @@ import { LocaleProvider, useT } from '~/i18n/context'
 import { translate } from '~/i18n'
 import { getLocale } from '~/server/locale'
 import { getSession } from '~/server/auth'
-import { getTheme } from '~/server/theme'
-import { themeAttribute } from '~/lib/theme'
 import { Button } from '~/components/ui/button'
 import { ToastProvider } from '~/components/ui/toast'
 import { OfflineBanner } from '~/components/app/OfflineBanner'
 
 export const Route = createRootRoute({
   beforeLoad: async () => {
-    const [locale, session, theme] = await Promise.all([getLocale(), getSession(), getTheme()])
-    return { locale, session, theme }
+    const [locale, session] = await Promise.all([getLocale(), getSession()])
+    return { locale, session }
   },
   head: ({ match }) => {
     const locale = match.context?.locale ?? 'en'
@@ -33,9 +31,9 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  const { locale, theme } = Route.useRouteContext()
+  const { locale } = Route.useRouteContext()
   return (
-    <html lang={locale} data-theme={themeAttribute(theme)}>
+    <html lang={locale} data-theme="dark">
       <head>
         <HeadContent />
       </head>
