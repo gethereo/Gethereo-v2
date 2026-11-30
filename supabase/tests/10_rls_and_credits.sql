@@ -319,4 +319,19 @@ select pg_temp.as_anon();
 select pg_temp.assert(pg_temp.fails($q$ select * from public.messages $q$), 'anonymous visitors cannot read messages');
 reset role;
 
+-- 13. connecting the person's own Supabase project: server writes, owner reads, others cannot, secret keys refused
+select pg_temp.as_server();
+update public.projects set supabase_url = 'https://abcdefghijklmnop.supabase.co', supabase_anon_key = repeat('k', 40) where id = '33333333-0000-0000-0000-000000000003';
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set supabase_url = null where id = '33333333-0000-0000-0000-000000000003' $q$), 'address and key are stored together or not at all');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set supabase_url = 'http://abcdefghijklmnop.supabase.co', supabase_anon_key = repeat('k', 40) where id = '33333333-0000-0000-0000-000000000003' $q$), 'only https supabase.co addresses');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set supabase_anon_key = 'sb_secret_' || repeat('k', 30) where id = '33333333-0000-0000-0000-000000000003' $q$), 'a secret key is refused by the database too');
+reset role;
+select pg_temp.as_user('bbbbbbbb-0000-0000-0000-000000000002');
+select pg_temp.assert((select supabase_url from public.projects where id = '33333333-0000-0000-0000-000000000003') = 'https://abcdefghijklmnop.supabase.co', 'owner reads own connection');
+select pg_temp.assert(pg_temp.fails($q$ update public.projects set supabase_url = 'https://zzzzzzzzzzzzzzzz.supabase.co', supabase_anon_key = repeat('k', 40) $q$), 'users cannot write the connection themselves');
+reset role;
+select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001');
+select pg_temp.assert((select count(*) from public.projects where supabase_url is not null) = 0, 'other users cannot read the connection');
+reset role;
+
 \echo 'DB TESTS PASSED'

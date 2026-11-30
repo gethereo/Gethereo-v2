@@ -1,6 +1,6 @@
 // TEST ONLY: tiny in-memory stand-in for Supabase, used by tests/e2e. Never part of the app.
 const http = require('http')
-const stats = { builds: 0, aiCalls: 0 }; const messages = []
+const stats = { builds: 0, aiCalls: 0, github: [] }; const messages = []
 const users = new Map(); const sessions = new Map(); const projects = []; const ledger = []; const builds = []; const events = []; const versions = []
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 function mkSession(u) {
@@ -30,7 +30,8 @@ function seed(p) {
     { path: 'src/main.tsx', content: "import { createRoot } from 'react-dom/client'\nimport App from './App'\ncreateRoot(document.getElementById('root')!).render(<App />)\n" },
   ]
   const previewHtml = '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Paws</title><style>body{margin:0;font-family:system-ui;background:#fff7ed;color:#431407}main{max-width:520px;margin:0 auto;padding:40px 24px}h1{font-size:34px;margin:0 0 6px}p{color:#9a3412}.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:16px 18px;margin-top:14px;display:flex;justify-content:space-between}button{margin-top:18px;background:#ea580c;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px}</style></head><body><div id="root"><main><h1>Paws &amp; Co</h1><p>Dog grooming, by appointment</p><div class="card"><span>Bath</span><b>25</b></div><div class="card"><span>Trim</span><b>40</b></div><button>Book a visit</button></main></div></body></html>'
-  versions.push({ id: crypto.randomUUID(), project_id: p.id, number: 1, preview_html: previewHtml, summary: 'A booking page with a price list and a contact form.', created_at: t(7), files, files_manifest: files.map((f) => ({ path: f.path, size: f.content.length })) })
+  const vid = crypto.randomUUID(); p.current_version_id = vid
+  versions.push({ id: vid, project_id: p.id, number: 1, preview_html: previewHtml, summary: 'A booking page with a price list and a contact form.', created_at: t(7), files, files_manifest: files.map((f) => ({ path: f.path, size: f.content.length })) })
 }
 const eq = (url, key) => { const v = url.searchParams.get(key); return v && v.startsWith('eq.') ? v.slice(3) : null }
 http.createServer((req, res) => {
@@ -78,10 +79,11 @@ http.createServer((req, res) => {
       const lim = Number(url.searchParams.get('limit') || 0); if (lim) out = out.slice(0, lim)
       return send(res, 200, out)
     }
+    if (isAdmin && url.pathname === '/rest/v1/projects' && req.method === 'PATCH') { const id = eq(url, 'id'); const p = projects.find((x) => x.id === id); if (p) Object.assign(p, body); return send(res, 204) }
     if (!uid) return send(res, 401, { message: 'JWT required' })
     if (url.pathname === '/rest/v1/projects') {
       if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString() }; projects.push(p); if (process.env.FAKE_SEED) seed(p); return send(res, 201, p) }
-      if (req.method === 'PATCH') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const p = projects.find((x) => x.id === id && x.user_id === uid); if (p) p.status = body.status; return send(res, 204) }
+      if (req.method === 'PATCH') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const p = projects.find((x) => x.id === id && (isAdmin || x.user_id === uid)); if (p) { if (isAdmin) Object.assign(p, body); else p.status = body.status } return send(res, 204) }
       if (req.method === 'HEAD') { res.writeHead(200, { 'content-range': `0-0/${projects.filter((p) => p.user_id === uid && p.status === 'active').length}` }); return res.end() }
       return send(res, 200, projects.filter((p) => p.user_id === uid && p.status === 'active'))
     }
@@ -113,3 +115,23 @@ http.createServer((req, res) => {
     res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(turn) } }], usage: { prompt_tokens: 300, completion_tokens: 60, cost: 0.0004 } }))
   })
 }).listen(54398, () => console.log('fake model on 54398'))
+
+// Fake GitHub API for the export test. A token that starts with ghp_BAD is rejected.
+const gh = { repos: {} }
+http.createServer((req, res) => {
+  let raw = ''; req.on('data', (c) => raw += c); req.on('end', () => {
+    const body = raw ? JSON.parse(raw) : {}; const path = new URL(req.url, 'http://x').pathname
+    const out = (status, json) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(json)) }
+    const auth = req.headers.authorization || ''
+    if (auth.startsWith('Bearer ghp_BAD')) return out(401, { message: 'Bad credentials' })
+    if (req.method === 'GET' && path === '/user') return out(200, { login: 'ada' })
+    if (req.method === 'POST' && path === '/user/repos') { if (gh.repos[body.name]) return out(422, { message: 'name already exists on this account' }); gh.repos[body.name] = { private: body.private, files: [], commits: [] }; return out(201, { name: body.name, default_branch: 'main' }) }
+    let m
+    if ((m = path.match(/^\/repos\/ada\/([^/]+)\/git\/ref\/heads\/main$/))) return out(200, { object: { sha: 'init0' } })
+    if ((m = path.match(/^\/repos\/ada\/([^/]+)\/git\/trees$/))) { gh.repos[m[1]].files = body.tree.map((t) => t.path); gh.repos[m[1]].contents = Object.fromEntries(body.tree.map((t) => [t.path, t.content])); return out(201, { sha: 'tree1' }) }
+    if ((m = path.match(/^\/repos\/ada\/([^/]+)\/git\/commits$/))) { gh.repos[m[1]].commits.push(body.message); return out(201, { sha: 'commit1' }) }
+    if ((m = path.match(/^\/repos\/ada\/([^/]+)\/git\/refs\/heads\/main$/))) { stats.github.push(m[1]); return out(200, {}) }
+    out(404, { message: 'not found' })
+  })
+}).listen(54397, () => console.log('fake github on 54397'))
+http.createServer((req, res) => { if (req.url === '/__gh') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(gh)) } else { res.writeHead(404); res.end() } }).listen(54396)

@@ -87,6 +87,9 @@ export const LIMITS = {
     /** Chat is free for the user, so it is capped hard. */
     chatMessage: { limit: 40, windowSeconds: 3600 },
     chatBurst: { limit: 6, windowSeconds: 60 },
+    /** Pushing a project to the person's own GitHub account. */
+    githubExport: { limit: 5, windowSeconds: 3600 },
+    supabaseConnect: { limit: 20, windowSeconds: 3600 },
   },
 
   /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */

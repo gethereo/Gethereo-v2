@@ -7,6 +7,7 @@ const SECRET_PATTERNS: RegExp[] = [
   /Bearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
   /sb_(secret|publishable)_[A-Za-z0-9_-]{10,}/g,
   /gh[pousr]_[A-Za-z0-9]{30,}/g,
+  /github_pat_[A-Za-z0-9_]{20,}/g,
   /sk_(live|test)_[A-Za-z0-9]{10,}/g,
   /whsec_[A-Za-z0-9]{10,}/g,
   /AKIA[0-9A-Z]{16}/g,

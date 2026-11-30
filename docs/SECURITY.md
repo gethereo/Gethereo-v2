@@ -20,7 +20,14 @@ This is our own review, not an outside audit. It lists what is protected, how it
 | Cross-site requests | Server functions are POST with SameSite cookies (Supabase default) | review |
 | XSS | No raw HTML injection anywhere; logs, code and receipts are rendered as text | `grep` for `dangerouslySetInnerHTML` (none) |
 
+## Keys that people paste
+| Item | How it is handled | Checked by |
+|---|---|---|
+| GitHub token (push to GitHub) | Sent once in the request body, used only for the GitHub calls of that push, never stored, logged or returned; the field is cleared right after. Limited to 5 pushes per hour per user. GitHub token shapes are also removed by the log scrubber | unit tests (token never in a result, scrubber), end-to-end test (token not left in the page) |
+| Supabase connection | Only the public (anon / publishable) key is accepted. Secret and service keys are refused by the server and again by a database check constraint. Only the server writes the two columns | unit tests, database tests, end-to-end test |
+
 ## Still open (honest list)
+- **Pasted GitHub token travels through our server.** It is not stored, but it does pass through it. A GitHub OAuth app would remove this; until then the form tells people to delete the token afterwards and to give it only the needed permission.
 - **Sandbox isolation is the provider's.** We reduce the risk (no secrets inside, no install scripts, time-to-live, only our files) but we have not tested escape attempts ourselves.
 - **The preview runs the generated app's scripts in the viewer's browser** (in the isolated frame). It can still make https requests to other sites; it holds no secrets of ours. A malicious idea could build an app that does something unwanted inside that frame; the isolation limits the damage to the frame.
 - **No outside penetration test.** Recommended before any public launch.

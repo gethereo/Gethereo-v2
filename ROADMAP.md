@@ -3,7 +3,7 @@
 ## Open owner items (kept current)
 - Apply `supabase/bundles/block-4.sql` (right away; until then builds show "database update pending"). Then, if the file `block-3b.sql` was not applied yet, apply that first.
 - OpenRouter: create an account, add a small credit, create a key with a spending limit, store it as the Cloudflare Secret `OPENROUTER_API_KEY` (docs/BLOCK-4-OWNER-STEPS.md). Paid step, owner only.
-- GitHub export needs a GitHub OAuth app (owner) before it can be built; Stripe needs test-mode keys (owner) in Block 7.
+- GitHub export is built with a one-time personal access token the person pastes (no OAuth app needed). A GitHub OAuth app (owner) would make it one tap later; Stripe needs test-mode keys (owner) in Block 7.
 - Sandbox provider: **Daytona first** (replaces E2B). Connected on the server; real behaviour is proven only after the owner runs the sandbox check and a starter build (Block 3 proof items).
 - `SUPABASE_SECRET_KEY` and `DAYTONA_API_KEY` are stored (owner confirmed). Daytona: $100 free credit, expires 2027-11-30, no card, no auto top-up; the API key expires 2027-02-28 (renew before then).
 - Apply `supabase/bundles/block-3.sql` and then `block-3b.sql` in the Supabase SQL editor, add yourself as admin, run the sandbox check (docs/BLOCK-3-OWNER-STEPS.md).
@@ -105,7 +105,9 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 - [ ] Real end-to-end run against Daytona and a real model (owner proof items)
 
 ## Block 6 — Export to GitHub and hardening
-- [ ] GitHub OAuth (minimal scope) and export of a version to a repo
+- [x] Push to GitHub: one-time token, new private-by-default repo in the person's own account, one initial commit (unit tests with a fake GitHub, end-to-end test with a fake GitHub server). Still to prove with a real GitHub account.
+- [ ] GitHub OAuth (one tap, no token pasting) — optional later upgrade
+- [x] Connect your own Supabase project (address + public key, secret keys refused); values go into `.env.example` (zip also `.env`). Not done: ready-made SQL tables button (the generator does not write a database schema yet)
 - [x] Download as zip (browser side, from the code view)
 - [~] Security pass: written review in `docs/SECURITY.md` (RLS re-check, scrubbing, prompt injection, cost abuse done and tested). Still open: scan of the full git history, outside penetration test, own sandbox-escape tests
 - [x] Abuse tests on rate limits and caps (unit and database tests for rate limiter, caps, budgets, parallel builds)

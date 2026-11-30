@@ -1,3 +1,5 @@
+import { withSupabaseEnv } from '~/lib/supabase-connect'
+import { loadConnection } from './connect'
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import type { BuildStatus } from './agent/types'
@@ -228,10 +230,13 @@ export const getVersionFiles = createServerFn({ method: 'GET' })
   .validator((d: unknown) => idInput.parse(d))
   .handler(async ({ data }): Promise<{ number: number; files: FileView[] } | null> => {
     const { supabase } = await requireUser()
-    const { data: v, error } = await supabase.from('versions').select('number, files').eq('id', data.id).maybeSingle()
+    const { data: v, error } = await supabase.from('versions').select('number, files, project_id').eq('id', data.id).maybeSingle()
     if (error || !v) return null
     const files = Array.isArray((v as { files: unknown }).files) ? ((v as { files: FileView[] }).files) : []
-    return { number: (v as { number: number }).number, files: files.filter((f) => typeof f?.path === 'string' && typeof f?.content === 'string') }
+    const clean = files.filter((f) => typeof f?.path === 'string' && typeof f?.content === 'string')
+    // the zip carries the person's own Supabase address and public key, when they connected one
+    const conn = await loadConnection(supabase, (v as { project_id: string }).project_id)
+    return { number: (v as { number: number }).number, files: withSupabaseEnv(clean, conn, { dotenv: true }) }
   })
 
 /** The captured preview page of one version. Only its owner can read it (row level security). */

@@ -8,10 +8,10 @@ const OUT = process.argv[2]
     const p = await ctx.newPage()
     const U = 'http://localhost:4173'
     await p.goto(U + '/'); await p.waitForLoadState('networkidle'); await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${scheme}-${lang}-0-landing.png`, fullPage: true })
-    await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123')
+    await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}-${lang}@example.test`); await p.fill('#password', 'password123')
     await p.click('button:has-text("Hesap oluştur"), button[type=submit]').catch(() => {})
     // switch to sign-up mode
-    await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
+    await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', `s-${scheme}-${lang}@example.test`); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
     await p.waitForURL('**/projects')
     await p.fill('#new-idea', 'A booking site for my dog grooming shop with a price list and a contact form'); await p.click('button[type=submit]')
     await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle')

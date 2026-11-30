@@ -16,6 +16,8 @@ export interface AppEnv {
   MODEL_FIXER?: string
   /** Optional, not secret: where model calls go. Only https (or localhost for tests) is accepted. */
   OPENROUTER_URL?: string
+  /** Optional, not secret: GitHub API address. Only https (or localhost for tests) is accepted. */
+  GITHUB_API_URL?: string
 }
 
 export function getEnv(): AppEnv {
@@ -39,6 +41,19 @@ export function getSupabaseConfig(source: AppEnv = getEnv()): { url: string; ano
 /** The model endpoint: the default, or an https/localhost override (used by the automated tests). */
 export function getOpenRouterUrl(source: AppEnv = getEnv()): string | undefined {
   const raw = source.OPENROUTER_URL?.trim()
+  if (!raw) return undefined
+  try {
+    const u = new URL(raw)
+    if (u.protocol === 'https:' || u.hostname === 'localhost' || u.hostname === '127.0.0.1') return raw
+  } catch {
+    /* ignore */
+  }
+  return undefined
+}
+
+/** The GitHub API address: the default, or an https/localhost override (used by the automated tests). */
+export function getGithubApiUrl(source: AppEnv = getEnv()): string | undefined {
+  const raw = source.GITHUB_API_URL?.trim()
   if (!raw) return undefined
   try {
     const u = new URL(raw)
