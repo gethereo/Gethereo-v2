@@ -1,0 +1,184 @@
+# ARCHITECTURE.md — Gethereo v2
+
+Status: **plan only** (Block 0). No app code exists yet. Details may be refined in later blocks, but changes to this file must be mentioned to the owner.
+
+## 1. Overview
+
+```
+Browser (TanStack Start UI, EN/TR)
+   │  (Supabase Auth session cookie)
+   ▼
+Cloudflare Worker  (TanStack Start server functions / API routes)
+   │   auth → zod validate → rate limit → credit reserve → act → ledger
+   ├──► Supabase (Postgres + RLS, Auth, Storage)
+   ├──► OpenRouter (all LLM calls, server side)
+   ├──► E2B sandbox (install, build, check, preview)
+   └──► GitHub API (export, using the user's own OAuth token)
+```
+
+The build runs as a **durable job**: the request creates a `builds` row and returns immediately; the UI follows progress by reading `build_events` (Supabase Realtime). The agent loop runs in a Cloudflare Queue consumer / Durable Object (decided in Block 3) so it survives closed phone tabs.
+
+## 2. Final folder structure
+
+```
+Gethereo-v2/
+├─ CLAUDE.md                  # rules for every session
+├─ ARCHITECTURE.md            # this file
+├─ ROADMAP.md                 # blocks + checkboxes
+├─ .env.example               # variable NAMES only, empty values
+├─ package.json
+├─ vite.config.ts
+├─ tsconfig.json
+├─ wrangler.jsonc             # Cloudflare config (worker name: gethereo-v2)
+├─ components.json            # shadcn
+├─ public/
+├─ supabase/
+│  ├─ config.toml
+│  ├─ migrations/             # SQL, RLS in the same file as each table
+│  └─ tests/                  # RLS tests (user A vs user B)
+├─ scripts/
+│  └─ secret-scan.sh          # blocks commits that contain secrets
+├─ src/
+│  ├─ routes/                 # TanStack file routes
+│  │  ├─ __root.tsx
+│  │  ├─ index.tsx            # landing + idea box
+│  │  ├─ login.tsx
+│  │  ├─ projects/index.tsx   # projects home
+│  │  ├─ projects/$id.tsx     # chat + preview + code view + versions
+│  │  └─ api/                 # HTTP endpoints (builds, export, webhooks later)
+│  ├─ components/
+│  │  ├─ ui/                  # shadcn
+│  │  └─ app/                 # CostBadge, BuildTimeline, FileTree, PreviewFrame...
+│  ├─ i18n/
+│  │  ├─ index.ts             # language detection (browser → en|tr), t()
+│  │  ├─ en.json
+│  │  └─ tr.json
+│  ├─ lib/                    # client-safe helpers (formatting, hooks)
+│  ├─ server/                 # SERVER ONLY, never imported by client code
+│  │  ├─ config/
+│  │  │  ├─ models.ts         # THE one model config (OpenRouter model ids per role)
+│  │  │  ├─ limits.ts         # ALL hard caps (time, size, rounds, rate limits)
+│  │  │  └─ pricing.ts        # credit prices + cost estimator constants
+│  │  ├─ auth/                # session helpers, requireUser()
+│  │  ├─ db/                  # Supabase clients (user-scoped, service-role)
+│  │  ├─ ai/
+│  │  │  ├─ openrouter.ts     # single client wrapper, usage → ledger
+│  │  │  └─ prompts/          # planner, coder, fixer prompts
+│  │  ├─ sandbox/
+│  │  │  ├─ e2b.ts            # create/kill sandbox, run command with timeout
+│  │  │  └─ checks.ts         # install, typecheck, lint, vite build, smoke test
+│  │  ├─ agent/
+│  │  │  ├─ loop.ts           # the build agent loop (section 4)
+│  │  │  ├─ plan.ts           # idea → spec + file plan
+│  │  │  ├─ generate.ts       # spec → files
+│  │  │  └─ fix.ts            # failure logs → patch
+│  │  ├─ credits/
+│  │  │  ├─ estimate.ts       # cost shown before action
+│  │  │  └─ ledger.ts         # reserve / settle / refund (atomic via SQL fn)
+│  │  ├─ ratelimit.ts         # per-user + per-IP limits, fail closed
+│  │  ├─ export/github.ts     # push project files to user's repo
+│  │  └─ templates/           # base Vite+React+TS+Tailwind+Supabase scaffold
+│  └─ types/
+└─ tests/
+   ├─ unit/
+   └─ e2e/                    # Playwright against beta/preview
+```
+
+## 3. Data model
+
+All tables: `id uuid pk`, `created_at`, RLS **on**. "Owner" = `auth.uid()`. Writes to ledger/builds/events happen **only from the server with the service role**; users get read-only access to their own rows.
+
+### users
+Supabase `auth.users` is the identity. We add:
+
+**profiles** — `user_id (pk, fk auth.users)`, `display_name`, `locale ('en'|'tr')`, `github_login null`, `credits_balance int` (cached; the ledger is the truth), `created_at`.
+RLS: select/update own row (update limited to `display_name`, `locale`); `credits_balance` only changed by server.
+
+### projects
+**projects** — `id`, `user_id`, `name`, `idea text`, `current_version_id null`, `github_repo null`, `status ('active'|'archived')`, `created_at`, `updated_at`.
+RLS: owner full access to own rows (insert forces `user_id = auth.uid()`).
+
+### versions
+One immutable snapshot of the whole project after a successful build or edit.
+
+**versions** — `id`, `project_id`, `user_id`, `number int` (1,2,3…), `build_id`, `summary text`, `files_path text` (Storage path to a tar/zip), `files_manifest jsonb` (path, size, sha256 per file; used by the code view), `created_at`.
+RLS: owner select; insert/update by server only. Files are stored in a private Storage bucket with owner-scoped policies.
+
+### builds
+One attempt to turn an idea (or an edit request) into a verified version.
+
+**builds** — `id`, `project_id`, `user_id`, `kind ('create'|'edit')`, `prompt text`, `status ('queued'|'planning'|'generating'|'building'|'checking'|'fixing'|'succeeded'|'failed'|'stopped'|'timed_out')`, `fix_round int (0–3)`, `estimated_credits int`, `reserved_credits int`, `charged_credits int`, `refunded_credits int`, `sandbox_id null`, `sandbox_seconds int`, `tokens_in int`, `tokens_out int`, `model_cost_usd numeric`, `result_version_id null`, `error_code null`, `started_at`, `finished_at`.
+**build_events** — `id`, `build_id`, `user_id`, `seq`, `type ('status'|'log'|'check'|'fix'|'cost')`, `payload jsonb` (truncated, secret-scrubbed), `created_at`. Powers the live timeline.
+RLS: owner select only.
+
+### credit ledger
+Append-only. Never updated or deleted.
+
+**credit_ledger** — `id`, `user_id`, `build_id null`, `entry_type ('grant'|'reserve'|'charge'|'refund'|'adjust')`, `credits int` (+ adds, − spends), `reason text`, `cost_breakdown jsonb` (model tokens, model usd, sandbox seconds), `idempotency_key text unique`, `created_at`.
+RLS: owner select only. A SQL function (`security definer`) does reserve/charge/refund atomically and refuses a negative balance; the unique `idempotency_key` makes retries safe (a refund can never be paid twice).
+
+**rate_limits** — `key text`, `window_start`, `count`; server-only (no user policies). Used by `ratelimit.ts`.
+
+Credit prices start from v1 (plan 1 / build 2 / edit 1) but live only in `pricing.ts`, and the real price is shown to the user as an estimate before they confirm. Payments are not part of this model yet.
+
+## 4. The build agent loop
+
+```
+POST /api/builds  {projectId, prompt, kind}
+ 1. requireUser → zod validate → rate limit (per user, per IP) → size caps on prompt
+ 2. estimate cost (pricing.ts) → return it to UI; UI shows "This will cost N credits" and the user confirms
+ 3. reserve credits (ledger, atomic)  → create builds row (queued) → enqueue job → return buildId
+
+JOB (runs server side, writes build_events as it goes):
+ 4. PLAN      model(planner) : idea → short spec + file list (JSON, schema-validated)
+ 5. GENERATE  model(coder)   : spec + scaffold → files (caps: file count, bytes per file, total bytes)
+ 6. SANDBOX   E2B create (hard TTL) → write scaffold + files
+ 7. CHECK     in sandbox, each step with its own timeout:
+                a. npm install
+                b. tsc --noEmit
+                c. lint
+                d. vite build
+                e. smoke test: start preview server, request "/" → HTTP 200 and no console errors
+ 8. if all pass → go to 11
+ 9. FIX (round 1..3)  model(fixer): trimmed failure logs + relevant files → patch (diff / replaced files)
+                      apply patch in sandbox → back to step 7
+10. if round 3 still fails → status=failed
+11. SUCCESS: snapshot files → Storage, insert versions row, set project.current_version_id,
+             open live preview URL from the sandbox (short TTL, auth-gated), status=succeeded
+12. SETTLE: charge actual cost (never above the reserved estimate), refund the difference;
+            on failed / stopped / timed_out / internal error → full refund of the reservation.
+            Always write the cost breakdown into credit_ledger and builds.
+
+Stop button: sets status=stopped, kills the sandbox, refunds. A watchdog cron kills any sandbox past its TTL and refunds stuck builds.
+```
+
+Guarantees: max 3 fix rounds; every step has a timeout; total wall-clock cap per build; output size cap; sandbox always killed in a `finally`; the user never pays for a failed build.
+
+Export to GitHub: separate action on a version. User connects GitHub (OAuth, minimal scope), the server pushes the files from Storage into a repo the user picks or creates. No secrets from our side are ever written into exported code.
+
+## 5. Which parts need which secrets
+
+Secrets are **never** in the repo. Local dev uses a git-ignored `.env`; deployed values live in the dashboards below. `.env.example` lists names only.
+
+| Part | Secret / variable | Public? | Where the owner enters it (done step by step when the block needs it) |
+|---|---|---|---|
+| Supabase client (browser) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | public by design (RLS protects data) | Supabase dashboard → Project Settings → API (copy) → Cloudflare dashboard → Workers → gethereo-v2 → Settings → Variables |
+| Server DB writes, ledger | `SUPABASE_SERVICE_ROLE_KEY` | **SECRET** | Supabase → Project Settings → API → paste into Cloudflare → Worker → Settings → Variables and Secrets → "Secret" type |
+| AI (planner/coder/fixer) | `OPENROUTER_API_KEY` | **SECRET** | openrouter.ai → Keys → create key with a spending limit → paste as Cloudflare Worker secret |
+| Sandbox | `E2B_API_KEY` | **SECRET** | e2b.dev dashboard → API Keys → paste as Cloudflare Worker secret |
+| GitHub export | `GITHUB_CLIENT_ID` (public), `GITHUB_CLIENT_SECRET` | secret part: **SECRET** | GitHub → Settings → Developer settings → OAuth Apps → new app (callback on beta.gethereo.com) → paste secret into Cloudflare Worker secret |
+| Rate-limit / session signing | `APP_SECRET` (random 32+ bytes) | **SECRET** | generated with a one-off command whose output is **not stored anywhere**; owner pastes it into Cloudflare Worker secret |
+| Deploy from CI / CLI | `CLOUDFLARE_API_TOKEN` (scoped to the gethereo-v2 worker only) | **SECRET** | Cloudflare → My Profile → API Tokens; kept in the session/CI secret store, never the repo |
+| Payments (last block) | `STRIPE_SECRET_KEY` (test), `STRIPE_WEBHOOK_SECRET` | **SECRET** | Stripe dashboard in **test mode** → Developers → API keys / Webhooks → Cloudflare Worker secret |
+
+Rules that follow from this table:
+- The browser only ever sees `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+- The service-role key is used only inside `src/server/db/` for ledger/build writes, never for user-driven reads.
+- The OpenRouter key and E2B key are used only in `src/server/ai/` and `src/server/sandbox/`.
+- Generated projects get **their own** Supabase placeholders at runtime in the sandbox; none of our secrets are ever injected into a sandbox.
+
+## 6. Hosting and domain
+
+- New Cloudflare Worker named `gethereo-v2`, route `beta.gethereo.com` only.
+- `gethereo.com` (live v1) and the worker `gethereo-sites` are **off limits**. Adding the single `beta` DNS record is the only DNS change allowed, and only after the owner approves it in the block that deploys.
+- No custom-domain feature in v2.
