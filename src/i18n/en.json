@@ -230,5 +230,8 @@
   "pricing.payments": "Buying more credits is not available yet. We will announce it here before it exists.",
   "pricing.cta": "Start building",
   "nav.pricing": "Credits",
-  "build.error.ai_truncated": "The code writer ran out of room and cut its answer"
+  "build.error.ai_truncated": "The code writer ran out of room and cut its answer",
+  "build.title.change": "Change your project",
+  "build.subtitle.change": "Describe what you want different. It is applied to your latest version, then built and checked again. You see the cost first.",
+  "build.steps": "Steps"
 }

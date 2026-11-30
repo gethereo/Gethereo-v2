@@ -1,6 +1,6 @@
 import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Textarea } from '~/components/ui/input'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
@@ -115,79 +115,86 @@ export function BuildPanel({ projectId, initial }: Props) {
   const cost = isChange ? initial.costs.edit : initial.costs.create
   const notEnough = balance < cost
 
+  const timeline = build ? (
+    <ol className="divide-y rounded-md border bg-card">
+      {steps.map((s) => (
+        <Fragment key={s.id}>
+          <StepRow step={s} />
+          {fixes.filter((f) => f.step === s.id).map((f) => (
+            <FixRow key={`fix-${f.round}`} fix={f} />
+          ))}
+        </Fragment>
+      ))}
+    </ol>
+  ) : null
+
+  const actions = !initial.dbReady ? (
+    <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
+  ) : !initial.canBuild ? (
+    <div role="status" className="rounded-md bg-surface-subtle p-4">
+      <p className="font-medium">{t('build.soon.title')}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{t('build.soon.body')}</p>
+    </div>
+  ) : active ? null : (
+    <div className="flex flex-col gap-3">
+      {isChange && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="change-request" className="text-sm font-medium">{t('build.composer.label')}</label>
+          <Textarea
+            id="change-request"
+            value={request}
+            maxLength={2000}
+            onChange={(e) => setRequest(e.target.value)}
+            placeholder={t('build.composer.placeholder')}
+          />
+        </div>
+      )}
+      <div className="rounded-md bg-surface-subtle p-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">{t('build.cost.label')}</span>
+          <span className="num inline-flex items-center gap-1.5 font-medium">
+            <span aria-hidden className="size-2 rounded-full bg-primary" />
+            {cost} <span className="font-sans text-sm font-normal text-muted-foreground">{t('build.unit')}</span>
+          </span>
+        </div>
+        <p className="num mt-1 text-xs text-muted-foreground">
+          {t('build.cost.after')}: {Math.max(0, balance - cost)}
+        </p>
+      </div>
+      {notEnough && <p role="alert" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.lowcredits')}</p>}
+      {message && <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">{message}</p>}
+      <Button
+        size="lg"
+        disabled={starting || notEnough || (isChange && request.trim().length < 3)}
+        aria-busy={starting}
+        onClick={() => void onStart(isChange ? request.trim() : undefined)}
+      >
+        {starting ? (
+          t('build.action.starting')
+        ) : (
+          <>
+            {t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')} ·{' '}
+            <span className="num">{cost}</span> {t('build.unit')}
+          </>
+        )}
+      </Button>
+      <p className="text-xs text-muted-foreground">{t('build.cost.refund')}</p>
+    </div>
+  )
+
   return (
     <Card className="mt-6">
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
-          <CardTitle>{t(initial.aiReady ? 'build.title.ai' : 'build.title')}</CardTitle>
+          <CardTitle>{t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</CardTitle>
           <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
             {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
           </span>
         </div>
-        <CardDescription>{t(initial.aiReady ? 'build.subtitle.ai' : 'build.subtitle')}</CardDescription>
+        <CardDescription>{t(isChange ? 'build.subtitle.change' : initial.aiReady ? 'build.subtitle.ai' : 'build.subtitle')}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {!initial.dbReady ? (
-          <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
-        ) : !initial.canBuild ? (
-          <div role="status" className="rounded-md bg-surface-subtle p-4">
-            <p className="font-medium">{t('build.soon.title')}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{t('build.soon.body')}</p>
-          </div>
-        ) : (
-          !active && (
-            <div className="flex flex-col gap-3">
-              {isChange && (
-                <div className="flex flex-col gap-2">
-                  <label htmlFor="change-request" className="text-sm font-medium">{t('build.composer.label')}</label>
-                  <Textarea
-                    id="change-request"
-                    value={request}
-                    maxLength={2000}
-                    onChange={(e) => setRequest(e.target.value)}
-                    placeholder={t('build.composer.placeholder')}
-                  />
-                </div>
-              )}
-              <div className="rounded-md bg-surface-subtle p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-sm text-muted-foreground">{t('build.cost.label')}</span>
-                  <span className="num inline-flex items-center gap-1.5 font-medium">
-                    <span aria-hidden className="size-2 rounded-full bg-primary" />
-                    {cost} <span className="font-sans text-sm font-normal text-muted-foreground">{t('build.unit')}</span>
-                  </span>
-                </div>
-                <p className="num mt-1 text-xs text-muted-foreground">
-                  {t('build.cost.after')}: {Math.max(0, balance - cost)}
-                </p>
-              </div>
-              {notEnough && (
-                <p role="alert" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.lowcredits')}</p>
-              )}
-              {message && (
-                <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">{message}</p>
-              )}
-              <Button
-                size="lg"
-                disabled={starting || notEnough || (isChange && request.trim().length < 3)}
-                aria-busy={starting}
-                onClick={() => void onStart(isChange ? request.trim() : undefined)}
-              >
-                {starting ? (
-                  t('build.action.starting')
-                ) : (
-                  <>
-                    {t(isChange ? 'build.action.change' : initial.aiReady ? 'build.action.build' : 'build.action.start')} ·{' '}
-                    <span className="num">{cost}</span> {t('build.unit')}
-                  </>
-                )}
-              </Button>
-              <p className="text-xs text-muted-foreground">{t('build.cost.refund')}</p>
-            </div>
-          )
-        )}
-
-        {build && (
+      <CardContent className="flex flex-col gap-5">
+        {build && active && (
           <div aria-live="polite">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-semibold">{t('build.timeline')}</h3>
@@ -196,47 +203,49 @@ export function BuildPanel({ projectId, initial }: Props) {
             {build.prompt && build.mode === 'ai' && (
               <p className="mt-2 line-clamp-3 break-words rounded-md bg-accent-subtle px-3 py-2 text-sm">{build.prompt}</p>
             )}
-            <ol className="mt-2 divide-y rounded-md border bg-card">
-              {steps.map((s) => (
-                <StepRow key={s.id} step={s} />
-              ))}
-              {fixes.map((f) => (
-                <FixRow key={f.round} fix={f} />
-              ))}
-            </ol>
-            {active && (
-              <Button variant="outline" className="mt-3 w-full" disabled={stopping || build.stopRequested} onClick={() => void onStop()}>
-                {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
-              </Button>
-            )}
+            <div className="mt-2">{timeline}</div>
+            <Button variant="outline" className="mt-3 w-full" disabled={stopping || build.stopRequested} onClick={() => void onStop()}>
+              {stopping || build.stopRequested ? t('build.action.stopping') : t('build.action.stop')}
+            </Button>
           </div>
         )}
 
         {build && !active && (
-          <Receipt
-            build={build}
-            steps={steps}
-            fixes={fixes}
-            detail={lastDetail(events)}
-            when={formatDate(build.startedAt, locale)}
-            onCopy={async () => {
-              try {
-                await navigator.clipboard.writeText(
-                  receiptText({
-                    id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
-                    charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
-                    errorCode: build.errorCode, detail: lastDetail(events),
-                  }),
-                )
-                setCopied(true)
-                setTimeout(() => setCopied(false), 2000)
-              } catch {
-                /* clipboard can be blocked */
-              }
-            }}
-            copied={copied}
-          />
+          <div aria-live="polite" className="flex flex-col gap-3">
+            {build.prompt && build.mode === 'ai' && (
+              <p className="line-clamp-3 break-words rounded-md bg-accent-subtle px-3 py-2 text-sm">{build.prompt}</p>
+            )}
+            <Receipt
+              build={build}
+              steps={steps}
+              fixes={fixes}
+              detail={lastDetail(events)}
+              when={formatDate(build.startedAt, locale)}
+              onCopy={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    receiptText({
+                      id: build.id, status: build.status, estimated: build.estimatedCredits, reserved: build.reservedCredits,
+                      charged: build.chargedCredits, refunded: build.refundedCredits, sandboxSeconds: build.sandboxSeconds, steps,
+                      errorCode: build.errorCode, detail: lastDetail(events),
+                    }),
+                  )
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2000)
+                } catch {
+                  /* clipboard can be blocked */
+                }
+              }}
+              copied={copied}
+            />
+            <details className="rounded-md border bg-card">
+              <summary className="cursor-pointer px-3 py-2 text-sm font-medium">{t('build.steps')}</summary>
+              <div className="border-t p-2">{timeline}</div>
+            </details>
+          </div>
         )}
+
+        {actions}
 
         {initial.builds.length > 1 && (
           <div>

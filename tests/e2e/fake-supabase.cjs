@@ -1,6 +1,6 @@
 // TEST ONLY: tiny in-memory stand-in for Supabase, used by tests/e2e. Never part of the app.
 const http = require('http')
-const users = new Map(); const sessions = new Map(); const projects = []; const ledger = []
+const users = new Map(); const sessions = new Map(); const projects = []; const ledger = []; const builds = []; const events = []; const versions = []
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 function mkSession(u) {
   const now = Math.floor(Date.now() / 1000)
@@ -9,6 +9,28 @@ function mkSession(u) {
   return { access_token: tok, refresh_token: 'r-' + tok.slice(-8), token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, user: u }
 }
 const send = (res, code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(body === undefined ? '' : JSON.stringify(body)) }
+function seed(p) {
+  const t = (m) => new Date(Date.now() - m * 60000).toISOString()
+  const failed = { id: crypto.randomUUID(), project_id: p.id, user_id: p.user_id, kind: 'create', mode: 'ai', prompt: p.idea, status: 'failed', step_index: 0, fix_round: 0, error_code: 'sandbox_rejected', estimated_credits: 2, reserved_credits: 2, charged_credits: 0, refunded_credits: 2, sandbox_seconds: 0, stop_requested: false, started_at: t(30), finished_at: t(30) }
+  const ok = { id: crypto.randomUUID(), project_id: p.id, user_id: p.user_id, kind: 'create', mode: 'ai', prompt: p.idea, status: 'succeeded', step_index: 4, fix_round: 1, error_code: null, estimated_credits: 2, reserved_credits: 2, charged_credits: 2, refunded_credits: 0, sandbox_seconds: 142, stop_requested: false, started_at: t(10), finished_at: t(7) }
+  builds.push(ok, failed)
+  const ev = (type, payload) => events.push({ build_id: ok.id, seq: events.filter((e) => e.build_id === ok.id).length, type, payload, created_at: t(9) })
+  ev('status', { status: 'planning' }); ev('status', { status: 'generating' }); ev('status', { status: 'building' })
+  ev('check', { id: 'install', state: 'passed', ok: true, durationMs: 41200 })
+  ev('check', { id: 'typecheck', state: 'failed', ok: false, durationMs: 6100, log: "src/App.tsx(12,7): error TS2322: Type 'string' is not assignable to type 'number'." })
+  ev('fix', { round: 1, step: 'typecheck', state: 'running' }); ev('fix', { round: 1, step: 'typecheck', state: 'applied', changed: ['src/App.tsx'] })
+  ev('check', { id: 'typecheck', state: 'passed', ok: true, durationMs: 5400 }); ev('check', { id: 'lint', state: 'passed', ok: true, durationMs: 7800 })
+  ev('check', { id: 'build', state: 'passed', ok: true, durationMs: 12900 }); ev('check', { id: 'smoke', state: 'passed', ok: true, durationMs: 4200 })
+  const files = [
+    { path: 'index.html', content: '<!doctype html>\n<html lang="en">\n  <head><title>Paws & Co</title></head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n' },
+    { path: 'src/App.tsx', content: "import { useState } from 'react'\nimport { PriceList } from './components/PriceList'\nimport { ContactForm } from './components/ContactForm'\n\nexport default function App() {\n  const [sent, setSent] = useState(false)\n  return (\n    <main className=\"mx-auto max-w-2xl px-6 py-10\">\n      <h1 className=\"text-3xl font-bold\">Paws & Co grooming</h1>\n      <PriceList />\n      <ContactForm onSent={() => setSent(true)} sent={sent} />\n    </main>\n  )\n}\n" },
+    { path: 'src/components/PriceList.tsx', content: "export function PriceList() {\n  return <ul>{[['Bath', 25], ['Trim', 40]].map(([n, p]) => <li key={n}>{n}: {p}</li>)}</ul>\n}\n" },
+    { path: 'src/components/ContactForm.tsx', content: "export function ContactForm({ onSent, sent }: { onSent: () => void; sent: boolean }) {\n  return <form onSubmit={(e) => { e.preventDefault(); onSent() }}>{sent ? 'Thanks!' : <button>Send</button>}</form>\n}\n" },
+    { path: 'src/main.tsx', content: "import { createRoot } from 'react-dom/client'\nimport App from './App'\ncreateRoot(document.getElementById('root')!).render(<App />)\n" },
+  ]
+  versions.push({ id: crypto.randomUUID(), project_id: p.id, number: 1, summary: 'A booking page with a price list and a contact form.', created_at: t(7), files, files_manifest: files.map((f) => ({ path: f.path, size: f.content.length })) })
+}
+const eq = (url, key) => { const v = url.searchParams.get(key); return v && v.startsWith('eq.') ? v.slice(3) : null }
 http.createServer((req, res) => {
   let raw = ''; req.on('data', (c) => raw += c); req.on('end', () => {
     const url = new URL(req.url, 'http://x'); const body = raw ? JSON.parse(raw) : {}
@@ -32,13 +54,16 @@ http.createServer((req, res) => {
     if (url.pathname === '/rest/v1/app_heartbeat') return send(res, 200, [{ id: 1 }])
     if (!uid) return send(res, 401, { message: 'JWT required' })
     if (url.pathname === '/rest/v1/projects') {
-      if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString() }; projects.push(p); return send(res, 201, p) }
+      if (req.method === 'POST') { const p = { id: crypto.randomUUID(), user_id: uid, name: body.name, idea: body.idea, status: 'active', created_at: new Date().toISOString() }; projects.push(p); if (process.env.FAKE_SEED) seed(p); return send(res, 201, p) }
       if (req.method === 'PATCH') { const id = (url.searchParams.get('id') || '').replace('eq.', ''); const p = projects.find((x) => x.id === id && x.user_id === uid); if (p) p.status = body.status; return send(res, 204) }
       if (req.method === 'HEAD') { res.writeHead(200, { 'content-range': `0-0/${projects.filter((p) => p.user_id === uid && p.status === 'active').length}` }); return res.end() }
       return send(res, 200, projects.filter((p) => p.user_id === uid && p.status === 'active'))
     }
     if (url.pathname === '/rest/v1/rpc/credit_balance') return send(res, 200, ledger.filter((l) => l.user_id === uid).reduce((s, l) => s + l.credits, 0))
-    if (url.pathname === '/rest/v1/builds' || url.pathname === '/rest/v1/build_events' || url.pathname === '/rest/v1/admin_users' || url.pathname === '/rest/v1/versions') return send(res, 200, [])
+    if (url.pathname === '/rest/v1/builds') { const pid = eq(url, 'project_id'), id = eq(url, 'id'); return send(res, 200, builds.filter((b) => b.user_id === uid && (!pid || b.project_id === pid) && (!id || b.id === id))) }
+    if (url.pathname === '/rest/v1/build_events') { const bid = eq(url, 'build_id'); return send(res, 200, events.filter((e) => !bid || e.build_id === bid)) }
+    if (url.pathname === '/rest/v1/versions') { const id = eq(url, 'id'), pid = eq(url, 'project_id'); return send(res, 200, versions.filter((v) => (!id || v.id === id) && (!pid || v.project_id === pid))) }
+    if (url.pathname === '/rest/v1/admin_users') return send(res, 200, [])
     if (url.pathname === '/rest/v1/credit_ledger') return send(res, 200, ledger.filter((l) => l.user_id === uid))
     send(res, 404, { message: 'unknown ' + url.pathname })
   })

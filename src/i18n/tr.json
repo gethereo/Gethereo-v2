@@ -230,5 +230,8 @@
   "pricing.payments": "Daha fazla kredi satın alma henüz yok. Başlamadan önce burada duyuracağız.",
   "pricing.cta": "Oluşturmaya başla",
   "nav.pricing": "Krediler",
-  "build.error.ai_truncated": "Kod yazıcının yeri bitti ve yanıtı yarıda kesildi"
+  "build.error.ai_truncated": "Kod yazıcının yeri bitti ve yanıtı yarıda kesildi",
+  "build.title.change": "Projeni değiştir",
+  "build.subtitle.change": "Neyi farklı istediğini anlat. Son sürümüne uygulanır, sonra yeniden derlenir ve kontrol edilir. Maliyeti önce görürsün.",
+  "build.steps": "Adımlar"
 }

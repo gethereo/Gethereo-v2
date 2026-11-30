@@ -14,6 +14,17 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
   const [loaded, setLoaded] = useState<{ id: string; number: number; files: FileView[] } | 'error' | 'loading'>('loading')
   const [path, setPath] = useState<string | undefined>()
   const [copied, setCopied] = useState(false)
+  const [treeOpen, setTreeOpen] = useState(false)
+  const [wide, setWide] = useState(false)
+
+  // Wide screens show the file list next to the code; phones keep it folded so the code is visible.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)')
+    const update = () => setWide(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
 
   // A newer version appeared (a build just finished): jump to it.
   const newest = versions[0]?.id
@@ -96,8 +107,12 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
 
       {typeof loaded === 'object' && (
         <div className="mt-4 grid gap-3 md:grid-cols-[14rem_1fr]">
-          <details className="rounded-md border bg-card md:!block" open>
-            <summary className="cursor-pointer px-3 py-2 text-sm font-medium md:pointer-events-none">
+          <details
+            className="rounded-md border bg-card"
+            open={wide || treeOpen}
+            onToggle={(e) => !wide && setTreeOpen((e.currentTarget as HTMLDetailsElement).open)}
+          >
+            <summary className={`px-3 py-2 text-sm font-medium ${wide ? "pointer-events-none" : "cursor-pointer"}`}>
               {t('code.files')} <span className="num text-muted-foreground">({files.length})</span>
             </summary>
             <ul className="max-h-64 overflow-auto border-t py-1 md:max-h-[28rem]">
@@ -106,7 +121,10 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
                   {r.isFile ? (
                     <button
                       type="button"
-                      onClick={() => setPath(r.path)}
+                      onClick={() => {
+                        setPath(r.path)
+                        if (!wide) setTreeOpen(false)
+                      }}
                       aria-current={r.path === path}
                       style={{ paddingLeft: `${0.75 + r.depth * 0.9}rem` }}
                       className={`flex min-h-9 w-full items-center gap-2 pr-3 text-left text-sm ${r.path === path ? 'bg-accent-subtle font-medium text-primary' : 'hover:bg-accent'}`}
