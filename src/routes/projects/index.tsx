@@ -46,14 +46,13 @@ function Projects() {
   const [renaming, setRenaming] = useState<ProjectRow | null>(null)
   const shown = filterByStatus(filterProjects(projects, query, locale), filter)
 
-  // An idea typed on the landing page before signing in: a described app opens its studio straight away,
-  // anything else (a greeting, a question, a short idea) is put in the box so it can be talked through.
+  // A message typed on the landing page before signing in opens its workspace right after sign-in:
+  // a described app starts its build, anything else (a greeting, a question) opens the chat.
   useEffect(() => {
     const draft = takeDraft().trim()
     if (!draft) return
     clearDraft()
-    if (classifyIdea(draft) === 'build') void onCreate(draft, true)
-    else setIdea((current) => current || draft)
+    void onCreate(draft, classifyIdea(draft) === 'build')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

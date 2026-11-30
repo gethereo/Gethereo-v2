@@ -158,9 +158,12 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
 
   // The assistant welcomes a new project by itself: it restates the idea and asks what to prioritise. Once per project.
   const opened = useRef(false)
+  // the first message, shown as the person's bubble right away while the assistant's welcome is written
+  const [openingText, setOpeningText] = useState<string | null>(null)
   useEffect(() => {
     if (opened.current || autostart || !initial.chatReady || !initial.dbReady || initial.hasVersion || msgs.length > 0 || initial.builds.length > 0) return
     opened.current = true
+    setOpeningText(initial.idea)
     setSending(true)
     startConversation({ data: { projectId } })
       .then((res) => {
@@ -168,7 +171,10 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
         else if (res.code !== 'conversation_full') setChatError(t(`chat.error.${res.code}` as MessageKey))
       })
       .catch(() => setChatError(t('chat.error.ai_failed')))
-      .finally(() => setSending(false))
+      .finally(() => {
+        setSending(false)
+        setOpeningText(null)
+      })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -374,6 +380,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
         )}
 
         {chatMode && entries.map((e) => <Fragment key={e.key}>{e.node}</Fragment>)}
+        {chatMode && openingText && <UserBubble>{openingText}</UserBubble>}
         {chatMode && sending && (
           <Assistant>
             <p className="flex items-center gap-1 text-sm text-muted-foreground" aria-live="polite">

@@ -64,7 +64,7 @@ export function buildChatPrompt(ctx: ChatContext): string {
     projectState,
     ctx.history.length ? `Conversation so far:\n${historyText(ctx.history)}` : '',
     ctx.opening
-      ? 'This is the FIRST turn of the project: the message below is the project idea. In the language of that message: restate the idea in one sharp sentence like an architect who already sees the product, then ask at most two short questions that decide the design (for example which views or features come first, and whether to connect a Supabase database), with 2-3 options. Use intent "chat". Only use intent "build" if the idea is already completely specified.'
+      ? 'This is the FIRST turn of the project: the message below is what the person typed on the start screen. If it is only a greeting or a general question, answer it naturally in one or two confident sentences and ask what they want to build; give 2-3 options that are different product directions (an internal tool, a data dashboard, a customer-facing platform), never stock ideas. Otherwise it is the project idea: in the language of that message, restate the idea in one sharp sentence like an architect who already sees the product, then ask at most two short questions that decide the design (for example which views or features come first, and whether to connect a Supabase database), with 2-3 options. Use intent "chat". Only use intent "build" if the idea is already completely specified.'
       : '',
     `New message from the person:\n"""\n${ctx.message.slice(0, LIMITS.ai.chatMaxMessageChars)}\n"""`,
   ].filter(Boolean).join('\n\n')
