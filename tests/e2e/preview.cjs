@@ -5,7 +5,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) process
   const b = await chromium.launch()
   const ctx = await b.newContext({ ...devices['iPhone 13'], locale: 'en-US', extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
   const p = await ctx.newPage(); const U = 'http://localhost:4173'
-  await p.goto(U + '/login'); await p.click('button.underline'); await p.fill('#email', 'pv@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
+  await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 'pv@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
   await p.waitForURL('**/projects'); await p.fill('#new-idea', 'A booking site for a dog grooming shop'); await p.click('button[type=submit]')
   await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/)
   await p.click('nav button:nth-child(2)'); await p.waitForSelector('iframe')

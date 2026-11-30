@@ -4,3 +4,10 @@ export function nameFromIdea(idea: string): string {
   const cleaned = first.replace(/\s+/g, ' ').trim()
   return (cleaned.length > 60 ? cleaned.slice(0, 57).trimEnd() + '…' : cleaned) || 'Untitled'
 }
+
+/** Case-insensitive search in a project's name and idea. An empty query keeps everything. */
+export function filterProjects<T extends { name: string; idea: string }>(projects: T[], query: string, locale = 'en'): T[] {
+  const q = query.trim().toLocaleLowerCase(locale)
+  if (!q) return projects
+  return projects.filter((p) => `${p.name}\n${p.idea}`.toLocaleLowerCase(locale).includes(q))
+}

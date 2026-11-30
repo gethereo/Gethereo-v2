@@ -60,7 +60,7 @@ function ProjectPage() {
     <div className="flex h-dvh flex-col bg-background">
       <WorkspaceHeader name={page.project.name} version={latest?.number} balance={page.balance} />
 
-      <div className="min-h-0 flex-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
+      <main className="min-h-0 flex-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
         <section className={`${view === 'chat' ? 'block' : 'hidden'} h-full min-h-0 lg:block lg:border-r`} aria-label={t('workspace.chat')}>
           <BuildPanel
             key={page.project.id}
@@ -73,7 +73,8 @@ function ProjectPage() {
           />
         </section>
 
-        <section className={`${view === 'chat' ? 'hidden' : 'flex'} h-full min-h-0 flex-col lg:flex`} aria-label={t(right === 'code' ? 'workspace.code' : 'workspace.preview')}>
+        <section className={`${view === 'chat' ? 'hidden' : 'flex'} h-full min-h-0 flex-col lg:flex`}
+      >
           {/* Wide screens: the choice between preview and code lives here; phones use the bottom bar. */}
           <div role="tablist" aria-label={t('workspace.tabs')} className="hidden shrink-0 items-center gap-1 border-b px-3 py-2 lg:flex">
             {(['preview', 'code'] as const).filter((id) => id === 'preview' || hasVersion).map((id) => (
@@ -99,7 +100,7 @@ function ProjectPage() {
             )}
           </div>
         </section>
-      </div>
+      </main>
 
       <nav
         aria-label={t('workspace.tabs')}

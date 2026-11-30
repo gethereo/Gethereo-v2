@@ -278,5 +278,17 @@
   "home.example.2": "Aylık grafikleri olan kişisel bir bütçe takip uygulaması",
   "home.example.3": "Fırınım için çalışma saatleri ve harita bölümü olan bir tanıtım sayfası",
   "home.projects": "Projelerin",
-  "home.empty": "Projelerin burada görünecek."
+  "home.empty": "Projelerin burada görünecek.",
+  "toast.close": "Kapat",
+  "toast.archived": "Proje arşivlendi",
+  "toast.copied": "Panoya kopyalandı",
+  "offline.banner": "Çevrimdışısın. Ekrandakiler kalır, bağlantı gelince yeni işlemler yeniden çalışır.",
+  "home.search": "Proje ara",
+  "home.search.none": "Aramana uyan proje yok.",
+  "login.tab.signin": "Giriş yap",
+  "login.tab.signup": "Hesap oluştur",
+  "login.tablist": "Giriş yap ya da hesap oluştur",
+  "login.password.show": "Şifreyi göster",
+  "login.password.hide": "Şifreyi gizle",
+  "login.trust": "Kart gerekmez. Proje oluşturmak ücretsizdir."
 }

@@ -89,7 +89,7 @@ Goal: the place where people spend their time must feel premium and trustworthy,
 - [~] Versions: done: list and open any version in the code view. Still to do: restore, compare summary. Original goal: version list, open any version in preview and code, restore, compare summary
 - [~] Entry experience: done: after login a home screen with a large prompt box and example ideas, new project opens its workspace straight away, landing page explains the flow. Still to do: landing idea carried straight into the first build, offline banner
 - [~] Theme: done: DESIGN.md colour tokens, light and dark, manual toggle (match device / light / dark, kept in a cookie so the first paint is right), reduced-motion support. Still to do: remaining DESIGN.md details (component states, motion polish) across every screen (Block 8)
-- [ ] Performance and accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom), EN/TR copy fits
+- [~] Performance and accessibility pass: automatic accessibility audit done (see Block 8); still open: performance measurements on a real phone, screen reader walkthrough, 200 % zoom
 - [ ] Owner review on a real phone, with a list of changes before this block is closed
 Depends on: Block 4 (AI generation) for real content, and the signed preview link flow (Block 3 deferred item). Block 8 then only covers the remaining polish.
 
@@ -121,17 +121,17 @@ Depends on: Block 4 (AI generation) for real content, and the signed preview lin
 ## Block 8 — Premium interface polish
 Standard: `docs/DESIGN.md`. Every item below is checked at 360 / 768 / 1280 px, light and dark, EN and TR.
 - [x] Design tokens, Inter + JetBrains Mono (self-hosted), spacing, radius, shadow and motion tokens in `src/styles.css` (done: tokens in `src/styles.css`, fonts bundled)
-- [~] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar (button, card, input, tabs and bottom tab bar done; badge, sheet/dialog and toast do not exist yet)
+- [x] Core components restyled: button, card, input, badge, sheet/dialog, toast, tabs, bottom tab bar (button, card, input, badge, toast, tabs and bottom tab bar are done; there are no dialogs or sheets in the app yet, so none were built)
 - [x] Landing page (hero with idea box, three-step explanation, receipt example clearly labelled as a sample, honest cost line)
-- [~] Login / sign-up screens (works, but not yet restyled to the premium standard)
-- [~] Projects home (list, cards, search, new project) (done except search)
+- [x] Login / sign-up screens (tabs, show/hide password, trust line, clear errors)
+- [x] Projects home (prompt box with examples, cards, search from four projects, archive with toast)
 - [x] Chat / idea-to-build screen with pre-action cost bar (done: conversation thread, cost beside the button)
 - [x] Live preview screen (full-bleed, bottom sheet on phones) (done: full-bleed pane, tab bar on phones; no bottom sheets yet)
 - [~] Versions list and version detail (a version picker exists in the code view; a separate list and detail screen is not built)
 - [x] Build Receipt card (live while building, stored with each version) (done: receipt on every finished build; the live steps list is shown while building)
 - [~] Cost indicator, live cost meter and balance chip (cost before the action and the balance chip are done; the live meter during a build is not)
-- [~] Empty, error and loading states: loading skeletons on projects, project and credits pages; error and 404 screens; empty states. Still to do: offline banner
+- [x] Empty, error and loading states (loading skeletons on projects, project and credits pages; error and 404 screens; empty states; offline banner)
 - [x] Motion: 200 ms rise-in on page content, spinners and skeletons, all switched off by `prefers-reduced-motion`
-- [ ] EN/TR copy review for every screen (strings fit, no "unlimited", no competitor claims)
-- [ ] Accessibility pass (contrast, keyboard, focus, screen reader, 200 % zoom)
+- [~] EN/TR copy review for every screen (automatic checks for "unlimited" and competitor claims and for missing translations are in the tests; a manual read-through by the owner is still open)
+- [~] Accessibility pass (done: an automatic axe audit of landing, pricing, login, home, workspace chat/preview/code and credits in light and dark runs in the test suite and finds no serious problems; still to do by hand: screen reader walkthrough and 200 % zoom)
 - [ ] Owner review on a real phone

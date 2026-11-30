@@ -1,8 +1,9 @@
 import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tanstack/react-router'
+import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
+import { Card, CardContent } from '~/components/ui/card'
 import { Input, Label } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import type { MessageKey } from '~/i18n'
@@ -23,6 +24,7 @@ function Login() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AuthCode | null>(null)
   const [confirmSent, setConfirmSent] = useState(false)
@@ -55,18 +57,36 @@ function Login() {
     <div className="flex min-h-dvh flex-col">
       <Header />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-2xl">{t(signup ? 'login.title.signup' : 'login.title.signin')}</CardTitle>
-            <CardDescription>{t(signup ? 'login.subtitle.signup' : 'login.subtitle.signin')}</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <h1 className="text-center text-3xl font-bold tracking-tight">{t(signup ? 'login.title.signup' : 'login.title.signin')}</h1>
+        <p className="mt-2 text-center text-muted-foreground">{t(signup ? 'login.subtitle.signup' : 'login.subtitle.signin')}</p>
+
+        <Card className="mt-6">
+          <CardContent className="p-5 pt-5">
+            <div role="tablist" aria-label={t('login.tablist')} className="grid grid-cols-2 rounded-md border bg-muted p-0.5 text-sm font-medium">
+              {(['signin', 'signup'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === id}
+                  onClick={() => {
+                    setMode(id)
+                    setError(null)
+                  }}
+                  className={`min-h-10 rounded ${mode === id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                >
+                  {t(id === 'signin' ? 'login.tab.signin' : 'login.tab.signup')}
+                </button>
+              ))}
+            </div>
+
             {!session.configured && (
-              <p role="status" className="mb-4 rounded-md bg-warning-subtle p-3 text-sm text-warning">
+              <p role="status" className="mt-4 rounded-md bg-warning-subtle p-3 text-sm text-warning">
                 {t('banner.notconfigured')}
               </p>
             )}
-            <form onSubmit={(e) => void onSubmit(e)} className="flex flex-col gap-3">
+
+            <form onSubmit={(e) => void onSubmit(e)} className="mt-4 flex flex-col gap-3">
               <Label htmlFor="email">{t('login.email')}</Label>
               <Input
                 id="email"
@@ -79,22 +99,35 @@ function Login() {
                 placeholder={t('login.email.placeholder')}
               />
               <Label htmlFor="password">{t('login.password')}</Label>
-              <Input
-                id="password"
-                type="password"
-                required
-                minLength={8}
-                maxLength={72}
-                autoComplete={signup ? 'new-password' : 'current-password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                aria-describedby="password-hint"
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  maxLength={72}
+                  autoComplete={signup ? 'new-password' : 'current-password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  aria-describedby="password-hint"
+                  className="pr-12"
+                />
+                <button
+                  type="button"
+                  aria-label={t(showPassword ? 'login.password.hide' : 'login.password.show')}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-1 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
+                </button>
+              </div>
               <p id="password-hint" className="text-xs text-muted-foreground">
                 {t('login.password.hint')}
               </p>
               {error && (
-                <p role="alert" className="rounded-md bg-danger-subtle p-3 text-sm text-danger">
+                <p role="alert" className="flex items-start gap-2 rounded-md bg-danger-subtle p-3 text-sm text-danger">
+                  <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
                   {t(`auth.error.${error}` as MessageKey)}
                 </p>
               )}
@@ -106,19 +139,10 @@ function Login() {
               <Button type="submit" size="lg" disabled={busy} aria-busy={busy}>
                 {busy ? t('login.working') : t(signup ? 'login.submit.signup' : 'login.submit.signin')}
               </Button>
-              <button
-                type="button"
-                className="text-sm text-muted-foreground underline"
-                onClick={() => {
-                  setMode(signup ? 'signin' : 'signup')
-                  setError(null)
-                }}
-              >
-                {t(signup ? 'login.switch.toSignin' : 'login.switch.toSignup')}
-              </button>
             </form>
           </CardContent>
         </Card>
+        <p className="mt-4 text-center text-xs text-muted-foreground">{t('login.trust')}</p>
         <Link to="/" className="mt-6 text-center text-sm text-muted-foreground underline">
           {t('login.back')}
         </Link>

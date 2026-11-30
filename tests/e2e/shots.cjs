@@ -11,7 +11,7 @@ const OUT = process.argv[2]
     await p.goto(U + '/login'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123')
     await p.click('button:has-text("Hesap oluştur"), button[type=submit]').catch(() => {})
     // switch to sign-up mode
-    await p.goto(U + '/login'); await p.click('button.underline'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
+    await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', `s-${scheme}@example.test`); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
     await p.waitForURL('**/projects')
     await p.fill('#new-idea', 'A booking site for my dog grooming shop with a price list and a contact form'); await p.click('button[type=submit]')
     await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForLoadState('networkidle')
@@ -27,7 +27,7 @@ const OUT = process.argv[2]
   {
     const ctx = await b.newContext({ viewport: { width: 1360, height: 820 }, locale: 'en-US', colorScheme: 'light', extraHTTPHeaders: { 'Accept-Language': 'en-US' } })
     const p = await ctx.newPage(); const U = 'http://localhost:4173'
-    await p.goto(U + '/login'); await p.click('button.underline'); await p.fill('#email', 's-desktop@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
+    await p.goto(U + '/login'); await p.click('[role=tab]:nth-child(2)'); await p.fill('#email', 's-desktop@example.test'); await p.fill('#password', 'password123'); await p.click('button[type=submit]')
     await p.waitForURL('**/projects')
     await p.fill('#new-idea', 'A booking site for my dog grooming shop with a price list and a contact form'); await p.click('button[type=submit]')
     await p.waitForURL(/\/projects\/[0-9a-f-]{36}$/); await p.waitForSelector('iframe'); await p.waitForTimeout(600)

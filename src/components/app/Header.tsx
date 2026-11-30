@@ -39,7 +39,7 @@ export function Header({ signedIn = false, balance = null }: Props) {
             {balance !== null && (
               <Link
                 to="/credits"
-                aria-label={t('nav.credits')}
+                aria-label={`${t('nav.credits')}: ${balance}`}
                 className="num inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium"
               >
                 <span aria-hidden className="size-2 rounded-full bg-primary" />

@@ -278,5 +278,17 @@
   "home.example.2": "A personal budget tracker with monthly charts",
   "home.example.3": "A landing page for my bakery with opening hours and a map section",
   "home.projects": "Your projects",
-  "home.empty": "Your projects will appear here."
+  "home.empty": "Your projects will appear here.",
+  "toast.close": "Close",
+  "toast.archived": "Project archived",
+  "toast.copied": "Copied to the clipboard",
+  "offline.banner": "You are offline. What is on screen stays, new actions work again when you reconnect.",
+  "home.search": "Search projects",
+  "home.search.none": "No project matches your search.",
+  "login.tab.signin": "Log in",
+  "login.tab.signup": "Create account",
+  "login.tablist": "Log in or create an account",
+  "login.password.show": "Show password",
+  "login.password.hide": "Hide password",
+  "login.trust": "No card needed. Creating a project is free."
 }

@@ -27,7 +27,7 @@ function Pricing() {
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between gap-3">
-                    <CardTitle>{i.title}</CardTitle>
+                    <CardTitle as="h2">{i.title}</CardTitle>
                     <span className="num inline-flex items-center gap-1.5 font-medium">
                       <span aria-hidden className="size-2 rounded-full bg-primary" />
                       {i.credits} <span className="font-sans text-sm font-normal text-muted-foreground">{t('pricing.unit')}</span>
@@ -45,7 +45,7 @@ function Pricing() {
             <li key={i.title}>
               <Card>
                 <CardHeader>
-                  <CardTitle>{i.title}</CardTitle>
+                  <CardTitle as="h2">{i.title}</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-muted-foreground">{i.body}</CardContent>
               </Card>

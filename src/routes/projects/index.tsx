@@ -6,9 +6,11 @@ import { PageSkeleton } from '~/components/app/Skeleton'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/components/ui/card'
 import { Label } from '~/components/ui/input'
+import { useToast } from '~/components/ui/toast'
 import { useLocale, useT } from '~/i18n/context'
 import { clearDraft, takeDraft } from '~/lib/draft'
 import { formatDate } from '~/lib/format'
+import { filterProjects } from '~/lib/project'
 import { archiveProject, createProject, getBalance, listProjects } from '~/server/projects'
 
 export const Route = createFileRoute('/projects/')({
@@ -32,6 +34,9 @@ function Projects() {
   const [idea, setIdea] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const notify = useToast()
+  const shown = filterProjects(projects, query, locale)
 
   useEffect(() => {
     setIdea((current) => current || takeDraft())
@@ -61,10 +66,11 @@ function Projects() {
     setMessage(null)
     try {
       const res = await archiveProject({ data: { id } })
-      if (!res.ok) setMessage(t('projects.archive.error'))
+      if (res.ok) notify(t('toast.archived'))
+      else notify(t('projects.archive.error'), 'error')
       await router.invalidate()
     } catch {
-      setMessage(t('projects.archive.error'))
+      notify(t('projects.archive.error'), 'error')
     }
   }
 
@@ -119,8 +125,22 @@ function Projects() {
           </div>
         </section>
 
-        <h2 className="mt-12 text-lg font-semibold">{t('home.projects')}</h2>
-        {projects.length === 0 ? (
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{t('home.projects')}</h2>
+          {projects.length >= 4 && (
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label={t('home.search')}
+              placeholder={t('home.search')}
+              className="h-10 w-full rounded-md border bg-card px-3 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-64"
+            />
+          )}
+        </div>
+        {shown.length === 0 && projects.length > 0 ? (
+          <p role="status" className="mt-3 rounded-md bg-surface-subtle p-4 text-sm text-muted-foreground">{t('home.search.none')}</p>
+        ) : projects.length === 0 ? (
           <Card className="mt-3">
             <CardHeader className="items-center text-center">
               <FolderOpen aria-hidden className="size-10 text-muted-foreground" />
@@ -130,7 +150,7 @@ function Projects() {
           </Card>
         ) : (
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {projects.map((p) => (
+            {shown.map((p) => (
               <li key={p.id}>
                 <Card className="relative h-full transition-colors hover:border-primary/40 focus-within:border-primary/40">
                   <CardHeader>

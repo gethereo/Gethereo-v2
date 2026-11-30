@@ -1,7 +1,9 @@
 import { useRouter } from '@tanstack/react-router'
 import { CheckCircle2, Circle, Loader2, XCircle } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
+import { useToast } from '~/components/ui/toast'
 import { Textarea } from '~/components/ui/input'
 import type { MessageKey } from '~/i18n'
 import { useLocale, useT } from '~/i18n/context'
@@ -38,6 +40,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
   const [copied, setCopied] = useState(false)
   const [request, setRequest] = useState('')
   const threadRef = useRef<HTMLDivElement>(null)
+  const notify = useToast()
 
   const active = build ? !isFinalStatus(build.status) : false
   const eventCount = events.length
@@ -147,9 +150,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
     <section className="flex h-full min-h-0 flex-col" aria-label={t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <h2 className="text-lg font-semibold">{t(isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</h2>
-        <span className="rounded-sm bg-accent-subtle px-2 py-0.5 text-xs font-medium text-primary">
-          {t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}
-        </span>
+        <Badge tone="accent">{t(initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}</Badge>
       </div>
 
       <div ref={threadRef} className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
@@ -174,9 +175,9 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
             <UserBubble>{promptOf(b)}</UserBubble>
             <Assistant>
               <p className="flex flex-wrap items-center gap-x-2 text-sm">
-                <span className={b.status === 'succeeded' ? 'text-success' : b.status === 'stopped' ? 'text-muted-foreground' : 'text-danger'}>
+                <Badge tone={toneForStatus(b.status)} dot>
                   {t(`build.status.${b.status}` as MessageKey)}
-                </span>
+                </Badge>
                 <span className="num text-xs text-muted-foreground">
                   {b.chargedCredits} {t('build.unit')}
                   {b.refundedCredits > 0 ? ` · ↩ ${b.refundedCredits}` : ''}
@@ -221,6 +222,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview }: Props) {
                           }),
                         )
                         setCopied(true)
+                        notify(t('toast.copied'))
                         setTimeout(() => setCopied(false), 2000)
                       } catch {
                         /* clipboard can be blocked */

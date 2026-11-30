@@ -7,6 +7,8 @@ import { getSession } from '~/server/auth'
 import { getTheme } from '~/server/theme'
 import { themeAttribute } from '~/lib/theme'
 import { Button } from '~/components/ui/button'
+import { ToastProvider } from '~/components/ui/toast'
+import { OfflineBanner } from '~/components/app/OfflineBanner'
 
 export const Route = createRootRoute({
   beforeLoad: async () => {
@@ -39,7 +41,10 @@ function RootComponent() {
       </head>
       <body>
         <LocaleProvider locale={locale}>
-          <Outlet />
+          <ToastProvider>
+            <OfflineBanner />
+            <Outlet />
+          </ToastProvider>
         </LocaleProvider>
         <Scripts />
       </body>

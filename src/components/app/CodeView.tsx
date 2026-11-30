@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, FileText, Folder } from 'lucide-react'
 import { Button } from '~/components/ui/button'
+import { useToast } from '~/components/ui/toast'
 import { useLocale, useT } from '~/i18n/context'
 import { formatDate } from '~/lib/format'
 import { highlight, langOf } from '~/lib/highlight'
@@ -15,6 +16,7 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
   const [loaded, setLoaded] = useState<{ id: string; number: number; files: FileView[] } | 'error' | 'loading'>('loading')
   const [path, setPath] = useState<string | undefined>()
   const [copied, setCopied] = useState(false)
+  const notify = useToast()
   const [treeOpen, setTreeOpen] = useState(false)
   const [wide, setWide] = useState(false)
 
@@ -72,6 +74,7 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
     try {
       await navigator.clipboard.writeText(current.content)
       setCopied(true)
+      notify(t('toast.copied'))
       setTimeout(() => setCopied(false), 1500)
     } catch {
       /* clipboard can be blocked */
@@ -154,7 +157,7 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
                 </Button>
               </span>
             </div>
-            <pre className="num max-h-[28rem] overflow-auto py-2 text-xs leading-5">
+            <pre tabIndex={0} role="region" aria-label={current?.path ?? t('code.title')} className="num max-h-[28rem] overflow-auto py-2 text-xs leading-5 focus-visible:outline-2 focus-visible:outline-ring">
               {lines.map((line, i) => (
                 <div key={i} className="flex">
                   <span aria-hidden className="w-10 shrink-0 select-none pr-3 text-right text-muted-foreground">{i + 1}</span>
