@@ -21,7 +21,10 @@ describe('buildSrcDoc', () => {
   it('the policy blocks other sites, frames, forms and plugins', () => {
     const doc = buildSrcDoc('<head></head>')
     for (const rule of ["default-src 'none'", "form-action 'none'", "frame-src 'none'", "object-src 'none'", "base-uri 'none'"]) expect(doc).toContain(rule)
-    expect(doc).not.toMatch(/script-src[^;]*https:/)
+    // scripts: our own inline code and exactly the two library hosts, never any other https source
+    const scriptSrc = /script-src([^;]*)/.exec(doc)?.[1] ?? ''
+    expect(scriptSrc.trim().split(/\s+/).sort()).toEqual(["'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://esm.sh'])
+    expect(scriptSrc).not.toMatch(/https:(?!\/\/)/)
   })
   it('the frame never gets same-origin, top navigation or downloads', () => {
     expect(PREVIEW_SANDBOX).not.toContain('allow-same-origin')

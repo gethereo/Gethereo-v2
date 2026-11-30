@@ -165,7 +165,8 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
 
     let sandbox: Sandbox
     try {
-      sandbox = await deps.provider.connect(rec.sandboxId)
+      // the in-process provider rebuilds its files from what is stored; a remote one ignores them
+      sandbox = await deps.provider.connect(rec.sandboxId, files ?? (rec.mode === 'ai' ? undefined : await deps.files(rec)))
     } catch {
       return await finish('failed', 'sandbox_lost')
     }

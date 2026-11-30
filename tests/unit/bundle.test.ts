@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { EXTERNAL_URLS, VERSIONS, bundleProject, checkProject, issueReport } from '../../src/server/preview/bundle'
+import { LUCIDE_NAMES, LUCIDE_VERSION } from '../../src/server/preview/lucide-names'
+import { getScaffoldFiles } from '../../src/server/templates/scaffold'
+
+const starter = getScaffoldFiles('Demo')
+const withFile = (path: string, content: string) => [...starter.filter((f) => f.path !== path), { path, content }]
+
+describe('the real starter', () => {
+  it('has no issues and bundles into one page', () => {
+    expect(checkProject(starter)).toEqual([])
+    const r = bundleProject(starter)
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.html).toContain('<div id="root"></div>')
+      expect(r.html).toContain('type="text/tailwindcss"')
+      expect(r.html).toContain('https://esm.sh/react@19.3.1')
+      expect(r.html).toContain('https://esm.sh/lucide-react@')
+      expect(r.html).toContain('"src/App.tsx":function')
+      expect(r.html).not.toContain("@import 'tailwindcss'") // the browser build already includes it
+      expect(r.html).toContain('--color-primary') // the theme colours reach the page
+    }
+  })
+  it('only loads the libraries a project uses (the Supabase client is not loaded for a page that never imports it)', () => {
+    const r = bundleProject(starter)
+    expect(r.ok && r.html.includes('@supabase/supabase-js@')).toBe(false)
+    const app = withFile('src/App.tsx', "import { getSupabase } from './lib/supabase'\nexport default function App() { return <p>{String(getSupabase())}</p> }")
+    const r2 = bundleProject(app)
+    expect(r2.ok && r2.html.includes('@supabase/supabase-js@')).toBe(true)
+  })
+  it('pins the same versions as the starter packages and the icon list', () => {
+    const pkg = JSON.parse(readFileSync('templates/base-app/package.json', 'utf8')) as { dependencies: Record<string, string> }
+    expect(pkg.dependencies.react).toBe(VERSIONS.react)
+    expect(pkg.dependencies['react-dom']).toBe(VERSIONS['react-dom'])
+    expect(pkg.dependencies['lucide-react']).toBe(VERSIONS['lucide-react'])
+    expect(pkg.dependencies['@supabase/supabase-js']).toBe(VERSIONS['@supabase/supabase-js'])
+    expect(LUCIDE_VERSION).toBe(VERSIONS['lucide-react'])
+    expect(Object.values(EXTERNAL_URLS).every((u) => u.startsWith('https://esm.sh/'))).toBe(true)
+  })
+})
+
+describe('what it catches', () => {
+  it('syntax errors, with the file and position', () => {
+    const r = checkProject(withFile('src/App.tsx', 'export default function App() { return <div> }'))
+    expect(r).toHaveLength(1)
+    expect(r[0]!.path).toBe('src/App.tsx')
+    expect(r[0]!.message.length).toBeGreaterThan(5)
+  })
+  it('a file that does not exist', () => {
+    const r = checkProject(withFile('src/App.tsx', "import X from './Missing'\nexport default function App() { return <X /> }"))
+    expect(r).toEqual([{ path: 'src/App.tsx', message: "Cannot find module './Missing'" }])
+  })
+  it('a missing default export and a missing named export', () => {
+    const files = [
+      ...withFile('src/App.tsx', "import Card from './Card'\nimport { Other } from './Card'\nexport default function App() { return <Card /> }"),
+      { path: 'src/Card.tsx', content: 'export function Card() { return <p>x</p> }' },
+    ]
+    const msgs = checkProject(files).map((i) => i.message)
+    expect(msgs).toContain("Module './Card' has no default export")
+    expect(msgs).toContain("Module './Card' has no exported member 'Other'")
+  })
+  it('does not complain about exports it cannot see (re-exports) or about type-only imports', () => {
+    const files = [
+      ...withFile('src/App.tsx', "import type { Nope } from './types'\nimport { A } from './barrel'\nexport default function App() { const x: Nope | null = null; return <p>{String(x)}{A}</p> }"),
+      { path: 'src/barrel.ts', content: "export * from './a'" },
+      { path: 'src/a.ts', content: 'export const A = 1' },
+      { path: 'src/types.ts', content: 'export type Other = string' },
+    ]
+    expect(checkProject(files)).toEqual([])
+  })
+  it('an invented icon (the "Tooth" that broke a real build) and a real one', () => {
+    const bad = checkProject(withFile('src/App.tsx', "import { Tooth, Search } from 'lucide-react'\nexport default function App() { return <><Tooth /><Search /></> }"))
+    expect(bad).toEqual([{ path: 'src/App.tsx', message: "lucide-react has no icon named 'Tooth'" }])
+    expect(checkProject(withFile('src/App.tsx', "import { Search, Stethoscope } from 'lucide-react'\nexport default function App() { return <><Search /><Stethoscope /></> }"))).toEqual([])
+  })
+  it('a package that is not available', () => {
+    const r = checkProject(withFile('src/App.tsx', "import confetti from 'canvas-confetti'\nexport default function App() { confetti(); return null }"))
+    expect(r[0]!.message).toContain("'canvas-confetti' is not available")
+  })
+  it('a missing entry file', () => {
+    expect(checkProject(starter.filter((f) => f.path !== 'src/main.tsx'))[0]!.message).toContain('src/main.tsx is missing')
+  })
+  it('collects ALL problems of ALL files in one pass, for one combined repair', () => {
+    const r = checkProject([
+      ...withFile('src/App.tsx', "import { Tooth } from 'lucide-react'\nimport B from './B'\nexport default function App() { return <B /> }"),
+      { path: 'src/B.tsx', content: 'export const x = <div>' },
+    ])
+    expect(r.length).toBeGreaterThanOrEqual(2)
+    expect(issueReport(r)).toContain('src/App.tsx: error:')
+  })
+})
+
+describe('the page it writes', () => {
+  it('turns TypeScript and JSX into plain JavaScript and keeps import.meta.env working', () => {
+    const files = withFile('src/App.tsx', "const key: string = import.meta.env.VITE_X ?? 'none'\nexport default function App(): JSX.Element { return <p className=\"p-4\">{key}</p> }")
+    const r = bundleProject(files)
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.html).not.toContain('import.meta')
+      expect(r.html).toContain('__ENV__')
+      expect(r.html).not.toContain(': string')
+    }
+  })
+  it('cannot be broken out of by code that contains a closing script tag', () => {
+    const r = bundleProject(withFile('src/App.tsx', "export default function App() { return <p>{'</script><b>x</b>'}</p> }"))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect((r.html.match(/<\/script>/g) ?? []).length).toBe(3) // tailwind, overlay, loader: exactly ours
+  })
+  it('knows the icon names of the installed lucide-react', async () => {
+    const lucide = (await import('lucide-react')) as Record<string, unknown>
+    for (const n of ['Search', 'Stethoscope', 'Receipt', 'ShoppingCart', 'Car', 'Building2']) {
+      expect(LUCIDE_NAMES.has(n)).toBe(true)
+      expect(n in lucide).toBe(true)
+    }
+    expect(LUCIDE_NAMES.has('Tooth')).toBe(false)
+  })
+})

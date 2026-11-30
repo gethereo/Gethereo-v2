@@ -215,3 +215,12 @@ If the sandbox or the model is down, a build fails fast with the real reason and
 
 Not built, decided against for now: running generated code in the visitor's browser as a fallback (WebContainer: commercial licence and weak on phones; a browser bundler cannot give the "tested build" the product promises). A clearly labelled "unchecked draft preview" could be added later if sandbox outages turn out to be common.
 Planned, not built: publishing a version as a static site on `*.gethereo.com` behind Cloudflare's edge cache (viewers then cost the database nothing), and custom domains (docs/CUSTOM-DOMAINS.md).
+
+
+## Build checks without a remote machine (current default)
+Decision of the owner (in writing): no more waiting for a remote sandbox. `SANDBOX_PROVIDER` is unset, so builds use the in-process provider (`src/server/sandbox/browser.ts`):
+- the same step machine and the same five steps, but each runs inside our own server code in milliseconds: install (nothing), type check (= syntax and import check of every file: syntax errors, missing files, missing default or named exports, invented icons, packages that are not available), lint (nothing), build (bundles the project into one page), smoke (the page has its root);
+- the bundle (`src/server/preview/bundle.ts`) converts TypeScript and JSX with Sucrase and loads react, react-dom, lucide-react and the Supabase client from esm.sh (pinned versions) and Tailwind from its browser build (jsdelivr), when the preview is opened;
+- model-written code is never RUN on the server, only converted to text. It runs in the viewer's browser in an isolated frame (opaque origin, strict CSP; scripts only from inline code and those two hosts);
+- the project on disk is still a normal Vite + React + Tailwind project: zip and GitHub export are unchanged.
+What is lost compared with the remote sandbox: TypeScript type checking, lint rules and a real `vite build`. They run when the person builds the downloaded project. `SANDBOX_PROVIDER=daytona` (with its key) switches the remote sandbox back on for those checks.

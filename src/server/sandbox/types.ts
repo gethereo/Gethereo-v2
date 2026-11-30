@@ -40,13 +40,13 @@ export interface CreateSandboxOptions {
   snapshot?: string
 }
 
-export type SandboxProviderName = 'unavailable' | 'daytona' | 'e2b'
+export type SandboxProviderName = 'unavailable' | 'browser' | 'daytona' | 'e2b'
 
 export interface SandboxProvider {
   readonly name: SandboxProviderName
   create(options: CreateSandboxOptions): Promise<Sandbox>
   /** Re-attach to a sandbox created earlier (a build runs over several requests). Throws if it is gone. */
-  connect(id: string): Promise<Sandbox>
+  connect(id: string, files?: SandboxFile[]): Promise<Sandbox>
   /** Delete a sandbox by id without attaching to it. Safe to repeat; a missing sandbox counts as deleted. */
   destroy(id: string): Promise<void>
 }

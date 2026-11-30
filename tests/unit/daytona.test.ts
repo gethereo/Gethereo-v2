@@ -209,11 +209,16 @@ describe('helpers', () => {
     expect(shellQuote("a'b")).toBe(`'a'\\''b'`)
   })
   it('selects the provider from the environment', () => {
-    expect(selectProvider({}).name).toBe('unavailable')
-    expect(selectProvider({ DAYTONA_API_KEY: '  ' }).name).toBe('unavailable')
-    expect(selectProvider({ DAYTONA_API_KEY: KEY }).name).toBe('daytona')
-    expect(isSandboxReady({})).toBe(false)
-    expect(isSandboxReady({ DAYTONA_API_KEY: KEY })).toBe(true)
+    // by default nothing remote is used: the in-process preview build
+    expect(selectProvider({}).name).toBe('browser')
+    expect(selectProvider({ DAYTONA_API_KEY: KEY }).name).toBe('browser')
+    expect(isSandboxReady({})).toBe(true)
+    // Daytona only when asked for, and only with its key
+    expect(selectProvider({ SANDBOX_PROVIDER: 'daytona' }).name).toBe('unavailable')
+    expect(selectProvider({ SANDBOX_PROVIDER: 'daytona', DAYTONA_API_KEY: '  ' }).name).toBe('unavailable')
+    expect(selectProvider({ SANDBOX_PROVIDER: 'Daytona', DAYTONA_API_KEY: KEY }).name).toBe('daytona')
+    expect(isSandboxReady({ SANDBOX_PROVIDER: 'daytona' })).toBe(false)
+    expect(isSandboxReady({ SANDBOX_PROVIDER: 'daytona', DAYTONA_API_KEY: KEY })).toBe(true)
   })
   it('estimates the sandbox price from list prices', () => {
     const size = { vcpus: 2, memoryGib: 4, diskGib: 8 }
@@ -238,7 +243,7 @@ describe('the default fetch', () => {
       const { DaytonaClient } = await import('../../src/server/sandbox/daytona')
       // the way the app builds it: the global fetch is handed in (selectProvider's default)
       const { selectProvider } = await import('../../src/server/sandbox/provider')
-      const provider = selectProvider({ DAYTONA_API_KEY: 'k'.repeat(20) } as never) as unknown as { client: InstanceType<typeof DaytonaClient> }
+      const provider = selectProvider({ SANDBOX_PROVIDER: 'daytona', DAYTONA_API_KEY: 'k'.repeat(20) } as never) as unknown as { client: InstanceType<typeof DaytonaClient> }
       await expect(provider.client.getSandbox('s1')).resolves.toMatchObject({ id: 's1' })
       expect(seenThis === undefined || seenThis === globalThis).toBe(true)
       const client = new DaytonaClient({ apiKey: 'k'.repeat(20), fetchImpl: globalThis.fetch })

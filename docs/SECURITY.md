@@ -34,6 +34,13 @@ This is our own review, not an outside audit. It lists what is protected, how it
 | Address rules | 3 to 30 characters, no leading, trailing or double dash, reserved names refused, unique. Enforced in code and again by the database | unit tests, database tests |
 | Public reads | Served by the server for an exact address only; unknown or malformed addresses give 404 | live check |
 
+## In-browser preview
+| Item | How it is handled | Checked by |
+|---|---|---|
+| Running model-written code | Never on the server: it is only converted to text there. It runs in the viewer's browser in a sandboxed frame without same-origin, with a strict policy | unit tests (headers, frame) |
+| Scripts allowed in the preview | The page's own inline code and exactly two hosts: esm.sh and cdn.jsdelivr.net, pinned versions. No other script source | unit test on the policy |
+| Dependence on those hosts | If a host is down the preview shows an error message instead of the app. No integrity hash is possible for esm.sh output, so a compromise of that host would run its code in the preview frame (isolated, no cookies). Self-hosting the libraries removes this | open item |
+
 ## Still open (honest list)
 - **Published pages can be abused** (for example a fake login page under our address). The sandbox stops it from touching our users' data, but not from deceiving visitors. A report link, moderation and a block list are needed before public launch.
 - **Pasted GitHub token travels through our server.** It is not stored, but it does pass through it. A GitHub OAuth app would remove this; until then the form tells people to delete the token afterwards and to give it only the needed permission.

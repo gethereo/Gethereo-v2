@@ -109,7 +109,7 @@ describe('starting a sandbox from the ready-made snapshot', () => {
   })
   it('the app asks for the fast snapshot by default', async () => {
     const s = server(false)
-    const p = selectProvider({ DAYTONA_API_KEY: 'k'.repeat(20) } as never, s.f)
+    const p = selectProvider({ SANDBOX_PROVIDER: 'daytona', DAYTONA_API_KEY: 'k'.repeat(20) } as never, s.f)
     await p.create(OPTS)
     expect(String(s.bodies[0]?.snapshot)).toMatch(/^gethereo-base-[0-9a-f]{8}$/)
   })

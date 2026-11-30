@@ -11,6 +11,8 @@ export interface AppEnv {
   /** Server-only. Used only by src/server/ai/openrouter.ts. */
   OPENROUTER_API_KEY?: string
   /** Optional, not secret: override the model ids from src/server/config/models.ts. */
+  /** Optional, not secret: "daytona" switches the remote Daytona sandbox on (default: the in-process preview build). */
+  SANDBOX_PROVIDER?: string
   /** Optional, not secret: a Daytona snapshot name, or "default". */
   DAYTONA_SNAPSHOT?: string
   MODEL_ARCHITECT?: string

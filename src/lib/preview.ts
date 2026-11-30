@@ -5,9 +5,12 @@
 const STORAGE_SHIM =
   '<script>(function(){function m(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}try{void window.localStorage}catch(e){Object.defineProperty(window,"localStorage",{value:m()});Object.defineProperty(window,"sessionStorage",{value:m()})}})()</script>'
 
-/** No forms to other sites, no frames, no plugins. Network calls over https are allowed (apps may call their own backends). */
+/**
+ * No forms to other sites, no frames, no plugins. Network calls over https are allowed (apps may call their own backends).
+ * Scripts: only the page's own inline code and the two hosts the in-browser preview loads its libraries from (pinned versions).
+ */
 export const PREVIEW_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src https:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'"
+  "default-src 'none'; script-src 'unsafe-inline' https://esm.sh https://cdn.jsdelivr.net; style-src 'unsafe-inline'; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; connect-src https:; form-action 'none'; base-uri 'none'; frame-src 'none'; object-src 'none'"
 
 export const PREVIEW_SANDBOX = 'allow-scripts allow-forms allow-popups'
 

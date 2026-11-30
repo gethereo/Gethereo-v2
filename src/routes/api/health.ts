@@ -28,7 +28,7 @@ export const Route = createFileRoute('/api/health')({
           }
         }
         return Response.json(
-          { app: 'ok', db, ai: isAiReady(env) ? 'configured' : 'missing', sandbox: isSandboxReady(env) ? 'configured' : 'missing', ...(snapshot ? { snapshot } : {}) },
+          { app: 'ok', db, ai: isAiReady(env) ? 'configured' : 'missing', sandbox: isSandboxReady(env) ? (env.SANDBOX_PROVIDER?.trim().toLowerCase() === 'daytona' ? 'daytona' : 'browser') : 'missing', ...(snapshot ? { snapshot } : {}) },
           { status: db === 'error' ? 503 : 200, headers: { 'cache-control': 'no-store' } },
         )
       },
