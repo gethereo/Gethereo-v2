@@ -1,7 +1,8 @@
 # ROADMAP.md — Gethereo v2
 
 ## Open owner items (kept current)
-- E2B connection: not connected. Needs the owner's E2B account and API key (paid). Decided before Block 4 starts.
+- Sandbox provider: **Daytona first** (replaces E2B; free credits, no payment). Needs the owner's Daytona sign-up and an API key stored as the Cloudflare Secret `DAYTONA_API_KEY` (steps in `docs/BLOCK-3-OWNER-STEPS.md`). Not connected yet. Must be settled before Block 4 starts.
+- `SUPABASE_SECRET_KEY` is stored (owner confirmed). The database-backed build store can now be written.
 - Server-side database access for builds and ledger: owner choice pending (docs/BLOCK-3-OWNER-STEPS.md).
 - Apply `supabase/bundles/block-3.sql` in the Supabase SQL editor.
 - Before any public launch: Supabase email confirmation back ON with a proper sender (Block 6).
@@ -51,9 +52,17 @@ Rule: one block at a time. After each block the owner gets the four-line report 
 - [ ] Durable job + `builds` / `build_events` store + live timeline in UI (waits for the line above)
 - [ ] Stop button + watchdog for stuck builds with auto refund (stop logic exists; button and watchdog wait for database access)
 - [ ] Live preview of the scaffold (auth-gated, short TTL) (needs the real sandbox)
-- [ ] **E2B connection (owner-paid step): must be decided BEFORE Block 4 starts**
+- [ ] **Daytona connection (free credits, no payment): owner signs up and stores `DAYTONA_API_KEY`. Must be done BEFORE Block 4 starts**
+- [ ] Daytona provider behind the sandbox interface (REST first, SDK only if it proves to run on the Worker), with `ttlMinutes` as a hard server-side lifetime, auto-stop, cpu/memory/disk from `limits.ts`, and cleanup in `finally`
+- [ ] Measure real cost per build while free credits last (see the cost note below)
+
+### Daytona cost note (to be filled with measurements)
+Verified on the official pricing and billing pages (2026-11-30): $200 free compute for new accounts, no credit card for the free trial, billed per second on reserved resources: vCPU $0.0504/h, memory $0.0162/GiB/h, storage $0.000108/GiB/h (first 5 GiB free). Our planned sandbox (2 vCPU, 2 GiB) is about $0.133/h, which is about $0.0022 per minute, so a 3-minute build is about $0.007 by that formula (estimate, not a measurement). Tier 1 (email verified) pool: 10 vCPU / 10 GiB RAM / 30 GiB disk in total, so about 5 sandboxes of our size at once. The npm registry is reachable on every tier. Free credits have an expiry date: the owner checks it in the Daytona Wallet ("See breakdown and expiration") and writes it here.
+- Measure: after the first real builds, compare our per-build sandbox seconds with the Daytona Spending page, then record here: credit balance at start, credit used per build (average), builds left, expiry date.
+- Stop rule: when less than $20 of free credit remains, pause and ask the owner (no automatic card charge is set up, and none will be added without approval).
 
 ## Block 4 — AI generation
+- [ ] Sandbox runs on Daytona through the sandbox interface (needs the Daytona connection above; no AI code runs anywhere else)
 - [ ] `models.ts` single config + OpenRouter client (server only, usage captured)
 - [ ] Planner: idea → spec + file plan (schema-validated)
 - [ ] Coder: spec → multi-file project within size caps

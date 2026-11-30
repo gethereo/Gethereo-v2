@@ -14,7 +14,7 @@ The owner is **not a developer** and works **only from a phone**.
 - Report honestly: failing tests, skipped steps and guesses are stated plainly.
 
 ## Product
-User types an idea → system writes a real multi-file project (React + TypeScript + Vite + Tailwind + Supabase) → builds it in an **E2B sandbox** → checks → **up to 3 automatic fix rounds** → live preview → export to GitHub.
+User types an idea → system writes a real multi-file project (React + TypeScript + Vite + Tailwind + Supabase) → builds it in an **isolated sandbox (Daytona first)** → checks → **up to 3 automatic fix rounds** → live preview → export to GitHub.
 
 Positioning: **"Tested builds, real code you own, see the cost before you spend."**
 - English is the default language; Turkish is chosen automatically from the browser language. **i18n from day one**: no hard-coded UI strings, everything goes through the translation files (`en`, `tr`).
@@ -24,7 +24,7 @@ Positioning: **"Tested builds, real code you own, see the cost before you spend.
 - TanStack Start + TypeScript (strict) + Tailwind + shadcn/ui
 - Supabase (Postgres + Auth + Storage). **RLS enabled on every table, no exceptions.**
 - Models **only via OpenRouter, server side only**, defined in **one config file** (`src/server/config/models.ts`). No user-supplied API keys, ever.
-- E2B for sandboxes
+- Sandboxes: **Daytona first** (owner decision, free credits, no payment), always behind the one sandbox interface so the provider can be swapped (E2B or another) without touching build logic
 - Cloudflare for hosting. Target: **beta.gethereo.com**
 - Stripe: **last, test mode only** (see rule 4)
 
@@ -42,7 +42,7 @@ Positioning: **"Tested builds, real code you own, see the cost before you spend.
 - **Every module gets automated tests**, written together with the module (unit tests, plus database tests for SQL and end-to-end checks for user flows). A module without tests is not done.
 - **Never break existing features untested.** Before every commit run `npm run check` (secret scan, typecheck, unit tests, database tests, build). If a change touches an existing feature, add or extend a test for it first. A failing check blocks the commit.
 - **Keys are never logged and never embedded in source code.** Not in logs, errors, health pages, test output, screenshots or client bundles. Keys exist only as Cloudflare Secrets (or the git-ignored `.dev.vars` on a developer machine).
-- **Model-written code runs only inside the isolated E2B sandbox.** Never on the Worker, never in the browser app's own origin, never with our secrets in its environment.
+- **Model-written code runs only inside the isolated sandbox (Daytona first, behind the sandbox interface).** Never on the Worker, never in the browser app's own origin, never with our secrets in its environment.
 - **Every project and every build has resource and time limits**: sandbox wall-clock time, CPU/memory, number of fix rounds, generated file count and size, total output size, requests per user. Limits live in the one config file (`src/server/config/limits.ts`), fail closed, and are covered by tests.
 - **Long-term ideas live in `docs/VISION.md` and are not built before their turn.** The block order in ROADMAP.md and the rule "no user API keys (no BYOK)" stay as they are unless the owner changes them in writing.
 
@@ -61,7 +61,7 @@ Known v1 weaknesses v2 must fix: no sandbox verification, no rate limiting, cust
 - Server-only code lives under `src/server/` and must never be imported by client code.
 - Every API route: authenticate → validate input (zod) → rate limit → check credits → act → write ledger.
 - Every DB change is a migration file in `supabase/migrations/` that enables RLS and adds policies in the same file. Test RLS (user A cannot read user B's rows).
-- Generated user projects run **only inside E2B**, never on our server/worker. Treat generated code as untrusted.
+- Generated user projects run **only inside the isolated sandbox**, never on our server/worker. Treat generated code as untrusted.
 - Never log secrets, prompts containing user data at info level, or full model outputs in production logs.
 - Each block ends with: typecheck + lint + tests passing, app deployed to beta (or a preview URL), and the four-line report above.
 - Git: commit small with clear messages; **never force-push**; no PR unless the owner asks. The owner asked for pushes to `main`.

@@ -12,7 +12,7 @@ Cloudflare Worker  (TanStack Start server functions / API routes)
    │   auth → zod validate → rate limit → credit reserve → act → ledger
    ├──► Supabase (Postgres + RLS, Auth, Storage)
    ├──► OpenRouter (all LLM calls, server side)
-   ├──► E2B sandbox (install, build, check, preview)
+   ├──► isolated sandbox (Daytona first) (install, build, check, preview)
    └──► GitHub API (export, using the user's own OAuth token)
 ```
 
@@ -163,7 +163,7 @@ Open decision for Block 3: server-side writes to builds/ledger need a privileged
 
 ### Block 3 status (what exists in code)
 - `src/server/config/limits.ts` and `pricing.ts`: every cap and price in one place.
-- `src/server/sandbox/types.ts`: the only door to a sandbox. `provider.ts` picks the provider; today it always returns "unavailable", which refuses to run (no pretend builds). The E2B adapter plugs in here later.
+- `src/server/sandbox/types.ts`: the only door to a sandbox. `provider.ts` picks the provider; today it always returns "unavailable", which refuses to run (no pretend builds). The Daytona adapter plugs in here (other providers can follow).
 - `src/server/sandbox/checks.ts`: install (scripts disabled), typecheck, lint, build, smoke, in order, each time-capped; logs are scrubbed and size-capped.
 - `src/server/agent/pipeline.ts`: runs a build against a `BuildStore` interface. Guarantees: sandbox always killed, settled exactly once, refund on anything but success, wall-clock budget, stop support.
 - `templates/base-app/`: the real starter project (installed and built in a real test).
@@ -179,7 +179,7 @@ Secrets are **never** in the repo. Local dev uses a git-ignored `.env`; deployed
 | Supabase (server side: login, projects, keep-alive) | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | public by design (RLS protects data), but stored as Cloudflare **Secrets** by owner choice | Supabase dashboard → Project Settings → API (copy) → Cloudflare dashboard → Workers → gethereo-v2 → Settings → Variables and Secrets (type Secret) |
 | Server DB writes, ledger | `SUPABASE_SERVICE_ROLE_KEY` | **SECRET** | Supabase → Project Settings → API → paste into Cloudflare → Worker → Settings → Variables and Secrets → "Secret" type |
 | AI (planner/coder/fixer) | `OPENROUTER_API_KEY` | **SECRET** | openrouter.ai → Keys → create key with a spending limit → paste as Cloudflare Worker secret |
-| Sandbox | `E2B_API_KEY` | **SECRET** | e2b.dev dashboard → API Keys → paste as Cloudflare Worker secret |
+| Sandbox (Daytona) | `DAYTONA_API_KEY` | **SECRET** | app.daytona.io → Dashboard → API Keys → Create Key (least-privilege scopes) → paste as Cloudflare Worker secret |
 | GitHub export | `GITHUB_CLIENT_ID` (public), `GITHUB_CLIENT_SECRET` | secret part: **SECRET** | GitHub → Settings → Developer settings → OAuth Apps → new app (callback on beta.gethereo.com) → paste secret into Cloudflare Worker secret |
 | Rate-limit / session signing | `APP_SECRET` (random 32+ bytes) | **SECRET** | generated with a one-off command whose output is **not stored anywhere**; owner pastes it into Cloudflare Worker secret |
 | Deploy from CI / CLI | `CLOUDFLARE_API_TOKEN` (scoped to the gethereo-v2 worker only) | **SECRET** | Cloudflare → My Profile → API Tokens; kept in the session/CI secret store, never the repo |

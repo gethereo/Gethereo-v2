@@ -19,8 +19,12 @@ Builds, build events and the credit ledger must be written by our server, never 
 
 Please answer with **A** or **B**. If you do not answer, I will not start the database-backed build runner.
 
-## 3. E2B (paid, decided before Block 4)
-The sandbox provider is switched off on purpose ("unavailable"), so no build pretends to run. When you are ready:
-1. Create an account at e2b.dev and look at the plan and price.
-2. Tell me the plan you chose (not the key). I will then write the exact steps to store the key as a Cloudflare Secret named `E2B_API_KEY`.
-I will not start Block 4 (AI generation) before this is settled.
+## 3. Daytona sandbox (free credits, no payment). Replaces the E2B step
+What was verified on the official Daytona pages: new accounts get $200 in free compute, the free trial needs no credit card, billing is per second. An email-verified account (Tier 1) can use 10 vCPU / 10 GiB RAM / 30 GiB disk at the same time, which is enough for about 5 of our sandboxes at once. The npm registry is reachable from inside the sandbox. Do **not** link a credit card or top up: nothing in our plan needs it.
+
+1. Open https://app.daytona.io and sign up (email). Confirm your email so the account is verified.
+2. Open **Wallet** (https://app.daytona.io/dashboard/billing/wallet). Under **Balances**, tap **See breakdown and expiration** and note the free credit amount and its **expiry date**. Tell me the two numbers (they are not secrets).
+3. Open **Keys** (https://app.daytona.io/dashboard/keys), tap **Create Key**. Name: `gethereo-v2`. Set an **expiration date** (for example 90 days). Permissions: only **write:sandboxes** and **delete:sandboxes**. Create it and copy the key.
+4. Cloudflare, **Workers & Pages**, **gethereo-v2**, **Settings**, **Variables and Secrets**, **Add**. Type **Secret**, name `DAYTONA_API_KEY`, paste the key, save.
+5. Tell me "Daytona hazır". I never see the key.
+Do not put a card on the account, do not enable automatic top-up.
