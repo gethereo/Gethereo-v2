@@ -80,6 +80,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  html, body { overflow-x: clip; }
   h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
   .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) {
