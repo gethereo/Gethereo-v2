@@ -34,6 +34,15 @@ describe('in-process build (no remote machine)', () => {
     const empty = await browserProvider.connect(created.id)
     expect((await empty.exec(CHECKS[1]!.command, { timeoutMs: 1 })).exitCode).toBe(1) // nothing there: the entry file is missing
   })
+  it('every step works on a sandbox that was just rebuilt from the stored files (each step can be a new request)', async () => {
+    for (const check of CHECKS) {
+      const fresh = await browserProvider.connect('same-build', starter)
+      expect((await fresh.exec(check.command, { timeoutMs: 1 })).exitCode, check.id).toBe(0)
+    }
+    const fresh = await browserProvider.connect('same-build', starter)
+    expect((await fresh.exec('node scripts/pack-preview.mjs', { timeoutMs: 1 })).exitCode).toBe(0)
+    expect(await fresh.readFile('dist/preview.html')).toContain('id="root"')
+  })
   it('a repair that rewrites a file is seen by the next check', async () => {
     const sb = await browserProvider.connect('x', starter.map((f) => (f.path === 'src/App.tsx' ? { ...f, content: 'export default function App() { return <div> }' } : f)))
     expect((await sb.exec(CHECKS[1]!.command, { timeoutMs: 1 })).exitCode).toBe(1)

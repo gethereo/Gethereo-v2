@@ -57,8 +57,13 @@ export class BrowserRuntimeSandbox implements Sandbox {
         this.page = r.html
         return ok(`bundled ${r.modules} modules into one page (${Math.ceil(r.html.length / 1024)} KB)`)
       }
-      case COMMANDS.smoke:
-        return this.page && this.page.includes('id="root"') ? ok('SMOKE OK') : fail('the page has no root element')
+      case COMMANDS.smoke: {
+        // each step may run in a new request, on a sandbox rebuilt from the stored files, so the page is made again when needed
+        const r = this.page ? { ok: true as const, html: this.page } : bundleProject(this.list())
+        if (!r.ok) return fail(issueReport(r.issues))
+        this.page = r.html
+        return r.html.includes('id="root"') ? ok('SMOKE OK') : fail('the page has no root element')
+      }
       case COMMANDS.pack: {
         const r = this.page ? { ok: true as const, html: this.page } : bundleProject(this.list())
         if (!r.ok) return fail(issueReport(r.issues))
