@@ -176,3 +176,11 @@ Not before the owner confirms the real AI build has been proven (OpenRouter key 
 - [x] Writer answer budget: about 9 000 tokens, 4 to 6 sample items; the measured first run used 16 019 output tokens and 0.19 USD.
 - [x] Live four-stage monitor with a running clock; build duration comes from start and finish times (no fake sandbox cost).
 - [ ] Measure the real cost per build over a batch of ideas and report it.
+
+### Workspace tools and smarter chat
+- [x] Chat in three stages (talk, plan, build); build only through the confirmation button, with the cost shown.
+- [x] Attach pictures (read by a vision model), PDFs and text files (read in the browser); at most 2 pictures and 1 document per message.
+- [x] Fast small edits: only the files the request is about are sent to the model (measured: 19 s, 8 397 tokens in, 163 out, 0.003 USD).
+- [x] Compact build status card, no sideways scrolling on phones, auto scroll to the newest message.
+- [x] Device switcher (375, 768, full), QR code of the live site, instant version restore (migration 0011), project download as .zip.
+- [ ] Trim the fixed rules out of tiny edits to cut the edit input further.
