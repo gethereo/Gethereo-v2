@@ -13,6 +13,9 @@
   --surface-subtle: oklch(0.195 0.015 265);
   --primary: oklch(0.72 0.17 250);
   --primary-foreground: oklch(0.14 0.02 265);
+  /* the filled button: a deep sapphire with a faint lit top edge (not the bright link blue) */
+  --btn: oklch(0.5 0.19 262);
+  --btn-hover: oklch(0.55 0.19 262);
   --accent-subtle: oklch(0.72 0.17 250 / 0.14);
   --secondary: oklch(0.21 0.016 265);
   --secondary-foreground: oklch(0.965 0.005 265);
@@ -48,6 +51,8 @@
   --color-surface-subtle: var(--surface-subtle);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-btn: var(--btn);
+  --color-btn-hover: var(--btn-hover);
   --color-accent-subtle: var(--accent-subtle);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);

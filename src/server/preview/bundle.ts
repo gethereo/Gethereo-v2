@@ -137,6 +137,7 @@ export function deadControls(src: string): string[] {
   if (/\bconsole\.(log|info|debug)\s*\(/.test(src)) out.push('console.log is not an action: the control must really do something (open a modal, change state, filter, add, show a toast)')
   if (/\bon[A-Z]\w*\s*=\s*\{\s*(?:async\s*)?\(\s*[\w\s,:]*\)\s*=>\s*\{\s*\}\s*\}/.test(src)) out.push('empty event handler (() => {}): give it a real action')
   if (/(?:\/\/|\/\*|\{\/\*)\s*TODO\b|\bTODO:/.test(src)) out.push('TODO left in the code: finish the feature')
+  if (/\bhref\s*=\s*(?:\{\s*)?["'`](?:#|javascript:[^"'`]*)?["'`]/.test(src)) out.push('dead link (href is empty, "#" or javascript:): every link must go somewhere real or open a modal, a tab or a section')
   // A button without any action is only reported when it is the rule rather than the exception: one or two plain
   // call-to-action buttons never fail a build, a page full of them does.
   if (!/<form\b/.test(src)) {
@@ -221,6 +222,14 @@ export function bundleProject(files: BundleFile[], opts: { title?: string; onlyC
       for (const n of imp.named) if (!info.names.has(n)) issues.push({ path: f.path, message: `Module '${imp.source}' has no exported member '${n}'` })
     }
     modules.set(f.path, `function(module,exports,require){${safeScript(js)}\n}`)
+  }
+  // a link to #section needs that section: the id (or the name as a quoted string) must exist somewhere in the project
+  const allSource = sources.map((f) => f.content).join('\n')
+  for (const f of sources) {
+    for (const m of f.content.matchAll(/\bhref\s*=\s*(?:\{\s*)?["'`]#([A-Za-z][\w-]*)["'`]/g)) {
+      const id = m[1]!
+      if (!new RegExp(`["'\`]${id}["'\`]`).test(allSource)) issues.push({ path: f.path, message: `The link #${id} points to nothing: add id="${id}" to a section or change the link` })
+    }
   }
   if (issues.length > 0) {
     const seen = new Set<string>()

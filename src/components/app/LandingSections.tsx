@@ -5,27 +5,19 @@ import { LanguageSwitch } from '~/components/app/LanguageSwitch'
 import { useT } from '~/i18n/context'
 import type { MessageKey } from '~/i18n'
 
-/** The headline word types itself out, rests, deletes and moves to the next. Static (first word) for people who prefer reduced motion. */
+/** A label that swaps to the next word every few seconds. Static (first word) for people who prefer reduced motion. */
 export function useRotatingWord(words: string[]): string {
   const [i, setI] = useState(0)
-  const [n, setN] = useState(0)
   const [still, setStill] = useState(true) // static until the browser says motion is welcome (also keeps the server and client markup equal)
   useEffect(() => {
     setStill(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   }, [])
-  const word = words[i % words.length] ?? ''
   useEffect(() => {
     if (still) return
-    const id = window.setTimeout(() => {
-      if (n < word.length + 16) setN(n + 1)
-      else {
-        setN(0)
-        setI((v) => v + 1)
-      }
-    }, n < word.length ? 60 : 100)
-    return () => window.clearTimeout(id)
-  }, [n, word, still])
-  return still ? (words[0] ?? '') : word.slice(0, n)
+    const id = window.setInterval(() => setI((v) => v + 1), 2600)
+    return () => window.clearInterval(id)
+  }, [still])
+  return words[still ? 0 : i % words.length] ?? ''
 }
 
 const FLOW = [

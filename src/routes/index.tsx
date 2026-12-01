@@ -34,14 +34,12 @@ function Landing() {
           <span className="inline-block rounded-full border border-white/10 bg-card/60 px-3 py-1 text-xs font-medium text-muted-foreground">
             {t('hero.badge')}
           </span>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
-            <span className="sr-only">{t('hero.title')}</span>
-            <span aria-hidden>
-              {t('land.hero.lead')} <span className="text-gradient-sapphire">{word}</span>
-              <span className="ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-1 animate-pulse bg-primary motion-reduce:animate-none" />
-            </span>
-          </h1>
-          <p className="mt-4 text-base text-muted-foreground sm:text-lg">{t('land.hero.sub')}</p>
+          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white sm:text-5xl">{t('land.hero.title')}</h1>
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground" aria-live="off">
+            <span>{t('land.hero.lead')}</span>
+            <span key={word} className="num inline-flex min-w-0 items-center rounded-md border border-white/10 bg-secondary/70 px-2.5 py-1 text-xs text-foreground animate-[gh-rise_300ms_ease-out_both] motion-reduce:animate-none">{word}</span>
+          </p>
+          <p className="mx-auto mt-5 max-w-xl text-base text-muted-foreground sm:text-lg">{t('land.hero.sub')}</p>
           <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-3 rounded-2xl border border-white/10 bg-card/50 p-3 text-left shadow-2xl backdrop-blur-md focus-within:border-primary/50 focus-within:shadow-[0_0_40px_-12px_var(--primary)]">
             <Label htmlFor="idea" className="sr-only">{t('idea.label')}</Label>
             <Textarea

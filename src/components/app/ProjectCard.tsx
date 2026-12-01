@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Briefcase, Building2, Car, Copy, ExternalLink, GraduationCap, HeartPulse, LineChart, Pencil, Plane, Dumbbell, Eye, Palette, ShoppingBag, Sparkles, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { Briefcase, Building2, Car, Copy, ExternalLink, GraduationCap, HeartPulse, LineChart, Pencil, Plane, Dumbbell, Eye, Palette, ShoppingBag, AppWindow, ChevronRight, Trash2, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { Badge } from '~/components/ui/badge'
 import { Menu } from '~/components/ui/menu'
 import { useLocale, useT } from '~/i18n/context'
@@ -11,7 +11,7 @@ import type { ProjectRow } from '~/server/projects'
 
 const ICONS: Record<SectorKey, LucideIcon> = {
   realestate: Building2, health: HeartPulse, fintech: LineChart, saas: Briefcase, food: UtensilsCrossed, education: GraduationCap,
-  travel: Plane, fitness: Dumbbell, commerce: ShoppingBag, auto: Car, creative: Palette, other: Sparkles,
+  travel: Plane, fitness: Dumbbell, commerce: ShoppingBag, auto: Car, creative: Palette, other: AppWindow,
 }
 
 /**
@@ -59,8 +59,9 @@ export function ProjectCard({ project: p, onRename, onDuplicate, onDelete }: { p
             <Badge tone={built ? 'accent' : 'neutral'}>{t(built ? 'projects.status.built' : 'projects.status.draft')}</Badge>
           )}
           <span className="ml-auto whitespace-nowrap">{t('projects.updated')} {relativeTime(p.updated_at, locale)}</span>
+          <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
         </div>
-        <div className="relative z-10 flex gap-2 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+        <div className="relative z-10 hidden gap-2 transition-opacity sm:flex sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
           {built && p.current_version_id && (
             <a href={`/preview/${p.current_version_id}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-secondary text-xs font-medium hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Eye aria-hidden className="size-3.5" />
@@ -68,7 +69,7 @@ export function ProjectCard({ project: p, onRename, onDuplicate, onDelete }: { p
               <ExternalLink aria-hidden className="size-3 opacity-60" />
             </a>
           )}
-          <Link to="/projects/$id" params={{ id: p.id }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary text-xs font-medium text-primary-foreground hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link to="/projects/$id" params={{ id: p.id }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 border-t-white/25 bg-btn text-xs font-medium text-white hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Pencil aria-hidden className="size-3.5" />
             {t('card.edit')}
           </Link>

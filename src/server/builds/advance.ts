@@ -124,6 +124,7 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       spec = art.spec
       const ctx = { ai: deps.ai.client, meter, models: deps.ai.models }
       if (!files) {
+        let stage: 'plan' | 'write' | 'edit' = 'write'
         // Phase 1: plan (new projects) and write the code. No sandbox exists yet, so nothing costs sandbox time.
         try {
           if (rec.kind === 'edit') {
@@ -133,22 +134,25 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
             if (!current) return await finish('failed', 'no_version')
             const next = await editProject(ctx, rec.prompt, current)
             await deps.store.saveArtifacts(rec.id, rec.userId, { files: next })
+            stage = 'edit'
           } else if (!spec) {
             await deps.store.update(rec.id, { status: 'planning' }, false)
             await emit('status', { status: 'planning' })
             const planned = await designBlueprint(ctx, rec.prompt)
             await deps.store.saveArtifacts(rec.id, rec.userId, { spec: planned })
             await emit('log', { detail: `blueprint: ${planned.name}`, blueprint: blueprintSummary(planned) })
-            await emit('cost', { tokens: meter.totalTokens, usd: meter.costUsd })
+            stage = 'plan'
           } else {
             await deps.store.update(rec.id, { status: 'generating' }, false)
             await emit('status', { status: 'generating' })
             const starter = await deps.files(rec)
             const written = await writeProject(ctx, spec as Spec, rec.prompt, starter)
             await deps.store.saveArtifacts(rec.id, rec.userId, { files: written })
+            stage = 'write'
           }
           await saveUsage()
-          await emit('cost', { tokens: meter.totalTokens, usd: meter.costUsd })
+          // running totals after each model stage: the difference to the previous event is what that stage spent
+          await emit('cost', { stage, tokens: meter.totalTokens, promptTokens: meter.promptTokens, completionTokens: meter.completionTokens, usd: meter.costUsd })
         } catch (err) {
           await saveUsage().catch(() => undefined)
           return await failAi(err)

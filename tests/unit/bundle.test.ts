@@ -192,3 +192,18 @@ describe('a project function used without its import (the live crash "photo is n
     expect(checkProject(files)).toEqual([])
   })
 })
+
+describe('dead links', () => {
+  it('reports href="#", empty and javascript: links', () => {
+    for (const a of ['<a href="#">x</a>', '<a href="">x</a>', '<a href="javascript:void(0)">x</a>', "<a href={'#'}>x</a>"]) expect(deadControls(a).join()).toMatch(/dead link/)
+  })
+  it('accepts real links', () => {
+    for (const a of ['<a href="#features">x</a>', '<a href="https://example.com">x</a>', '<a href="/s/abc">x</a>']) expect(deadControls(a).join()).not.toMatch(/dead link/)
+  })
+  it('reports a #section link with no such section in the project, and accepts one that exists', () => {
+    const page = (id: string) => `import { Button } from './components/ui'\nexport default function App() { return <div><a href="#prices">Prices</a><Button onClick={() => 1}>b</Button>${id}</div> }\n`
+    const withFiles = (content: string) => getScaffoldFiles().map((f) => (f.path === 'src/App.tsx' ? { ...f, content } : f))
+    expect(checkProject(withFiles(page(''))).map((i) => i.message).join()).toContain('#prices points to nothing')
+    expect(checkProject(withFiles(page('<section id="prices" />'))).map((i) => i.message).join()).not.toContain('points to nothing')
+  })
+})
