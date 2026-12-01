@@ -19,7 +19,7 @@ export const Route = createRootRoute({
     return {
       meta: [
         { charSet: 'utf-8' },
-        { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
+        { name: 'viewport', content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content' },
         { title: translate(locale, 'meta.title') },
         { name: 'description', content: translate(locale, 'meta.description') },
         // installable app: opens without the browser bar when added to the home screen (iOS and Android)

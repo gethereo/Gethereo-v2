@@ -28,10 +28,15 @@ export function wordCount(text: string): number {
   return n ? n.split(' ').length : 0
 }
 
+/** Questions about Gethereo itself (who it is, what it does, how it works, which technology): always a conversation, never a build. */
+const PLATFORM_QUESTION = /gethereo\W*(nedir|ne\b|kim|nasıl|hakkında|what|who|how)|kimsiniz|sen kimsin|ne işe yar|neye yar|amaçlarınız|teknolojik güç|hangi (model|teknoloji|yapay)|nasıl çalış(ıyor|ır)\b|who are you|what is gethereo|what do you do|how does (it|this|gethereo) work|which (model|technolog)|what technolog/i
+export const isPlatformQuestion = (text: string): boolean => PLATFORM_QUESTION.test(text)
+
 export function classifyIdea(text: string): Intent {
   const raw = text.trim()
   if (raw.length < 2) return 'empty'
   const n = norm(raw)
+  if (PLATFORM_QUESTION.test(raw)) return 'chat'
   if (SMALL_TALK.includes(n)) return 'chat'
   if (/^(selam|merhaba|hello|hi|hey)\b/.test(n) && wordCount(n) <= 3) return 'chat'
   if (QUESTION_PHRASES.some((p) => n.includes(p)) && wordCount(n) <= 9) return 'chat'

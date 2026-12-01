@@ -1,5 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
+import { isPlatformQuestion } from '~/lib/intent'
 import { chatTurn, describeLastBuild } from './ai/chat'
 import { AiError } from './ai/openrouter'
 import { createAi } from './builds/deps'
@@ -100,6 +101,9 @@ async function runTurn(projectId: string, text: string, opening: boolean, extras
     return { ok: false, code: 'ai_failed', detail: code }
   }
 
+  // a question about the platform itself is never turned into a build, whatever the model answered
+  const forceChat = isPlatformQuestion(message) && result.turn.intent === 'build'
+  if (forceChat) result.turn = { intent: 'chat', reply: result.turn.reply }
   const action: ChatAction | null =
     result.turn.intent === 'build'
       ? { type: 'build', kind: p.current_version_id ? 'edit' : 'create', brief: result.turn.brief, state: 'pending' }

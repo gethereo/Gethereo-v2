@@ -85,7 +85,10 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  html, body { overflow-x: clip; }
+  html, body { overflow-x: clip; overscroll-behavior: none; }
+  /* iOS Safari zooms into any field under 16px: every field is 16px on phones */
+  input, textarea, select { font-size: max(16px, 1em); }
+  @media (min-width: 768px) { input, textarea, select { font-size: inherit; } }
   h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
   .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) {

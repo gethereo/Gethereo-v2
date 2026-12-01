@@ -60,7 +60,7 @@ function ProjectPage() {
   ]
 
   return (
-    <div className="flex h-dvh flex-col bg-background">
+    <div className="group/ws flex h-dvh flex-col overflow-hidden overscroll-none bg-background">
       <WorkspaceHeader project={{ id: page.project.id, name: page.project.name, idea: page.project.idea }} versionId={latest?.id} version={latest?.number} balance={page.balance} />
 
       <main className="min-h-0 flex-1 lg:grid lg:grid-cols-[26rem_minmax(0,1fr)]">
@@ -109,7 +109,7 @@ function ProjectPage() {
 
       <nav
         aria-label={t('workspace.tabs')}
-        className="grid shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="grid shrink-0 border-t bg-background pb-[env(safe-area-inset-bottom)] group-has-[textarea:focus]/ws:hidden lg:hidden"
         style={{ gridTemplateColumns: `repeat(${tabs.filter((x) => x.show).length}, minmax(0, 1fr))` }}
       >
         {tabs.filter((x) => x.show).map(({ id, label, Icon }) => (

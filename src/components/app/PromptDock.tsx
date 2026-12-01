@@ -152,7 +152,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
               onSend()
             }
           }}
-          className="num max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2 text-sm outline-none placeholder:text-muted-foreground"
+          className="num max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2 text-[16px] outline-none placeholder:text-muted-foreground md:text-sm"
         />
         {micOk && (
           <button

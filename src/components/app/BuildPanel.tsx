@@ -152,26 +152,41 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   async function onSend(override?: string) {
     const value = (override ?? text).trim() || (override === undefined && attachments.length > 0 ? t('attach.default') : '')
     if (!value || sending) return
+    // the message appears at once and the field is empty and ready again: nothing waits for the answer
+    const temp: MessageView = { id: `tmp-${Date.now()}`, role: 'user', content: value, createdAt: new Date().toISOString(), action: null }
+    const sentAttachments = attachments
+    setMsgs((m) => [...m, temp])
+    if (override === undefined) {
+      setText('')
+      setAttachments([])
+    }
     setSending(true)
     setChatError(null)
     try {
-      const images = override === undefined ? attachments.filter((a) => a.kind === 'image').map((a) => (a.kind === 'image' ? a.dataUrl : '')) : []
-      const doc = override === undefined ? attachments.find((a) => a.kind === 'doc') : undefined
+      const images = override === undefined ? sentAttachments.filter((a) => a.kind === 'image').map((a) => (a.kind === 'image' ? a.dataUrl : '')) : []
+      const doc = override === undefined ? sentAttachments.find((a) => a.kind === 'doc') : undefined
       const res = await sendMessage({ data: { projectId, text: value, ...(images.length ? { images } : {}), ...(doc && doc.kind === 'doc' ? { document: { name: doc.name, text: doc.text } } : {}) } })
       if (res.ok) {
-        setMsgs((m) => [...m, ...res.messages])
-        if (override === undefined) {
-          setText('')
-          setAttachments([])
-        }
+        setMsgs((m) => [...m.filter((x) => x.id !== temp.id), ...res.messages])
       } else {
         const base = t(`chat.error.${res.code}` as MessageKey)
         setChatError(res.code === 'rate_limited' && res.retryAfterSeconds ? `${base} ${res.retryAfterSeconds} ${t('build.seconds')}` : base)
+        giveBack(temp.id, override, value, sentAttachments)
       }
     } catch {
       setChatError(t('chat.error.ai_failed'))
+      giveBack(temp.id, override, value, sentAttachments)
     } finally {
       setSending(false)
+    }
+  }
+
+  /** The message did not go through: take it off the screen and put the words (and files) back in the field. */
+  function giveBack(tempId: string, override: string | undefined, value: string, files: Attachment[]) {
+    setMsgs((m) => m.filter((x) => x.id !== tempId))
+    if (override === undefined) {
+      setText((cur) => (cur.trim() ? cur : value))
+      setAttachments((cur) => (cur.length ? cur : files))
     }
   }
 
