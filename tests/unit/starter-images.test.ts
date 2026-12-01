@@ -42,7 +42,7 @@ describe('starter building blocks', () => {
     for (const name of ['Container', 'Button', 'ButtonLink', 'IconBadge', 'Card', 'Section']) expect(ui).toContain(`export function ${name}(`)
     expect(ui).toContain('px-6 py-3.5 rounded-xl bg-primary text-primary-foreground font-semibold shadow-lg hover:opacity-90 active:scale-95 transition-all')
     expect(ui).toContain('w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4')
-    expect(ui).toContain('rounded-2xl p-6 bg-slate-900/60 border border-slate-800 shadow-sm hover:border-primary/40 transition-all')
+    expect(ui).toContain('rounded-2xl p-6 bg-[var(--surface)] border border-[var(--border)] shadow-sm hover:border-primary/40 transition-all')
     expect(ui).toContain('max-w-7xl px-4 sm:px-6 lg:px-8')
   })
   it('declares the primary colours the blocks use, so the build never fails on an unknown utility', () => {
@@ -69,5 +69,16 @@ describe('ready-made interaction blocks', () => {
     const app = readFileSync('templates/base-app/src/App.tsx', 'utf8')
     expect(app).toContain('<Modal')
     expect(app).toContain('<Toast')
+  })
+})
+
+describe('theme switch in the starter', () => {
+  it('ships ThemeToggle and an index.css with two palettes that each declare --mode', () => {
+    const ui = readFileSync('templates/base-app/src/components/ui.tsx', 'utf8')
+    const css = readFileSync('templates/base-app/src/index.css.tpl', 'utf8')
+    expect(ui).toMatch(/export function ThemeToggle\b/)
+    expect(css).toContain("--mode: dark")
+    expect(css).toContain("--mode: light")
+    expect(css).toContain(":root[data-theme='light']")
   })
 })

@@ -1,4 +1,5 @@
-import { Check, Copy, ExternalLink } from 'lucide-react'
+import { Check, Copy, ExternalLink, MessageCircle } from 'lucide-react'
+import { whatsappShare } from '~/lib/share'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Button } from '~/components/ui/button'
 import { Dialog } from '~/components/ui/dialog'
@@ -145,6 +146,12 @@ export function PublishDialog({ open, onClose, projectId, projectName, state, on
             <Button type="button" size="lg" variant="outline" className="flex-1" onClick={() => void copy(done)}>
               <Copy aria-hidden className="size-4" />
               {t('publish.copy')}
+            </Button>
+            <Button asChild size="lg" variant="outline" className="w-full">
+              <a href={whatsappShare(url(done))} target="_blank" rel="noopener noreferrer">
+                <MessageCircle aria-hidden className="size-4" />
+                {t('share.whatsapp')}
+              </a>
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">{t('publish.badge.note')}</p>

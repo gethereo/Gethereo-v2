@@ -3,6 +3,7 @@ import { Button } from '~/components/ui/button'
 import { Dialog } from '~/components/ui/dialog'
 import { useToast } from '~/components/ui/toast'
 import { useT } from '~/i18n/context'
+import { whatsappShare } from '~/lib/share'
 
 /** A QR code of the live site, made in the browser (nothing is sent anywhere): scan it and the site opens on the phone. */
 export function PhoneDialog({ open, onClose, url }: { open: boolean; onClose: () => void; url: string }) {
@@ -37,6 +38,9 @@ export function PhoneDialog({ open, onClose, url }: { open: boolean; onClose: ()
             }}
           >
             {t('phone.copy')}
+          </Button>
+          <Button asChild variant="outline">
+            <a href={whatsappShare(url)} target="_blank" rel="noopener noreferrer">{t('share.whatsapp')}</a>
           </Button>
           <Button type="button" onClick={onClose}>{t('phone.close')}</Button>
         </div>

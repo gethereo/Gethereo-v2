@@ -7,6 +7,7 @@ import { getSession } from '~/server/auth'
 import { Button } from '~/components/ui/button'
 import { ToastProvider } from '~/components/ui/toast'
 import { OfflineBanner } from '~/components/app/OfflineBanner'
+import { SessionKeeper } from '~/components/app/SessionKeeper'
 
 export const Route = createRootRoute({
   beforeLoad: async () => {
@@ -21,8 +22,19 @@ export const Route = createRootRoute({
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
         { title: translate(locale, 'meta.title') },
         { name: 'description', content: translate(locale, 'meta.description') },
+        // installable app: opens without the browser bar when added to the home screen (iOS and Android)
+        { name: 'theme-color', content: '#090A0F' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-capable', content: 'yes' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
+        { name: 'apple-mobile-web-app-title', content: 'Gethereo' },
       ],
-      links: [{ rel: 'stylesheet', href: appCss }],
+      links: [
+        { rel: 'stylesheet', href: appCss },
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/icons/favicon-48.png' },
+      ],
     }
   },
   component: RootComponent,
@@ -41,6 +53,7 @@ function RootComponent() {
         <LocaleProvider locale={locale}>
           <ToastProvider>
             <OfflineBanner />
+            <SessionKeeper />
             <Outlet />
           </ToastProvider>
         </LocaleProvider>

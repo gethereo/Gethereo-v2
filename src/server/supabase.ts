@@ -12,7 +12,8 @@ export function createSupabase() {
     cookies: {
       getAll: () => Object.entries(getCookies()).map(([name, value]) => ({ name, value })),
       setAll: (list) => {
-        for (const { name, value, options } of list) setCookie(name, value, options as CookieOptions)
+        // the sign-in stays for about 400 days (the longest a browser keeps a cookie) until the person signs out
+        for (const { name, value, options } of list) setCookie(name, value, { ...(options as CookieOptions), secure: true, sameSite: 'lax', path: '/' })
       },
     },
   })

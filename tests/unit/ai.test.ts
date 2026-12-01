@@ -402,8 +402,8 @@ describe('architect and worker', () => {
     expect(calls).toHaveLength(2)
     const second = calls[1]?.messages[1]?.content ?? ''
     expect(second).toContain('previous answer was cut off')
-    expect(second).toContain('src/c2.tsx')
-    expect(second).not.toContain('src/c3.tsx')
+    expect(second).toContain('src/c1.tsx')
+    expect(second).not.toContain('src/c2.tsx')
     expect(c.meter.totalTokens).toBeGreaterThanOrEqual(16100) // the cut-off call is still counted
   })
   it('errors that retrying cannot fix (quota, bad key) are not retried, and name the stage', async () => {

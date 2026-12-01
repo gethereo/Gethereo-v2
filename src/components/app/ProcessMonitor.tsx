@@ -110,7 +110,7 @@ export function ProcessMonitor(props: {
           <p className="font-medium text-foreground">{t('monitor.blueprint')}: {blueprint.name}</p>
           <p className="mt-0.5 text-muted-foreground">
             {blueprint.mood ? `${blueprint.mood} · ` : ''}
-            {blueprint.screens} {t('monitor.screens')} · {blueprint.files} {t('monitor.files')}
+            {blueprint.screens} {t(blueprint.screens === 1 ? 'monitor.screen.one' : 'monitor.screens')} · {blueprint.files} {t(blueprint.files === 1 ? 'monitor.file.one' : 'monitor.files')}
           </p>
           {blueprint.palette.length > 0 && (
             <ul className="mt-1.5 flex gap-1.5" aria-label={t('monitor.palette')}>
@@ -201,7 +201,7 @@ function Phase({ phase, stopped, blueprint }: { phase: PhaseView; stopped: boole
         <StateIcon state={phase.state} stopped={stopped && phase.state === 'failed'} />
         <span className={`min-w-0 ${phase.state === 'pending' ? 'text-muted-foreground' : ''}`}>
           {t(`monitor.phase.${phase.id}` as MessageKey)}
-          {blueprint && phase.state === 'passed' && <span className="block truncate text-[11px] text-muted-foreground">{blueprint.name} · {blueprint.screens} {t('monitor.screens')} · {blueprint.files} {t('monitor.files')}</span>}
+          {blueprint && phase.state === 'passed' && <span className="block truncate text-[11px] text-muted-foreground">{blueprint.name} · {blueprint.screens} {t(blueprint.screens === 1 ? 'monitor.screen.one' : 'monitor.screens')} · {blueprint.files} {t(blueprint.files === 1 ? 'monitor.file.one' : 'monitor.files')}</span>}
         </span>
         {phase.state === 'running' && (
           <span aria-hidden className="flex h-4 items-end gap-0.5">

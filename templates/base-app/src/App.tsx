@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Rocket, ShieldCheck, Sparkles } from 'lucide-react'
 import Photo from './components/Photo'
-import { Badge, Button, ButtonLink, Card, Container, IconBadge, Input, Modal, Section, Toast } from './components/ui'
+import { Badge, Button, ButtonLink, Card, Container, IconBadge, Input, Modal, Section, ThemeToggle, Toast } from './components/ui'
 import { photo } from './lib/images'
 
 const FEATURES = [
@@ -18,14 +18,17 @@ export default function App() {
   const open = FEATURES.find((f) => f.id === selected)
 
   return (
-    <main className="min-h-dvh bg-slate-950 text-slate-100">
+    <main className="min-h-dvh bg-[var(--bg)] text-[var(--fg)]">
+      <header className="flex justify-end px-4 pt-4 sm:px-6 lg:px-8">
+        <ThemeToggle />
+      </header>
       <Container className="grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-2">
         <div>
           <h1 className="flex items-center gap-3 text-3xl font-bold tracking-tight sm:text-4xl">
             <Sparkles aria-hidden className="size-8 text-primary" />
             My app
           </h1>
-          <p className="mt-4 max-w-xl text-base text-slate-400">This project was set up with React, TypeScript, Vite and Tailwind.</p>
+          <p className="mt-4 max-w-xl text-base text-[var(--muted)]">This project was set up with React, TypeScript, Vite and Tailwind.</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button onClick={() => setClicks((n) => n + 1)}>Get started ({clicks})</Button>
             <ButtonLink variant="secondary" href="#features">Learn more</ButtonLink>
@@ -40,7 +43,7 @@ export default function App() {
               <Card>
                 <IconBadge icon={f.icon} />
                 <h3 className="text-lg font-semibold">{f.title}</h3>
-                <p className="mt-1 text-sm text-slate-400">{f.text}</p>
+                <p className="mt-1 text-sm text-[var(--muted)]">{f.text}</p>
               </Card>
             </button>
           ))}
@@ -60,7 +63,7 @@ export default function App() {
       </Section>
       <Modal open={open !== undefined} title={open?.title ?? ''} onClose={() => setSelected(null)}>
         <Badge tone="primary">New</Badge>
-        <p className="mt-3 text-sm text-slate-400">{open?.text}</p>
+        <p className="mt-3 text-sm text-[var(--muted)]">{open?.text}</p>
       </Modal>
       <Toast message={toast} onClose={() => setToast(null)} />
     </main>

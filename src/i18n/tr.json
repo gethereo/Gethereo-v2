@@ -421,7 +421,7 @@
   "env.err.rate_limited": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
   "env.err.save_failed": "Kaydedilemedi. Lütfen tekrar dene.",
   "monitor.blueprint": "Mimari plan",
-  "monitor.screens": "ekran",
+  "monitor.screens": "görünüm",
   "monitor.files": "dosya",
   "monitor.palette": "Renk paleti",
   "preview.live": "Canlı önizleme",
@@ -551,5 +551,8 @@
   "attach.error.unsupported": "Bu dosya türü desteklenmiyor. Bir görsel (JPG, PNG, WebP), PDF ya da .txt, .md, .csv, .json dosyası kullan.",
   "attach.error.too_big": "Bu dosya çok büyük.",
   "attach.error.unreadable": "Bu dosya okunamadı.",
-  "attach.error.limit": "En fazla 2 görsel ve 1 belge ekleyebilirsin."
+  "attach.error.limit": "En fazla 2 görsel ve 1 belge ekleyebilirsin.",
+  "monitor.screen.one": "görünüm",
+  "monitor.file.one": "dosya",
+  "share.whatsapp": "WhatsApp'ta paylaş"
 }

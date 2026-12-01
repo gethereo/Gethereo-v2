@@ -421,7 +421,7 @@
   "env.err.rate_limited": "Too many attempts. Please wait a while and try again.",
   "env.err.save_failed": "It could not be saved. Please try again.",
   "monitor.blueprint": "Blueprint",
-  "monitor.screens": "screens",
+  "monitor.screens": "views",
   "monitor.files": "files",
   "monitor.palette": "Colour palette",
   "preview.live": "Live preview",
@@ -551,5 +551,8 @@
   "attach.error.unsupported": "This file type is not supported. Use an image (JPG, PNG, WebP), a PDF, or a .txt, .md, .csv or .json file.",
   "attach.error.too_big": "This file is too large.",
   "attach.error.unreadable": "Could not read this file.",
-  "attach.error.limit": "You can attach up to 2 images and 1 document."
+  "attach.error.limit": "You can attach up to 2 images and 1 document.",
+  "monitor.screen.one": "view",
+  "monitor.file.one": "file",
+  "share.whatsapp": "Share on WhatsApp"
 }

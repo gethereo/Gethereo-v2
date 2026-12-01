@@ -77,7 +77,7 @@ export const LIMITS = {
     maxModelUsdPerBuild: 0.5,
     /** The first build is a lean core (App, main components, style and data); details come in later rounds. */
     maxPlannedFiles: 4,
-    minPlannedFiles: 3,
+    minPlannedFiles: 2,
     /** Characters of project files sent along with an edit or a fix request. */
     maxContextChars: 60_000,
     maxIdeaChars: 2_000,
@@ -110,7 +110,14 @@ export const LIMITS = {
   },
 
   /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */
-  watchdog: { stuckAfterMs: 25 * 60_000 },
+  watchdog: {
+    stuckAfterMs: 25 * 60_000,
+    /** A running build nobody has advanced for this long (tab closed, phone locked) is taken over by the server. */
+    idleSeconds: 15,
+    /** One background run drives a build on step by step until it ends, within these caps. */
+    maxStepsPerRun: 80,
+    maxRunMs: 12 * 60_000,
+  },
 } as const
 
 export type RateBucket = keyof typeof LIMITS.rate
