@@ -103,6 +103,10 @@ export const LIMITS = {
     /** Publishing a site, and asking whether an address is free. */
     publish: { limit: 20, windowSeconds: 3600 },
     slugCheck: { limit: 60, windowSeconds: 60 },
+    /** Restoring an older version (no model call, but it writes a new version). */
+    restore: { limit: 30, windowSeconds: 3600 },
+    /** A chat message with a picture: the picture goes to a vision model, which costs us money. */
+    chatImage: { limit: 10, windowSeconds: 3600 },
   },
 
   /** A build with no progress for this long counts as stuck and is refunded by the watchdog. */

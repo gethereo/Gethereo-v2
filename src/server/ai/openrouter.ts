@@ -23,10 +23,13 @@ export class AiError extends Error {
   }
 }
 
+/** A message is plain text, or text plus pictures (for a model that can see). */
+export type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant'
-  content: string
+  content: string | ContentPart[]
 }
+const lengthOf = (c: ChatMessage['content']) => (typeof c === 'string' ? c.length : c.reduce((n, p) => n + (p.type === 'text' ? p.text.length : 0), 0))
 
 export interface Usage {
   promptTokens: number
@@ -61,7 +64,7 @@ export function createOpenRouter(cfg: OpenRouterConfig) {
   const f = cfg.fetchImpl ?? fetch
   return {
     async chat(req: ChatRequest): Promise<ChatResult> {
-      const promptChars = req.messages.reduce((n, m) => n + m.content.length, 0)
+      const promptChars = req.messages.reduce((n, m) => n + lengthOf(m.content), 0)
       if (promptChars > 400_000) throw new AiError('ai_budget_exceeded', undefined, 'prompt too large')
       let res: Response
       try {

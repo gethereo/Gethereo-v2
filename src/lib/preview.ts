@@ -25,8 +25,8 @@ export function buildSrcDoc(html: string, opts: { public?: boolean } = {}): stri
 export type DeviceId = 'phone' | 'tablet' | 'desktop'
 /** The screen width each device mode pretends to have (CSS pixels). The page is laid out at this width and scaled to fit. */
 export const DEVICES: { id: DeviceId; width: number }[] = [
-  { id: 'phone', width: 390 },
-  { id: 'tablet', width: 820 },
+  { id: 'phone', width: 375 },
+  { id: 'tablet', width: 768 },
   { id: 'desktop', width: 1280 },
 ]
 

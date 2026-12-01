@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, Folder } from 'lucide-react'
+import { Download, FileText, Folder, RotateCcw } from 'lucide-react'
+import { useRouter } from '@tanstack/react-router'
 import { Button } from '~/components/ui/button'
 import { useToast } from '~/components/ui/toast'
 import { useLocale, useT } from '~/i18n/context'
@@ -7,6 +8,7 @@ import { formatDate } from '~/lib/format'
 import { highlight, langOf } from '~/lib/highlight'
 import { createZip, treeRows, zipName } from '~/lib/zip'
 import { getVersionFiles, type FileView, type VersionView } from '~/server/builds'
+import { restoreVersion } from '~/server/versions'
 
 /** Read-only view of a version's files: file tree, numbered code, copy, and a .zip download. */
 export function CodeView({ projectName, versions }: { projectName: string; versions: VersionView[] }) {
@@ -17,6 +19,8 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
   const [path, setPath] = useState<string | undefined>()
   const [copied, setCopied] = useState(false)
   const notify = useToast()
+  const router = useRouter()
+  const [restoring, setRestoring] = useState(false)
   const [treeOpen, setTreeOpen] = useState(false)
   const [wide, setWide] = useState(false)
 
@@ -69,6 +73,22 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  async function restore() {
+    if (!versionId) return
+    setRestoring(true)
+    try {
+      const res = await restoreVersion({ data: { versionId } })
+      if (res.ok) {
+        notify(t('toast.restored'))
+        await router.invalidate()
+      } else notify(t('code.restore.error'), 'error')
+    } catch {
+      notify(t('code.restore.error'), 'error')
+    } finally {
+      setRestoring(false)
+    }
+  }
+
   async function copy() {
     if (!current) return
     try {
@@ -98,9 +118,16 @@ export function CodeView({ projectName, versions }: { projectName: string; versi
             ))}
           </select>
         </label>
-        <Button variant="outline" size="sm" onClick={download} disabled={typeof loaded !== 'object'}>
-          <Download aria-hidden className="size-4" /> {t('code.download')}
-        </Button>
+        <div className="flex items-center gap-2">
+          {versionId !== versions[0]?.id && (
+            <Button variant="outline" size="sm" onClick={() => void restore()} disabled={restoring} aria-busy={restoring}>
+              <RotateCcw aria-hidden className="size-4" /> {t('code.restore')}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={download} disabled={typeof loaded !== 'object'}>
+            <Download aria-hidden className="size-4" /> {t('code.download')}
+          </Button>
+        </div>
       </div>
       {versions.find((v) => v.id === versionId)?.summary && (
         <p className="mt-2 text-xs text-muted-foreground">{versions.find((v) => v.id === versionId)?.summary}</p>

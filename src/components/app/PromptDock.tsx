@@ -1,6 +1,7 @@
-import { ArrowUp, Mic, Square } from 'lucide-react'
+import { ArrowUp, FileText, Mic, Paperclip, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocale, useT } from '~/i18n/context'
+import type { Attachment } from '~/lib/attachments'
 import { appendDictation, speechSupported, startDictation, type Dictation } from '~/lib/speech'
 import { cn } from '~/lib/utils'
 
@@ -11,10 +12,14 @@ type Props = {
   sending: boolean
   error: string | null
   chips: string[]
+  attachments?: Attachment[]
+  onAttach?: (files: File[]) => void
+  onRemoveAttachment?: (id: string) => void
+  attachError?: string | null
 }
 
 /** Floating prompt dock: quick chips above, a translucent capsule with an auto-growing field, mic and send. */
-export function PromptDock({ value, onChange, onSend, sending, error, chips }: Props) {
+export function PromptDock({ value, onChange, onSend, sending, error, chips, attachments = [], onAttach, onRemoveAttachment, attachError }: Props) {
   const t = useT()
   const locale = useLocale()
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -24,6 +29,8 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips }: P
   const [micOk, setMicOk] = useState(false)
   const [listening, setListening] = useState(false)
   const [micError, setMicError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
 
   useEffect(() => setMicOk(speechSupported()), [])
   useEffect(() => () => dictation.current?.stop(), [])
@@ -55,13 +62,41 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips }: P
     }
   }
 
-  const empty = value.trim().length < 1
+  const empty = value.trim().length < 1 && attachments.length === 0
   return (
-    <div className="shrink-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1.5">
+    <div
+      className="shrink-0 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-1.5"
+      onDragOver={(e) => {
+        if (!onAttach) return
+        e.preventDefault()
+        setDragging(true)
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => {
+        if (!onAttach) return
+        e.preventDefault()
+        setDragging(false)
+        onAttach([...e.dataTransfer.files])
+      }}
+    >
       {(error || micError) && (
         <p role="alert" className="mb-2 rounded-lg border border-danger/30 bg-danger-subtle px-3 py-2 text-sm text-danger">{error ?? micError}</p>
       )}
-      <div className="mb-2 flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]" aria-label={t('dock.chips')} role="group">
+      {attachError && <p role="alert" className="mb-2 rounded-lg border border-danger/30 bg-danger-subtle px-3 py-2 text-sm text-danger">{attachError}</p>}
+      {attachments.length > 0 && (
+        <ul className="mb-2 flex flex-wrap gap-2" aria-label={t('attach.list')}>
+          {attachments.map((a) => (
+            <li key={a.id} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-white/10 bg-card/70 py-1 pl-1.5 pr-1 text-xs">
+              {a.kind === 'image' ? <img src={a.dataUrl} alt="" className="size-7 rounded object-cover" /> : <FileText aria-hidden className="size-4 text-muted-foreground" />}
+              <span className="max-w-40 truncate">{a.name}</span>
+              <button type="button" aria-label={`${t('attach.remove')}: ${a.name}`} onClick={() => onRemoveAttachment?.(a.id)} className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground">
+                <X aria-hidden className="size-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mb-2 flex w-full max-w-full touch-pan-x gap-2 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:none]" aria-label={t('dock.chips')} role="group">
         {chips.map((c) => (
           <button
             key={c}
@@ -76,7 +111,31 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips }: P
           </button>
         ))}
       </div>
-      <div className="studio-panel flex items-end gap-1.5 rounded-xl p-1.5 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/40">
+      <div className={cn('studio-panel flex items-end gap-1.5 rounded-xl p-1.5 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/40', dragging && 'border-primary ring-2 ring-primary/50')}>
+        {onAttach && (
+          <>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/markdown,text/csv,application/json,.md,.csv,.txt,.json,.pdf"
+              onChange={(e) => {
+                onAttach([...(e.target.files ?? [])])
+                e.target.value = ''
+              }}
+            />
+            <button
+              type="button"
+              aria-label={t('attach.add')}
+              title={t('attach.hint')}
+              onClick={() => fileInput.current?.click()}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Paperclip aria-hidden className="size-5" />
+            </button>
+          </>
+        )}
         <span aria-hidden className="num select-none self-start pl-2.5 pt-2.5 text-sm text-primary">›</span>
         <label htmlFor="chat-input" className="sr-only">{t('chat.label')}</label>
         <textarea

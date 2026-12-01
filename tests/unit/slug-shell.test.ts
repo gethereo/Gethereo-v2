@@ -53,3 +53,14 @@ describe('site shell', () => {
     expect(csp).not.toContain('script-src')
   })
 })
+
+describe('restore version migration', () => {
+  it('is server only and copies into a new version instead of rewriting history', () => {
+    const sql = readFileSync('supabase/migrations/0011_restore_version.sql', 'utf8')
+    expect(sql).toContain('security definer')
+    expect(sql).toContain('revoke all on function public.server_restore_version')
+    expect(sql).toContain('to service_role')
+    expect(sql).toMatch(/insert into public\.versions/)
+    expect(sql).toContain('user_id = p_user')
+  })
+})

@@ -56,10 +56,11 @@ export function ProcessMonitor(props: {
   const failedEnd = build.status === 'failed' || build.status === 'timed_out'
   const terminalSteps = steps.filter((s) => s.id !== 'plan' && s.id !== 'write')
   const elapsed = useElapsed(build.startedAt, active)
+  const current = phases.find((p) => p.state === 'running')
   const overall: StepState = active ? 'running' : build.status === 'succeeded' ? 'passed' : 'failed'
 
   return (
-    <div className="studio-panel rounded-xl p-4" data-testid="process-monitor" aria-live="polite">
+    <div className="studio-panel w-full max-w-full overflow-x-hidden rounded-xl p-3" data-testid="process-monitor" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <StateIcon state={overall} stopped={stopped} className="size-5" />
@@ -91,7 +92,14 @@ export function ProcessMonitor(props: {
         />
       </div>
 
-      <ol className="mt-4 flex flex-col gap-2.5">
+      <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground" data-testid="current-phase">
+        {active && <span aria-hidden className="size-1.5 shrink-0 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />}
+        <span className="min-w-0 truncate">{current ? t(`monitor.phase.${current.id}` as MessageKey) : t(`build.status.${build.status}` as MessageKey)}</span>
+      </p>
+
+      <details className="group mt-2" open={failedEnd}>
+        <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground hover:text-foreground">{t('monitor.details')}</summary>
+      <ol className="mt-3 flex flex-col gap-2.5">
         {phases.map((ph) => (
           <Phase key={ph.id} phase={ph} stopped={stopped} blueprint={ph.id === 'design' ? blueprint : undefined} />
         ))}
@@ -136,6 +144,8 @@ export function ProcessMonitor(props: {
             </div>
           ))}
         </div>
+      </details>
+
       </details>
 
       {build.errorCode && !stopped && (

@@ -16,6 +16,6 @@ describe('previewFit', () => {
     expect(previewFit(900, 390).scale).toBe(1)
   })
   it('knows the three device widths', () => {
-    expect(DEVICES.map((d) => d.width)).toEqual([390, 820, 1280])
+    expect(DEVICES.map((d) => d.width)).toEqual([375, 768, 1280])
   })
 })

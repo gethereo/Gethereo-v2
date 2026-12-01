@@ -118,7 +118,7 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
         {fit.native || size.h === 0 ? (
           <div className="h-full w-full overflow-hidden bg-white">{frame}</div>
         ) : (
-          <div className="mx-auto h-full overflow-hidden bg-white" style={{ width: Math.round(virtualWidth * fit.scale) }}>
+          <div className="mx-auto h-full overflow-hidden bg-white shadow-xl transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: Math.round(virtualWidth * fit.scale) }}>
             <div style={{ width: virtualWidth, height: Math.ceil(size.h / fit.scale), transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{frame}</div>
           </div>
         )}

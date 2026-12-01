@@ -3,7 +3,7 @@ import { LIMITS } from '../config/limits'
 import type { Models } from '../config/models'
 import type { SandboxFile } from '../sandbox/types'
 import { extractJson, stripNulls, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
-import { filesForPrompt, mentionedPaths, mergeEdit, mergeFiles, relevantFiles } from './files'
+import { editFiles, filesForPrompt, mentionedPaths, mergeEdit, mergeFiles, relevantFiles } from './files'
 import { SAFE_ICONS } from './icons'
 import { IDENTITY, LANGUAGE_RULE } from './identity'
 
@@ -198,8 +198,10 @@ async function editWithRetry(ctx: Ctx, system: string, user: string, current: Sa
 export async function editProject(ctx: Ctx, request: string, current: SandboxFile[]): Promise<SandboxFile[]> {
   const system = `You change an existing React + TypeScript app. ${UNTRUSTED}
 ${RULES}
-${EDIT_FORMAT}`
-  const user = `Change request:\n"""\n${request.slice(0, LIMITS.ai.maxIdeaChars)}\n"""\n\nCurrent project files:\n${filesForPrompt(current, ['src/App.tsx'])}`
+${EDIT_FORMAT}
+For a SMALL change (a text, a number, a colour, one element) answer with ONE or two patches only: change just that text, never rewrite a file and never touch anything else. Keep the answer under about 600 tokens.`
+  const shown = editFiles(current, request)
+  const user = `Change request:\n"""\n${request.slice(0, LIMITS.ai.maxIdeaChars)}\n"""\n\nAll project files (paths): ${current.map((f) => f.path).join(', ')}\n\nFiles shown in full (the ones the request is most likely about; you may change or add any other file by path):\n${filesForPrompt(shown, ['src/App.tsx'])}`
   try {
     return await editWithRetry(ctx, system, user, current, LIMITS.ai.coderMaxOutputTokens)
   } catch (err) {

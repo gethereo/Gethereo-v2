@@ -32,7 +32,9 @@ export const toMessageView = (r: MessageRow): MessageView => ({ id: r.id, role: 
  * changed. A build is only ever PROPOSED here (stored as an action card); the person confirms it with a button
  * that shows the cost, and only that button starts a build.
  */
-async function runTurn(projectId: string, text: string, opening: boolean): Promise<SendResult> {
+export type Extras = { images?: string[]; document?: { name: string; text: string } }
+
+async function runTurn(projectId: string, text: string, opening: boolean, extras: Extras = {}): Promise<SendResult> {
   const { supabase, userId } = await requireUser()
   const env = getEnv()
   const admin = createAdminClient()
@@ -41,6 +43,12 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
 
   for (const bucket of ['chatBurst', 'chatMessage'] as const) {
     const d = await checkRateLimit(supabase, bucket)
+    if (!d.allowed) return { ok: false, code: d.reason === 'limited' ? 'rate_limited' : 'rate_unavailable', retryAfterSeconds: d.retryAfterSeconds }
+  }
+
+  // a picture goes to a vision model, which costs us money, so it has its own, tighter limit
+  if (extras.images?.length) {
+    const d = await checkRateLimit(supabase, 'chatImage')
     if (!d.allowed) return { ok: false, code: d.reason === 'limited' ? 'rate_limited' : 'rate_unavailable', retryAfterSeconds: d.retryAfterSeconds }
   }
 
@@ -78,9 +86,14 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
     lastBuild = describeLastBuild({ kind: b.kind, status: b.status, errorCode: b.error_code, fixRound: b.fix_round, refundedCredits: b.refunded_credits, detail })
   }
 
+  // what is saved: the words, plus a short note about what was attached (the pictures and the document text are not stored)
+  const notes = [extras.images?.length ? `[${extras.images.length} image]` : '', extras.document ? `[${extras.document.name.slice(0, 60)}]` : ''].filter(Boolean).join(' ')
+  const stored = `${message}${notes ? `\n${notes}` : ''}`.slice(0, 3_900)
   let result: Awaited<ReturnType<typeof chatTurn>>
   try {
-    result = await chatTurn(ai.client, ai.models.chat, { idea: p.idea, files, history, message, opening, lastBuild })
+    // only the strong model can see pictures; plain turns stay on the cheap chat model
+    const model = extras.images?.length ? ai.models.architect : ai.models.chat
+    result = await chatTurn(ai.client, model, { idea: p.idea, files, history, message, opening, lastBuild, images: extras.images, document: extras.document })
   } catch (err) {
     const code = err instanceof AiError ? err.code : 'ai_error'
     console.error('chat FAILED', JSON.stringify({ code, detail: safeLog(err instanceof AiError ? (err.detail ?? '') : 'error', 200) }))
@@ -94,7 +107,7 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
         ? { type: 'choices', options: result.turn.options, state: 'pending' }
         : null
   const { data: inserted, error } = await admin.from('messages')
-    .insert(messageRows({ projectId, userId, message, reply: result.turn.reply, action, usage: result.usage }))
+    .insert(messageRows({ projectId, userId, message: stored, reply: result.turn.reply, action, usage: result.usage }))
     .select(MESSAGE_COLUMNS)
   if (error || !inserted) return { ok: false, code: 'ai_failed', detail: 'save_failed' }
   const rows = (inserted as MessageRow[]).map(toMessageView)
@@ -105,9 +118,17 @@ async function runTurn(projectId: string, text: string, opening: boolean): Promi
 
 export const sendMessage = createServerFn({ method: 'POST' })
   .validator((d: unknown) =>
-    z.object({ projectId: z.string().uuid(), text: z.string().trim().min(1).max(LIMITS.ai.chatMaxMessageChars) }).parse(d),
+    z
+      .object({
+        projectId: z.string().uuid(),
+        text: z.string().trim().min(1).max(LIMITS.ai.chatMaxMessageChars),
+        /** Pictures, already shrunk in the browser: JPEG, PNG or WebP data URLs, at most two, each under about 500 KB. */
+        images: z.array(z.string().max(700_000).regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)).max(2).optional(),
+        document: z.object({ name: z.string().trim().min(1).max(120), text: z.string().max(12_000) }).optional(),
+      })
+      .parse(d),
   )
-  .handler(({ data }): Promise<SendResult> => runTurn(data.projectId, data.text, false))
+  .handler(({ data }): Promise<SendResult> => runTurn(data.projectId, data.text, false, { images: data.images, document: data.document }))
 
 /** The assistant's welcome: answers the project idea with a short restatement and two questions. Only on an empty conversation. */
 export const startConversation = createServerFn({ method: 'POST' })

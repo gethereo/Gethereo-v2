@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ProcessMonitor } from '~/components/app/ProcessMonitor'
 import { PromptDock } from '~/components/app/PromptDock'
+import { MAX_IMAGES, readAttachment, type Attachment } from '~/lib/attachments'
 import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { useToast } from '~/components/ui/toast'
@@ -123,16 +124,46 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
     }
   }
 
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [attachError, setAttachError] = useState<string | null>(null)
+  async function onAttach(files: File[]) {
+    setAttachError(null)
+    for (const file of files) {
+      const res = await readAttachment(file)
+      if (!res.ok) {
+        setAttachError(t(`attach.error.${res.code}` as MessageKey))
+        continue
+      }
+      const a = res.attachment
+      let refused = false
+      setAttachments((cur) => {
+        const images = cur.filter((x) => x.kind === 'image').length
+        const docs = cur.filter((x) => x.kind === 'doc').length
+        if ((a.kind === 'image' && images >= MAX_IMAGES) || (a.kind === 'doc' && docs >= 1)) {
+          refused = true
+          return cur
+        }
+        return [...cur, a]
+      })
+      if (refused) setAttachError(t('attach.error.limit'))
+    }
+  }
+
   async function onSend(override?: string) {
-    const value = (override ?? text).trim()
+    const value = (override ?? text).trim() || (override === undefined && attachments.length > 0 ? t('attach.default') : '')
     if (!value || sending) return
     setSending(true)
     setChatError(null)
     try {
-      const res = await sendMessage({ data: { projectId, text: value } })
+      const images = override === undefined ? attachments.filter((a) => a.kind === 'image').map((a) => (a.kind === 'image' ? a.dataUrl : '')) : []
+      const doc = override === undefined ? attachments.find((a) => a.kind === 'doc') : undefined
+      const res = await sendMessage({ data: { projectId, text: value, ...(images.length ? { images } : {}), ...(doc && doc.kind === 'doc' ? { document: { name: doc.name, text: doc.text } } : {}) } })
       if (res.ok) {
         setMsgs((m) => [...m, ...res.messages])
-        if (override === undefined) setText('')
+        if (override === undefined) {
+          setText('')
+          setAttachments([])
+        }
       } else {
         const base = t(`chat.error.${res.code}` as MessageKey)
         setChatError(res.code === 'rate_limited' && res.retryAfterSeconds ? `${base} ${res.retryAfterSeconds} ${t('build.seconds')}` : base)
@@ -339,13 +370,13 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   const older = initial.builds.filter((b) => b.id !== build?.id).sort((a, c) => a.startedAt.localeCompare(c.startedAt)).slice(-7)
 
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label={t(chatMode ? 'chat.title' : isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
+    <section className="flex h-full min-h-0 w-full max-w-full flex-col overflow-x-hidden" aria-label={t(chatMode ? 'chat.title' : isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <h2 className="text-lg font-semibold">{t(chatMode ? 'chat.title' : isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</h2>
         <Badge tone="accent">{t(chatMode ? 'chat.badge' : initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}</Badge>
       </div>
 
-      <div ref={threadRef} className="mt-3 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4">
+      <div ref={threadRef} className="mt-3 flex min-h-0 w-full max-w-full flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-4 pb-4">
         {!initial.dbReady && (
           <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
         )}
@@ -421,6 +452,10 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
           sending={sending}
           error={chatError}
           chips={[t('dock.chip.1'), t('dock.chip.2'), t('dock.chip.3'), t('dock.chip.4')]}
+          attachments={attachments}
+          onAttach={(files) => void onAttach(files)}
+          onRemoveAttachment={(id) => setAttachments((cur) => cur.filter((a) => a.id !== id))}
+          attachError={attachError}
         />
       )}
 

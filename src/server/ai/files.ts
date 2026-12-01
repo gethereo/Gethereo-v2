@@ -62,6 +62,32 @@ export function filesForPrompt(files: SandboxFile[], priority: string[] = []): s
   return out.join('\n')
 }
 
+/**
+ * The files an edit request is about. A small change (a phone number, a title, a colour) touches one or two files, so
+ * only those are shown in full and the rest is listed by path: a fraction of the tokens, and a much faster answer.
+ * Files are ranked by how many words and numbers of the request they contain (and by their names); style words add the
+ * stylesheet. With no match at all the main file and the data file are shown.
+ */
+export function editFiles(files: SandboxFile[], request: string, max = 3): SandboxFile[] {
+  const words = [...new Set((request.toLocaleLowerCase('tr').match(/[\p{L}\p{N}][\p{L}\p{N}+().-]{3,}/gu) ?? []).map((w) => w.replace(/[().,-]+$/, '')))].filter((w) => w.length >= 4)
+  const digits = (request.match(/\d[\d\s().-]{5,}\d/g) ?? []).map((d) => d.replace(/[^\d]/g, ''))
+  const scored = files
+    .filter((x) => isWritablePath(x.path) && !/\.(svg|png|jpe?g)$/i.test(x.path))
+    .map((x) => {
+      const text = x.content.toLocaleLowerCase('tr')
+      const flat = x.content.replace(/[^\d]/g, '')
+      let score = 0
+      for (const w of words) if (text.includes(w) || x.path.toLocaleLowerCase().includes(w)) score++
+      for (const d of digits) if (d.length >= 6 && flat.includes(d)) score += 3
+      return { x, score }
+    })
+  const style = /ren[kg]|color|colour|tema|theme|font|yazı tipi|arka plan|background|gradyan|gradient/i.test(request)
+  const picked = scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, max).map((s) => s.x.path)
+  const want = new Set(picked.length > 0 ? picked : ['src/App.tsx', 'src/lib/data.ts'])
+  if (style) want.add('src/index.css')
+  return files.filter((x) => want.has(x.path))
+}
+
 export const patchSchema = z.object({ path: z.string().min(1).max(LIMITS.output.maxPathLength), search: z.string().min(1).max(4_000), replace: z.string().max(8_000) })
 export const editAnswerSchema = z
   .object({ files: z.array(fileSchema).max(LIMITS.output.maxFiles).optional(), patches: z.array(patchSchema).max(40).optional() })

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft, Download, Rocket, Settings } from 'lucide-react'
+import { ChevronLeft, Download, Rocket, Settings, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { PhoneDialog } from './PhoneDialog'
 import { PublishDialog } from './PublishDialog'
 import { getPublishState, type PublishState } from '~/server/publish'
 import { sitePath } from '~/lib/slug'
@@ -16,6 +17,7 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
   const [open, setOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<Tab>('general')
   const [publishOpen, setPublishOpen] = useState(false)
+  const [phoneOpen, setPhoneOpen] = useState(false)
   const [pub, setPub] = useState<PublishState>({ published: false })
   const refreshPub = useCallback(() => {
     void getPublishState({ data: { projectId: project.id } }).then(setPub).catch(() => setPub({ published: false }))
@@ -49,6 +51,19 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
               <span aria-hidden className="size-1.5 rounded-full bg-success" />
               <span className="hidden max-w-44 truncate sm:inline">{sitePath(pub.slug)}</span>
             </a>
+          )}
+          {pub.published && (
+            <>
+              <button
+                type="button"
+                onClick={() => setPhoneOpen(true)}
+                className="hidden h-9 shrink-0 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex"
+              >
+                <Smartphone aria-hidden className="size-4" />
+                {t('phone.open')}
+              </button>
+              <PhoneDialog open={phoneOpen} onClose={() => setPhoneOpen(false)} url={`${typeof window === 'undefined' ? '' : window.location.origin}${sitePath(pub.slug)}`} />
+            </>
           )}
           <button
             type="button"

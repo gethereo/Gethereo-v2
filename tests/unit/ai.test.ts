@@ -503,3 +503,21 @@ describe('architect and worker', () => {
     expect(calls).toHaveLength(0)
   })
 })
+
+describe('edit context (fast small edits)', () => {
+  const files = [
+    { path: 'src/App.tsx', content: 'export default function App() { return <h1>Hello</h1> }' },
+    { path: 'src/lib/data.ts', content: "export const phone = '0212 555 01 23'" },
+    { path: 'src/components/Footer.tsx', content: 'export const Footer = () => <footer>Iletisim</footer>' },
+    { path: 'src/index.css', content: '@theme { --color-primary: #0af; }' },
+  ]
+  it('shows only the file that holds the number named in the request', async () => {
+    const { editFiles } = await import('../../src/server/ai/files')
+    expect(editFiles(files, 'telefon numarasını 0212 555 01 23 yerine 0216 111 22 33 yap').map((f) => f.path)).toEqual(['src/lib/data.ts'])
+  })
+  it('falls back to the main and data files, and adds the stylesheet for a colour request', async () => {
+    const { editFiles } = await import('../../src/server/ai/files')
+    expect(editFiles(files, 'bir şey değiştir').map((f) => f.path).sort()).toEqual(['src/App.tsx', 'src/lib/data.ts'])
+    expect(editFiles(files, 'ana rengi kırmızı yap').map((f) => f.path)).toContain('src/index.css')
+  })
+})

@@ -153,3 +153,17 @@ describe('one turn to a build', () => {
     expect(p).not.toContain('at most two short questions')
   })
 })
+
+describe('attachments in a chat turn', () => {
+  it('sends pictures as image parts after the text, and names a document as data', async () => {
+    const calls: unknown[] = []
+    const ai = { chat: async (req: unknown) => { calls.push(req); return { text: JSON.stringify({ intent: 'chat', reply: 'ok' }), usage: { promptTokens: 1, completionTokens: 1, costUsd: 0 } } } }
+    await chatTurn(ai as never, 'vision/m', { idea: 'x', files: null, history: [], message: 'look', images: ['data:image/jpeg;base64,AAAA'], document: { name: 'menu.pdf', text: 'Pizza 100' } })
+    const user = (calls[0] as { messages: { content: unknown }[] }).messages[1]!.content as { type: string; text?: string }[]
+    expect(Array.isArray(user)).toBe(true)
+    expect(user[0]!.type).toBe('text')
+    expect(user[0]!.text).toContain('menu.pdf')
+    expect(user[0]!.text).toContain('DATA')
+    expect(user[1]!.type).toBe('image_url')
+  })
+})
