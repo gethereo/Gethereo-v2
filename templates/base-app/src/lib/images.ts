@@ -17,6 +17,10 @@ export type PhotoCategory =
   | 'music'
   | 'nature'
   | 'interior'
+  | 'shoes'
+  | 'culture'
+  | 'pets'
+  | 'logistics'
 
 const IDS: Record<PhotoCategory, readonly string[]> = {
   cars: ['photo-1494976388531-d1058494cdd8', 'photo-1503376780353-7e6692767b70', 'photo-1555215695-3004980ad54e', 'photo-1542362567-b07e54358753', 'photo-1583121274602-3e2820c69888', 'photo-1492144534655-ae79c964c9d7'],
@@ -34,6 +38,10 @@ const IDS: Record<PhotoCategory, readonly string[]> = {
   music: ['photo-1511671782779-c97d3d27a1d4', 'photo-1493225457124-a3eb161ffa5f', 'photo-1470225620780-dba8ba36b745'],
   nature: ['photo-1441974231531-c6227db76b6e', 'photo-1470071459604-3b5ec3a7fe05', 'photo-1501785888041-af3ef285b470'],
   interior: ['photo-1586023492125-27b2c045efd7', 'photo-1618221195710-dd6b41faaea6', 'photo-1555041469-a586c61ea9bc', 'photo-1493663284031-b7e3aefcae8e'],
+  shoes: ['photo-1542291026-7eec264c27ff', 'photo-1549298916-b41d501d3772', 'photo-1460353581641-37baddab0fa2', 'photo-1595950653106-6c9ebd614d3a', 'photo-1600185365926-3a2ce3cdb9eb', 'photo-1608231387042-66d1773070a5', 'photo-1525966222134-fcfa99b8ae77', 'photo-1606107557195-0e29a4b5b4aa'],
+  culture: ['photo-1641128324972-af3212f0f6bd', 'photo-1507608616759-54f48f0af0ee', 'photo-1524231757912-21f4fe3a7200', 'photo-1541432901042-2d8bd64b4a9b', 'photo-1527838832700-5059252407fa', 'photo-1589561454226-796a8aa89b05', 'photo-1467269204594-9661b134dd2b', 'photo-1513326738677-b964603b136d'],
+  pets: ['photo-1628009368231-7bb7cfcb0def', 'photo-1587300003388-59208cc962cb', 'photo-1548199973-03cce0bbc87b', 'photo-1583511655857-d19b40a7a54e', 'photo-1514888286974-6c03e2ca1dba', 'photo-1450778869180-41d0601e046e', 'photo-1576201836106-db1758fd1c97', 'photo-1543466835-00a7907e9de1'],
+  logistics: ['photo-1586528116311-ad8dd3c8310d', 'photo-1601584115197-04ecc0da31d7', 'photo-1553413077-190dd305871c', 'photo-1519003722824-194d4455a60c', 'photo-1580674285054-bed31e145f59', 'photo-1566576721346-d4a3b4eaeb55', 'photo-1578575437130-527eed3abbec', 'photo-1494412574643-ff11b0a5c1c3'],
 }
 
 /** A ready-to-use image address. The index wraps around, so photo('cars', 7) is always valid. */
