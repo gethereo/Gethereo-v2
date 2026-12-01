@@ -531,3 +531,37 @@ describe('small edits get the short rules', () => {
     expect(isSmallEdit('x'.repeat(300))).toBe(false)
   })
 })
+
+describe('a big idea whose answer is cut off keeps the finished files', () => {
+  it('reads the complete files out of a cut-off answer, even with quotes and newlines inside', async () => {
+    const { completeFilesFromPartial } = await import('../../src/server/ai/files')
+    const partial = '{"files": [{"path":"src/lib/data.ts","content":"export const a = \\"x\\\\n\\"\\nexport const b = 1"},{"path":"src/App.tsx","content":"export default function App() { return <di'
+    const got = completeFilesFromPartial(partial)
+    expect(got.map((f) => f.path)).toEqual(['src/lib/data.ts'])
+    expect(got[0]!.content).toContain('export const b = 1')
+    expect(completeFilesFromPartial('not json at all')).toEqual([])
+  })
+  it('asks only for the missing files and joins the two answers', async () => {
+    const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/lib/data.ts', purpose: 'data' }, { path: 'src/App.tsx', purpose: 'main' }] }
+    const partial = '{"files": [{"path":"src/lib/data.ts","content":"export const items = [1, 2, 3]"},{"path":"src/App.tsx","content":"export default fun'
+    const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 100, completionTokens: 16000, costUsd: 0.2 }, partial)
+    const { ctx: c, calls } = ctx([cut, filesJson({ 'src/App.tsx': "import { items } from './lib/data'\nexport default function App() { return <p>{items.length}</p> }" })])
+    const out = await writeProject(c, spec, 'x', starter)
+    expect(calls).toHaveLength(2)
+    const second = calls[1]?.messages[1]?.content as string
+    expect(second).toContain('already written')
+    expect(second).toContain('export const items')
+    expect(second).toContain('Write ONLY the missing files now: src/App.tsx')
+    expect(out.find((f) => f.path === 'src/lib/data.ts')?.content).toContain('items')
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toContain('items.length')
+    expect(c.meter.totalTokens).toBeGreaterThanOrEqual(16100)
+  })
+  it('stops instead of paying again when a pass brings nothing new', async () => {
+    const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/lib/data.ts', purpose: 'data' }, { path: 'src/App.tsx', purpose: 'main' }] }
+    const first = '{"files": [{"path":"src/lib/data.ts","content":"export const a = 1"},{"path":"src/App.tsx","content":"export de'
+    const cutAgain = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 10, completionTokens: 16000, costUsd: 0.2 }, '{"files": [{"path":"src/App.tsx","content":"export de')
+    const { ctx: c, calls } = ctx([new AiError('ai_truncated', undefined, 'cut', { promptTokens: 10, completionTokens: 16000, costUsd: 0.2 }, first), cutAgain])
+    await expect(writeProject(c, spec, 'x', starter)).rejects.toMatchObject({ code: 'ai_truncated' })
+    expect(calls).toHaveLength(2)
+  })
+})

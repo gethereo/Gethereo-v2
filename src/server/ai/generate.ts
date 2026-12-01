@@ -3,7 +3,7 @@ import { LIMITS } from '../config/limits'
 import type { Models } from '../config/models'
 import type { SandboxFile } from '../sandbox/types'
 import { extractJson, stripNulls, AiError, type OpenRouter, type Usage, UsageMeter } from './openrouter'
-import { editFiles, filesForPrompt, mentionedPaths, mergeEdit, mergeFiles, relevantFiles } from './files'
+import { completeFilesFromPartial, filesAnswerSchema, isWritablePath, editFiles, filesForPrompt, mentionedPaths, mergeEdit, mergeFiles, relevantFiles } from './files'
 import { SAFE_ICONS } from './icons'
 import { IDENTITY, LANGUAGE_RULE } from './identity'
 
@@ -132,7 +132,7 @@ Answer with ONE compact JSON object and nothing else. Keep every string short (u
  "interactions": [up to 8 short lines, each \"control -> what it does -> callback prop passed from parent to child\", for example \"Book button -> opens BookingModal -> onOpenModal(carId) from App to CarCard\"; every button, tab, filter and form of the app appears here],
  "database": true only if the app stores or lists user data, otherwise false,
  "files": [{"path": "src/...", "purpose": up to 8 words}]}
-Plan a LEAN first build with only the files this app really needs: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more: App, src/lib/data.ts and at most two main components (ui.tsx already exists, do not plan it). A simple page needs fewer than a data-heavy tool. No extra files. Do not plan one file per small piece. Every button, tab, filter and form must do something real: name the state that changes and the callback prop that the parent passes to the child, so no screen is left unreachable. Details and extra screens are added in later rounds. All under src/. Use exactly these paths for shared code: src/lib/data.ts for data and sample content, src/types.ts for shared types (only when needed). Do not force the idea into a fixed category: whatever the person wants (a logistics tracker, a vet clinic tool, a music production helper, a neighbourhood club) the app takes on the spirit, terms and flows of that field, and its typography fits the work (mono and tabular clarity for a technical tool, bold display type for a creative one, high contrast and order for a corporate one). Choose a premium look that fits THIS idea and its audience: light or dark mode and a palette that belong to the field (not a default dark slate page), and a distinct personality.`
+Plan a LEAN first build with only the files this app really needs: ${LIMITS.ai.minPlannedFiles} to ${LIMITS.ai.maxPlannedFiles} core files, never more: App, src/lib/data.ts and at most two main components (ui.tsx already exists, do not plan it). A simple page needs fewer than a data-heavy tool. No extra files. Do not plan one file per small piece. Every button, tab, filter and form must do something real: name the state that changes and the callback prop that the parent passes to the child, so no screen is left unreachable. Details and extra screens are added in later rounds. All under src/. Use exactly these paths for shared code: src/lib/data.ts for data and sample content, src/types.ts for shared types (only when needed). If the idea is as big as a known large platform (a marketplace, a social network, a bank), plan only its core MVP flow: the few views that carry the main idea (3 to 5), never the whole product. Do not force the idea into a fixed category: whatever the person wants (a logistics tracker, a vet clinic tool, a music production helper, a neighbourhood club) the app takes on the spirit, terms and flows of that field, and its typography fits the work (mono and tabular clarity for a technical tool, bold display type for a creative one, high contrast and order for a corporate one). Choose a premium look that fits THIS idea and its audience: light or dark mode and a palette that belong to the field (not a default dark slate page), and a distinct personality.`
   let data: unknown
   try {
     data = (await call(ctx, ctx.models.architect, system, `App idea:\n"""\n${idea.slice(0, LIMITS.ai.maxIdeaChars)}\n"""`, LIMITS.ai.architectMaxOutputTokens)).data
@@ -167,13 +167,48 @@ Your answer has a hard length limit and a cut-off answer is a failed build. HARD
     if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
     return merged.files
   }
+  /**
+   * A big idea can need more than one answer can hold. When an answer is cut off, the files that were already complete
+   * in it are KEPT and the writer is asked only for the files that are still missing, up to three passes in all.
+   */
+  const continueWriting = async (partialText: string): Promise<SandboxFile[] | null> => {
+    const have = new Map(completeFilesFromPartial(partialText).map((f) => [f.path, f]))
+    if (have.size === 0) return null
+    for (let pass = 0; pass < 3; pass++) {
+      const wanted = [...new Set([...spec.files.map((f) => f.path), 'src/App.tsx'])]
+      const missing = wanted.filter((p) => !have.has(p))
+      if (missing.length === 0) {
+        const merged = mergeFiles(starter, { files: [...have.values()] })
+        if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
+        return merged.files
+      }
+      const note = `The first answer was cut off. These files are already written and final (import from them, do not rewrite them):\n${filesForPrompt([...have.values()])}\nWrite ONLY the missing files now: ${missing.join(', ')}. Keep them compact${missing.includes('src/App.tsx') ? ' and write src/App.tsx last' : ''}.`
+      try {
+        const { data } = await call(ctx, ctx.models.builder, system, user(spec, note), LIMITS.ai.coderMaxOutputTokens)
+        const more = filesAnswerSchema.safeParse(data)
+        if (!more.success || more.data.files.some((f) => !isWritablePath(f.path))) throw new AiError('ai_bad_output', undefined, 'files rejected: bad_shape')
+        for (const f of more.data.files) have.set(f.path, f)
+      } catch (err) {
+        if (!(err instanceof AiError && err.code === 'ai_truncated' && err.partial)) throw err
+        const before = have.size
+        for (const f of completeFilesFromPartial(err.partial)) have.set(f.path, f)
+        if (have.size === before) throw err // no progress: stop instead of paying for the same cut again
+      }
+    }
+    return null
+  }
   try {
     return await attempt(spec)
   } catch (err) {
-    // A cut-off or malformed answer gets ONE more try with a smaller job: the first three planned files, kept short.
-    const retryable = err instanceof AiError && (err.code === 'ai_truncated' || err.code === 'ai_bad_output')
+    const truncated = err instanceof AiError && err.code === 'ai_truncated'
+    const retryable = err instanceof AiError && (truncated || err.code === 'ai_bad_output')
     if (!retryable) throw withStage('write', ctx.models.builder, LIMITS.ai.coderMaxOutputTokens, err)
     try {
+      if (truncated && err.partial) {
+        const kept = await continueWriting(err.partial)
+        if (kept) return kept
+      }
+      // nothing usable survived the cut (or the answer was malformed): one more try with a smaller job
       const smaller: Spec = { ...spec, files: spec.files.slice(0, LIMITS.ai.minPlannedFiles) }
       return await attempt(smaller, 'IMPORTANT: your previous answer was cut off or unusable. Write a SMALLER version now: only the files in this plan, as short as possible, but a complete working app.')
     } catch (second) {

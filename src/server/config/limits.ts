@@ -73,8 +73,8 @@ export const LIMITS = {
     coderMaxOutputTokens: 16_000,
     fixerMaxOutputTokens: 12_000,
     /** Prompt + answer tokens, all calls of one build together. */
-    maxTotalTokensPerBuild: 90_000,
-    maxModelUsdPerBuild: 0.5,
+    maxTotalTokensPerBuild: 150_000,
+    maxModelUsdPerBuild: 0.8,
     /** The first build is a lean core (App, main components, style and data); details come in later rounds. */
     maxPlannedFiles: 4,
     minPlannedFiles: 2,

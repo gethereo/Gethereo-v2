@@ -148,3 +148,40 @@ export function relevantFiles(files: SandboxFile[], report: string, always: stri
   for (const p of add) wanted.add(p)
   return files.filter((f) => wanted.has(f.path))
 }
+
+/**
+ * The files that are COMPLETE in a cut-off {"files": [{"path": ..., "content": ...}, ...]} answer. The answer stops in
+ * the middle of one file; everything before it is a finished file and is kept instead of thrown away.
+ */
+export function completeFilesFromPartial(text: string): SandboxFile[] {
+  const start = text.indexOf('"files"')
+  const open = start === -1 ? -1 : text.indexOf('[', start)
+  if (open === -1) return []
+  const out: SandboxFile[] = []
+  let i = open + 1
+  while (i < text.length) {
+    while (i < text.length && /[\s,]/.test(text[i]!)) i++
+    if (text[i] !== '{') break
+    let depth = 0
+    let inString = false
+    let j = i
+    for (; j < text.length; j++) {
+      const ch = text[j]!
+      if (inString) {
+        if (ch === '\\') j++
+        else if (ch === '"') inString = false
+      } else if (ch === '"') inString = true
+      else if (ch === '{') depth++
+      else if (ch === '}' && --depth === 0) break
+    }
+    if (depth !== 0 || j >= text.length) break // the file that was being written when the answer was cut
+    try {
+      const o = JSON.parse(text.slice(i, j + 1)) as { path?: unknown; content?: unknown }
+      if (typeof o.path === 'string' && typeof o.content === 'string' && isWritablePath(o.path)) out.push({ path: o.path, content: o.content })
+    } catch {
+      break
+    }
+    i = j + 1
+  }
+  return out
+}
