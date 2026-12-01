@@ -521,3 +521,13 @@ describe('edit context (fast small edits)', () => {
     expect(editFiles(files, 'ana rengi kırmızı yap').map((f) => f.path)).toContain('src/index.css')
   })
 })
+
+describe('small edits get the short rules', () => {
+  it('tells a one-line change from a bigger one', async () => {
+    const { isSmallEdit } = await import('../../src/server/ai/generate')
+    expect(isSmallEdit('Telefon numarasını 0532 111 22 33 yap')).toBe(true)
+    expect(isSmallEdit('Başlığı değiştir: Hoş geldiniz')).toBe(true)
+    expect(isSmallEdit('Yeni bir fiyatlandırma bölümü ekle')).toBe(false)
+    expect(isSmallEdit('x'.repeat(300))).toBe(false)
+  })
+})

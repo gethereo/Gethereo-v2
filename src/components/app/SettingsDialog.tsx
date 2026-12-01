@@ -46,6 +46,7 @@ export function SettingsDialog({ open, onClose, project, startTab }: { open: boo
       </div>
       <div id="settings-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'general' && <General project={project} onClose={onClose} />}
+        <LegalLinks />
         {tab === 'github' && <GithubPanel projectId={project.id} projectName={project.name} hasVersion={Boolean(project.versionId)} />}
         {tab === 'supabase' && <SupabasePanel projectId={project.id} />}
         {tab === 'env' && <EnvPanel projectId={project.id} />}
@@ -53,6 +54,16 @@ export function SettingsDialog({ open, onClose, project, startTab }: { open: boo
         {tab === 'export' && <ExportTab project={project} />}
       </div>
     </Dialog>
+  )
+}
+
+function LegalLinks() {
+  const t = useT()
+  return (
+    <p className="mt-6 flex gap-4 border-t pt-4 text-xs text-muted-foreground">
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-foreground hover:underline">{t('legal.privacy')}</a>
+      <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-foreground hover:underline">{t('legal.terms')}</a>
+    </p>
   )
 }
 

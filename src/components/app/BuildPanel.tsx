@@ -1,5 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { ArrowDown } from 'lucide-react'
+import { CopyButton } from '~/components/app/CopyButton'
 import { ProcessMonitor } from '~/components/app/ProcessMonitor'
 import { PromptDock } from '~/components/app/PromptDock'
 import { MAX_IMAGES, readAttachment, type Attachment } from '~/lib/attachments'
@@ -52,9 +54,14 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   const [sending, setSending] = useState(false)
   const [chatError, setChatError] = useState<string | null>(null)
   const threadRef = useRef<HTMLDivElement>(null)
+  const stick = useRef(true) // the person is at the bottom of the thread: new things scroll into view
+  const [showJump, setShowJump] = useState(false)
+  const [stoppedId, setStoppedId] = useState<string | null>(null)
+  const turn = useRef(0)
+  const pending = useRef<{ id: string; override: string | undefined; value: string; files: Attachment[] } | null>(null)
   const notify = useToast()
 
-  const active = build ? !isFinalStatus(build.status) : false
+  const active = build ? !isFinalStatus(build.status) && stoppedId !== build.id : false
   const eventCount = events.length
   const buildId = build?.id
   const status = build?.status
@@ -94,10 +101,27 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   }, [buildId, active, status, router])
 
   // Keep the newest message in view, like a conversation.
+  // ... unless the person scrolled up to read: then they are never pulled down, and a chip offers the way back.
   useEffect(() => {
     const el = threadRef.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    if (!el) return
+    if (stick.current) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    else setShowJump(true)
   }, [build?.id, build?.status, eventCount, msgs.length, sending])
+
+  function onThreadScroll() {
+    const el = threadRef.current
+    if (!el) return
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+    stick.current = atBottom
+    if (atBottom) setShowJump(false)
+  }
+  function jumpToBottom() {
+    const el = threadRef.current
+    stick.current = true
+    setShowJump(false)
+    el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }
 
   async function onStart(change?: string, messageId?: string) {
     setStarting(true)
@@ -152,9 +176,12 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   async function onSend(override?: string) {
     const value = (override ?? text).trim() || (override === undefined && attachments.length > 0 ? t('attach.default') : '')
     if (!value || sending) return
+    stick.current = true
+    const myTurn = ++turn.current
     // the message appears at once and the field is empty and ready again: nothing waits for the answer
     const temp: MessageView = { id: `tmp-${Date.now()}`, role: 'user', content: value, createdAt: new Date().toISOString(), action: null }
     const sentAttachments = attachments
+    pending.current = { id: temp.id, override, value, files: sentAttachments }
     setMsgs((m) => [...m, temp])
     if (override === undefined) {
       setText('')
@@ -166,6 +193,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
       const images = override === undefined ? sentAttachments.filter((a) => a.kind === 'image').map((a) => (a.kind === 'image' ? a.dataUrl : '')) : []
       const doc = override === undefined ? sentAttachments.find((a) => a.kind === 'doc') : undefined
       const res = await sendMessage({ data: { projectId, text: value, ...(images.length ? { images } : {}), ...(doc && doc.kind === 'doc' ? { document: { name: doc.name, text: doc.text } } : {}) } })
+      if (turn.current !== myTurn) return // cancelled meanwhile: the screen is already idle, the late answer is ignored
       if (res.ok) {
         setMsgs((m) => [...m.filter((x) => x.id !== temp.id), ...res.messages])
       } else {
@@ -174,11 +202,25 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
         giveBack(temp.id, override, value, sentAttachments)
       }
     } catch {
+      if (turn.current !== myTurn) return
       setChatError(t('chat.error.ai_failed'))
       giveBack(temp.id, override, value, sentAttachments)
     } finally {
-      setSending(false)
+      if (turn.current === myTurn) {
+        setSending(false)
+        pending.current = null
+      }
     }
+  }
+
+  /** "Stop" while the assistant is thinking: the screen is idle again at once and the words go back into the field. */
+  function onCancelSend() {
+    const p = pending.current
+    if (!p) return
+    turn.current += 1
+    pending.current = null
+    setSending(false)
+    giveBack(p.id, p.override, p.value, p.files)
   }
 
   /** The message did not go through: take it off the screen and put the words (and files) back in the field. */
@@ -237,8 +279,31 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
     if (!buildId) return
     setStopping(true)
     try {
-      await stopBuild({ data: { id: buildId } })
+      const res = await stopBuild({ data: { id: buildId } })
+      if (!res.ok) return
+      // The screen goes idle at once and stops polling. The server finishes the stop (and the refund) on its own:
+      // one push now, one check a little later.
+      setStoppedId(buildId)
+      setBuild((b) => (b && !isFinalStatus(b.status) ? { ...b, status: 'stopped' } : b))
+      const sync = async (push: boolean) => {
+        try {
+          if (push) await advanceProjectBuild({ data: { id: buildId } })
+          const live = await getBuildLive({ data: { id: buildId } })
+          if (live) {
+            setBuild(isFinalStatus(live.build.status) ? live.build : { ...live.build, status: 'stopped' })
+            setEvents(live.events)
+            setBalance(live.balance)
+          }
+          void router.invalidate()
+        } catch {
+          /* the watchdog finishes it anyway */
+        }
+      }
+      void sync(true)
+      window.setTimeout(() => void sync(false), 15_000)
     } catch {
+      /* nothing stopped: the build card stays as it is */
+    } finally {
       setStopping(false)
     }
   }
@@ -371,7 +436,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
             m.role === 'user' ? (
               <UserBubble>{m.content}</UserBubble>
             ) : (
-              <Assistant>
+              <Assistant copyText={m.content}>
                 <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
                 {actionCard(m)}
               </Assistant>
@@ -391,7 +456,8 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
         <Badge tone="accent">{t(chatMode ? 'chat.badge' : initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}</Badge>
       </div>
 
-      <div ref={threadRef} className="mt-3 flex min-h-0 w-full max-w-full flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-4 pb-4">
+      <div ref={threadRef} onScroll={onThreadScroll}
+        className="mt-3 flex min-h-0 w-full max-w-full flex-1 flex-col gap-4 overflow-y-auto overflow-x-hidden px-4 pb-4">
         {!initial.dbReady && (
           <p role="status" className="rounded-md bg-warning-subtle p-3 text-sm text-warning">{t('build.dbpending')}</p>
         )}
@@ -457,6 +523,16 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
             <Assistant>{latestInner}</Assistant>
           </div>
         )}
+        {showJump && (
+          <button
+            type="button"
+            onClick={jumpToBottom}
+            className="sticky bottom-2 z-10 mx-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-white/10 bg-card/90 px-3 text-xs text-foreground shadow-lg backdrop-blur hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowDown aria-hidden className="size-3.5" />
+            {t('chat.jump')}
+          </button>
+        )}
       </div>
 
       {chatMode && initial.dbReady && (
@@ -468,6 +544,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
           error={chatError}
           chips={[t('dock.chip.1'), t('dock.chip.2'), t('dock.chip.3'), t('dock.chip.4')]}
           attachments={attachments}
+          onCancel={onCancelSend}
           onAttach={(files) => void onAttach(files)}
           onRemoveAttachment={(id) => setAttachments((cur) => cur.filter((a) => a.id !== id))}
           attachError={attachError}
@@ -526,6 +603,16 @@ function UserBubble({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Assistant({ children }: { children: React.ReactNode }) {
-  return <div className="max-w-full rounded-lg rounded-bl-sm border bg-card p-3">{children}</div>
+function Assistant({ children, copyText }: { children: React.ReactNode; copyText?: string }) {
+  return (
+    <div className="group relative max-w-full rounded-lg rounded-bl-sm border bg-card p-3">
+      {children}
+      {copyText && (
+        // on a computer it appears on hover; on a phone it is always there, but quiet
+        <div className="mt-1 flex justify-end [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-1 [@media(hover:hover)]:right-1 [@media(hover:hover)]:mt-0">
+          <CopyButton text={copyText} className="opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />
+        </div>
+      )}
+    </div>
+  )
 }

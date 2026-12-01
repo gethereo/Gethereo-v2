@@ -29,6 +29,8 @@ export const Route = createRootRoute({
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
         { name: 'apple-mobile-web-app-title', content: 'Gethereo' },
       ],
+      // the colour of the first paint: no white flash before the stylesheet arrives (also the colour behind the iOS status bar)
+      styles: [{ children: 'html,body{background:#090A0F}' }],
       links: [
         { rel: 'stylesheet', href: appCss },
         { rel: 'manifest', href: '/manifest.webmanifest' },
@@ -45,7 +47,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   const { locale } = Route.useRouteContext()
   return (
-    <html lang={locale} data-theme="dark">
+    <html lang={locale} data-theme="dark" style={{ backgroundColor: '#090A0F' }}>
       <head>
         <HeadContent />
       </head>

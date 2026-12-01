@@ -193,7 +193,13 @@ export const advanceProjectBuild = createServerFn({ method: 'POST' })
     if (!own) return { state: 'idle' }
     const admin = createAdminClient()
     if (!admin) return { state: 'idle' }
-    const result = await advanceBuild(buildAdvanceDeps(getEnv(), admin), data.id)
+    const deps = buildAdvanceDeps(getEnv(), admin)
+    let result = await advanceBuild(deps, data.id)
+    // The checks are quick (they run in this same process), so they follow each other in ONE call instead of waiting
+    // for the next poll: a small edit no longer pays 2.5 seconds per check step. Model calls keep their own calls.
+    for (let i = 0; i < 8 && result.state === 'progress' && (result.status === 'building' || result.status === 'checking'); i++) {
+      result = await advanceBuild(deps, data.id)
+    }
     return { state: result.state }
   })
 

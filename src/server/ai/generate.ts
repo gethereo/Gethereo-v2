@@ -196,10 +196,17 @@ async function editWithRetry(ctx: Ctx, system: string, user: string, current: Sa
   return second.files
 }
 
+/** A small change (a text, a number, a colour, one element): it gets the short rules, not the whole design handbook. */
+export function isSmallEdit(request: string): boolean {
+  return request.trim().length <= 240 && !/\b(ekle|ekleyelim|yeni|bölüm|sayfa|özellik|tasarla|baştan|add|new|section|page|feature|redesign|rewrite)\b/i.test(request)
+}
+
+const SMALL_RULES = `Rules: React 19, TypeScript strict, Tailwind v4, only the packages react, react-dom, @supabase/supabase-js and lucide-react. Keep every import valid and every used name imported. No secrets, no eval, no dead buttons or empty handlers, no href="#". Keep the existing design and structure: change only what was asked.`
+
 /** Changes an existing project according to a request (edit flow). The worker only; the architect is never asked. */
 export async function editProject(ctx: Ctx, request: string, current: SandboxFile[]): Promise<SandboxFile[]> {
   const system = `You change an existing React + TypeScript app. ${UNTRUSTED}
-${RULES}
+${isSmallEdit(request) ? SMALL_RULES : RULES}
 ${EDIT_FORMAT}
 For a SMALL change (a text, a number, a colour, one element) answer with ONE or two patches only: change just that text, never rewrite a file and never touch anything else. Keep the answer under about 600 tokens.`
   const shown = editFiles(current, request)

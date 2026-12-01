@@ -16,10 +16,12 @@ type Props = {
   onAttach?: (files: File[]) => void
   onRemoveAttachment?: (id: string) => void
   attachError?: string | null
+  /** While the assistant is thinking the send button becomes "stop". */
+  onCancel?: () => void
 }
 
 /** Floating prompt dock: quick chips above, a translucent capsule with an auto-growing field, mic and send. */
-export function PromptDock({ value, onChange, onSend, sending, error, chips, attachments = [], onAttach, onRemoveAttachment, attachError }: Props) {
+export function PromptDock({ value, onChange, onSend, sending, error, chips, attachments = [], onAttach, onRemoveAttachment, attachError, onCancel }: Props) {
   const t = useT()
   const locale = useLocale()
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -171,17 +173,29 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
             {listening ? <Square aria-hidden className="size-4 fill-current" /> : <Mic aria-hidden className="size-5" />}
           </button>
         )}
+        {sending && onCancel ? (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            aria-label={t('chat.stop')}
+            onClick={onCancel}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-secondary text-foreground transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Square aria-hidden className="size-4 fill-current" />
+          </button>
+        ) : (
         <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()}
-          aria-label={t('chat.send')}
-          aria-busy={sending}
-          disabled={sending || empty}
-          onClick={onSend}
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 border-t-white/25 bg-btn text-white transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
-        >
-          <ArrowUp aria-hidden className="size-5" />
-        </button>
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            aria-label={t('chat.send')}
+            aria-busy={sending}
+            disabled={sending || empty}
+            onClick={onSend}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 border-t-white/25 bg-btn text-white transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+          >
+            <ArrowUp aria-hidden className="size-5" />
+          </button>
+        )}
       </div>
       <p className="mt-1.5 text-center text-[11px] text-muted-foreground">{t('chat.free')}</p>
     </div>

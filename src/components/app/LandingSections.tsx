@@ -132,6 +132,8 @@ export function SiteFooter({ signedIn }: { signedIn: boolean }) {
         <p className="text-xs text-muted-foreground">{t('footer.note')}</p>
         <nav aria-label="Footer" className="flex items-center gap-5 text-sm text-muted-foreground">
           <Link to="/pricing" className="hover:text-foreground">{t('land.footer.pricing')}</Link>
+          <Link to="/privacy" className="hover:text-foreground">{t('legal.privacy')}</Link>
+          <Link to="/terms" className="hover:text-foreground">{t('legal.terms')}</Link>
           {!signedIn && <Link to="/login" className="hover:text-foreground">{t('land.footer.login')}</Link>}
           <LanguageSwitch />
         </nav>

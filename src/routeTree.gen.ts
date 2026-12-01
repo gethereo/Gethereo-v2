@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CreditsRouteImport } from './routes/credits'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminSandboxRouteImport } from './routes/admin/sandbox'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as PreviewIdRouteImport } from './routes/preview.$id'
@@ -39,6 +41,16 @@ const LoginRoute = LoginRouteImport.update({
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSandboxRoute = AdminSandboxRouteImport.update({
@@ -82,6 +94,8 @@ export interface FileRoutesByFullPath {
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
@@ -95,6 +109,8 @@ export interface FileRoutesByTo {
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
@@ -109,6 +125,8 @@ export interface FileRoutesById {
   '/credits': typeof CreditsRoute
   '/login': typeof LoginRoute
   '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
   '/admin/sandbox': typeof AdminSandboxRoute
   '/api/health': typeof ApiHealthRoute
   '/preview/$id': typeof PreviewIdRoute
@@ -124,6 +142,8 @@ export interface FileRouteTypes {
     | '/credits'
     | '/login'
     | '/pricing'
+    | '/privacy'
+    | '/terms'
     | '/admin/sandbox'
     | '/api/health'
     | '/preview/$id'
@@ -137,6 +157,8 @@ export interface FileRouteTypes {
     | '/credits'
     | '/login'
     | '/pricing'
+    | '/privacy'
+    | '/terms'
     | '/admin/sandbox'
     | '/api/health'
     | '/preview/$id'
@@ -150,6 +172,8 @@ export interface FileRouteTypes {
     | '/credits'
     | '/login'
     | '/pricing'
+    | '/privacy'
+    | '/terms'
     | '/admin/sandbox'
     | '/api/health'
     | '/preview/$id'
@@ -164,6 +188,8 @@ export interface RootRouteChildren {
   CreditsRoute: typeof CreditsRoute
   LoginRoute: typeof LoginRoute
   PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
   AdminSandboxRoute: typeof AdminSandboxRoute
   ApiHealthRoute: typeof ApiHealthRoute
   PreviewIdRoute: typeof PreviewIdRoute
@@ -201,6 +227,20 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/sandbox': {
@@ -260,6 +300,8 @@ const rootRouteChildren: RootRouteChildren = {
   CreditsRoute: CreditsRoute,
   LoginRoute: LoginRoute,
   PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
   AdminSandboxRoute: AdminSandboxRoute,
   ApiHealthRoute: ApiHealthRoute,
   PreviewIdRoute: PreviewIdRoute,

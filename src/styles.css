@@ -85,6 +85,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
+  html { background: #090A0F; }
   html, body { overflow-x: clip; overscroll-behavior: none; }
   /* iOS Safari zooms into any field under 16px: every field is 16px on phones */
   input, textarea, select { font-size: max(16px, 1em); }

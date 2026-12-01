@@ -554,5 +554,11 @@
   "attach.error.limit": "En fazla 2 görsel ve 1 belge ekleyebilirsin.",
   "monitor.screen.one": "görünüm",
   "monitor.file.one": "dosya",
-  "share.whatsapp": "WhatsApp'ta paylaş"
+  "share.whatsapp": "WhatsApp'ta paylaş",
+  "chat.copy": "Kopyala",
+  "chat.copied": "Kopyalandı",
+  "chat.jump": "En aşağı in",
+  "chat.stop": "Durdur",
+  "legal.privacy": "Gizlilik",
+  "legal.terms": "Şartlar"
 }

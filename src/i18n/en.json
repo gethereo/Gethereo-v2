@@ -554,5 +554,11 @@
   "attach.error.limit": "You can attach up to 2 images and 1 document.",
   "monitor.screen.one": "view",
   "monitor.file.one": "file",
-  "share.whatsapp": "Share on WhatsApp"
+  "share.whatsapp": "Share on WhatsApp",
+  "chat.copy": "Copy",
+  "chat.copied": "Copied",
+  "chat.jump": "Jump to latest",
+  "chat.stop": "Stop",
+  "legal.privacy": "Privacy",
+  "legal.terms": "Terms"
 }
