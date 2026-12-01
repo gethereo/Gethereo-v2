@@ -101,6 +101,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
           <button
             key={c}
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               onChange(appendDictation(value, c))
               ref.current?.focus()
@@ -127,6 +128,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
             />
             <button
               type="button"
+              onMouseDown={(e) => e.preventDefault()}
               aria-label={t('attach.add')}
               title={t('attach.hint')}
               onClick={() => fileInput.current?.click()}
@@ -157,6 +159,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
         {micOk && (
           <button
             type="button"
+            onMouseDown={(e) => e.preventDefault()}
             onClick={toggleMic}
             aria-pressed={listening}
             aria-label={listening ? t('dock.mic.stop') : t('dock.mic.start')}
@@ -170,6 +173,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
         )}
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           aria-label={t('chat.send')}
           aria-busy={sending}
           disabled={sending || empty}
