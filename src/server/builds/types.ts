@@ -35,6 +35,8 @@ export interface SettleArgs {
 export interface JobStore {
   /** Takes the build for a short time. Null when it is finished, missing, or another worker holds it. */
   claim(buildId: string, leaseSeconds: number): Promise<BuildRecord | null>
+  /** Holds the build for longer: called just before a slow model call, so a quick check step never blocks a takeover for minutes. */
+  extendLease(buildId: string, leaseSeconds: number): Promise<void>
   /** Saves progress. `release` gives the build back so the next call can take it. */
   update(
     buildId: string,

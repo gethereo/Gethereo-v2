@@ -16,7 +16,10 @@ import { safeLog } from '../scrub'
 import type { AdvanceResult, BuildRecord, FilesProvider, JobStore } from './types'
 
 /** How long one worker keeps a build before another may take over (a step can take up to 3 minutes). */
+/** Held while a model answers (the slowest step). */
 export const LEASE_SECONDS = 240
+/** Held by a quick step (a check): if the worker dies, another one takes over within a minute. */
+export const SHORT_LEASE_SECONDS = 45
 
 /** Checks that do not depend on each other: all of them are run before the model is asked to repair anything. */
 const GATE = new Set(['typecheck', 'lint', 'build'])
@@ -57,7 +60,7 @@ export function aiErrorCode(err: unknown): string {
  */
 export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<AdvanceResult> {
   const now = deps.now ?? Date.now
-  const rec = await deps.store.claim(buildId, LEASE_SECONDS)
+  const rec = await deps.store.claim(buildId, SHORT_LEASE_SECONDS)
   if (!rec) return { state: 'idle' }
 
   const meter = new UsageMeter({ promptTokens: rec.tokensIn, completionTokens: rec.tokensOut, costUsd: rec.modelCostUsd })
@@ -125,6 +128,7 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
       const ctx = { ai: deps.ai.client, meter, models: deps.ai.models }
       if (!files) {
         let stage: 'plan' | 'write' | 'edit' = 'write'
+        await deps.store.extendLease(rec.id, LEASE_SECONDS)
         // Phase 1: plan (new projects) and write the code. No sandbox exists yet, so nothing costs sandbox time.
         try {
           if (rec.kind === 'edit') {
@@ -219,6 +223,7 @@ export async function advanceBuild(deps: AdvanceDeps, buildId: string): Promise<
         await deps.store.update(rec.id, { status: 'fixing', fixRound: round }, false)
         await emit('fix', { round, step: failures[0]!.step, steps: failures.map((f) => f.step), state: 'running' })
         try {
+          await deps.store.extendLease(rec.id, LEASE_SECONDS)
           const fixed = await fixProject({ ai: deps.ai!.client, meter, models: deps.ai!.models }, failures, files!, round)
           const changed = changedFiles(files!, fixed)
           const fileCheck = checkFileSet(fixed)

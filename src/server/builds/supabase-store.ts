@@ -40,6 +40,10 @@ export function createSupabaseJobStore(db: SupabaseClient): JobStore {
       const row = (Array.isArray(data) ? data[0] : data) as BuildRow | undefined
       return row ? toRecord(row) : null
     },
+    async extendLease(buildId, leaseSeconds) {
+      const { error } = await db.from('builds').update({ lease_until: new Date(Date.now() + leaseSeconds * 1000).toISOString() }).eq('id', buildId)
+      if (error) throw new Error('lease_failed')
+    },
     async update(buildId, patch, release) {
       const values: Record<string, unknown> = { last_progress_at: new Date().toISOString() }
       if (patch.status) values.status = patch.status

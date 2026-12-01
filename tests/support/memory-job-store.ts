@@ -31,6 +31,7 @@ export class MemoryJobStore implements JobStore {
     this.leased = true
     return { ...this.rec }
   }
+  async extendLease() {}
   async update(_id: string, patch: { status?: BuildStatus; stepIndex?: number; sandboxId?: string; fixRound?: number }, release: boolean) {
     if (patch.status) {
       this.rec.status = patch.status
