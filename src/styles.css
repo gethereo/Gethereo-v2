@@ -4,32 +4,32 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Deep titanium + sapphire. One theme: dark. */
+/* Obsidian + amethyst with a champagne accent. One theme: dark. */
 :root {
-  --background: oklch(0.115 0.012 265);
-  --foreground: oklch(0.965 0.005 265);
-  --card: oklch(0.16 0.014 265);
-  --card-foreground: oklch(0.965 0.005 265);
-  --surface-subtle: oklch(0.195 0.015 265);
-  --primary: oklch(0.72 0.17 250);
-  --primary-foreground: oklch(0.14 0.02 265);
-  /* the filled button: a deep sapphire with a faint lit top edge (not the bright link blue) */
-  --btn: oklch(0.56 0.2 262);
-  --btn-deep: oklch(0.44 0.19 264);
-  --btn-hover: oklch(0.6 0.2 262);
-  --iris: oklch(0.66 0.17 288);
-  --aurora-1: oklch(0.62 0.19 252 / 0.085);
-  --aurora-2: oklch(0.58 0.2 290 / 0.07);
-  --accent-subtle: oklch(0.72 0.17 250 / 0.14);
-  --secondary: oklch(0.21 0.016 265);
-  --secondary-foreground: oklch(0.965 0.005 265);
-  --muted: oklch(0.21 0.016 265);
-  --muted-foreground: oklch(0.72 0.016 265);
-  --accent: oklch(0.72 0.17 250 / 0.12);
-  --accent-foreground: oklch(0.965 0.005 265);
+  --background: oklch(0.12 0.016 295);
+  --foreground: oklch(0.965 0.006 295);
+  --card: oklch(0.165 0.02 295);
+  --card-foreground: oklch(0.965 0.006 295);
+  --surface-subtle: oklch(0.2 0.022 295);
+  --primary: oklch(0.7 0.19 300);
+  --primary-foreground: oklch(0.14 0.03 295);
+  /* the filled button: a deep amethyst with a faint lit top edge */
+  --btn: oklch(0.55 0.22 300);
+  --btn-deep: oklch(0.42 0.21 302);
+  --btn-hover: oklch(0.6 0.22 300);
+  --gold: oklch(0.82 0.11 82);
+  --aurora-1: oklch(0.6 0.22 300 / 0.11);
+  --aurora-2: oklch(0.78 0.12 75 / 0.07);
+  --accent-subtle: oklch(0.7 0.19 300 / 0.15);
+  --secondary: oklch(0.215 0.022 295);
+  --secondary-foreground: oklch(0.965 0.006 295);
+  --muted: oklch(0.215 0.022 295);
+  --muted-foreground: oklch(0.73 0.02 295);
+  --accent: oklch(0.7 0.19 300 / 0.13);
+  --accent-foreground: oklch(0.965 0.006 295);
   --border: oklch(1 0 0 / 0.08);
   --input: oklch(1 0 0 / 0.14);
-  --ring: oklch(0.72 0.17 250);
+  --ring: oklch(0.7 0.19 300);
   --success: oklch(0.79 0.16 155);
   --success-subtle: oklch(0.79 0.16 155 / 0.13);
   --warning: oklch(0.83 0.14 80);
@@ -57,7 +57,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-btn: var(--btn);
   --color-btn-deep: var(--btn-deep);
-  --color-iris: var(--iris);
+  --color-gold: var(--gold);
   --color-btn-hover: var(--btn-hover);
   --color-accent-subtle: var(--accent-subtle);
   --color-secondary: var(--secondary);
@@ -91,7 +91,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  html { background: #090A0F; }
+  html { background: #0B0A12; }
   html, body { overflow-x: clip; overscroll-behavior: none; }
   /* iOS Safari zooms into any field under 16px: every field is 16px on phones */
   input, textarea, select { font-size: max(16px, 1em); }
@@ -125,7 +125,7 @@ main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 .glass-hover { transition: border-color 200ms ease-out, box-shadow 200ms ease-out, transform 200ms ease-out; }
 .glass-hover:hover { border-color: color-mix(in oklab, var(--primary) 45%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 18px 40px -16px rgb(0 0 0 / 0.7), 0 0 36px -14px var(--primary); transform: translateY(-1px); }
-.text-titanium { background-image: linear-gradient(180deg, #ffffff 20%, #aab4c6 110%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.text-titanium { background-image: linear-gradient(180deg, #ffffff 25%, #d9cfe8 115%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .btn-premium { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid rgb(255 255 255 / 0.1); border-top-color: rgb(255 255 255 / 0.3); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 6px 20px -8px color-mix(in oklab, var(--btn) 80%, transparent); transition: filter 160ms ease-out, transform 160ms ease-out; }
 .btn-premium:hover { filter: brightness(1.1); }
 .btn-premium:active { transform: translateY(1px); filter: brightness(0.96); }
@@ -145,7 +145,7 @@ main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* Rotating hero word: soft vertical slide and fade, sapphire to iris. */
 .text-gradient-sapphire {
-  background-image: linear-gradient(90deg, oklch(0.72 0.17 250), oklch(0.7 0.16 285));
+  background-image: linear-gradient(90deg, oklch(0.7 0.19 300), oklch(0.82 0.11 82));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

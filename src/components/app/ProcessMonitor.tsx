@@ -87,7 +87,7 @@ export function ProcessMonitor(props: {
         className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-primary/50 to-primary transition-[width] duration-700 ease-out motion-reduce:transition-none"
+          className="h-full rounded-full bg-gradient-to-r from-primary/60 via-primary to-gold transition-[width] duration-700 ease-out motion-reduce:transition-none"
           style={{ width: `${progress}%` }}
         />
       </div>

@@ -31,7 +31,7 @@ function Landing() {
       <Header signedIn={signedIn} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-8 pt-8">
         <section className="studio-glow mx-auto max-w-2xl text-center">
-          <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium text-muted-foreground"><span aria-hidden className="size-1.5 rounded-full bg-primary shadow-[0_0_10px_var(--primary)]" />
+          <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-xs font-medium text-muted-foreground"><span aria-hidden className="size-1.5 rounded-full bg-gold shadow-[0_0_10px_var(--gold)]" />
             {t('hero.badge')}
           </span>
           <h1 className="text-titanium mt-4 text-4xl font-semibold tracking-tight sm:text-6xl sm:leading-[1.05]">{t('land.hero.title')}</h1>

@@ -264,3 +264,14 @@ Builds on section 9 (still dark only, still titanium and sapphire). It adds dept
 - **Preview stage:** the live page floats on a quiet dotted grid with a rounded frame, a ring and a deep shadow, and its width change animates (300 ms).
 - **Motion:** 200 ms ease-out lifts and fades only; everything respects `prefers-reduced-motion`.
 - **Header:** sticky glass bar with a hairline, the Gethereo mark next to the name.
+
+## 14. Obsidian and Amethyst palette (current, replaces the sapphire colours of sections 9 and 13)
+
+The owner asked for a different colour identity everywhere. Structure, glass, depth and motion stay as in section 13; only the colours change. All of them are tokens in `src/styles.css`.
+
+- **Ground:** obsidian with a violet tint: background `oklch(0.12 0.016 295)` (about `#0B0A12`, also the PWA theme and launch colour), cards `oklch(0.165 0.02 295)`.
+- **Primary:** amethyst `oklch(0.7 0.19 300)`; the filled button is the amethyst gradient `--btn` to `--btn-deep`.
+- **Accent:** champagne gold `--gold` `oklch(0.82 0.11 82)`: the end of the progress bar, the beta dot, the warm aurora glow at the bottom right, the bar of the app icon. Never for body text.
+- **Aurora:** violet at the top left, warm gold at the bottom right, at most 11% opacity.
+- **Semantic colours** (success, warning, danger) are unchanged.
+- **Icon:** an amethyst G with a champagne bar on obsidian.

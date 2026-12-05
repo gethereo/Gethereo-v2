@@ -70,7 +70,7 @@ describe('installable app files', () => {
     const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as { display: string; name: string; theme_color: string; icons: { src: string; purpose: string }[] }
     expect(m.display).toBe('standalone')
     expect(m.name).toBe('Gethereo')
-    expect(m.theme_color).toBe('#090A0F')
+    expect(m.theme_color).toBe('#0B0A12')
     for (const i of m.icons) expect(readFileSync(`public${i.src}`).length).toBeGreaterThan(1000)
     expect(m.icons.some((i) => i.purpose === 'maskable')).toBe(true)
     expect(readFileSync('public/apple-touch-icon.png').length).toBeGreaterThan(1000)

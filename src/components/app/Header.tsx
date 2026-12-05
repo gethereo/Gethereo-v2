@@ -21,7 +21,7 @@ export function Header({ signedIn = false, balance = null }: Props) {
     <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex items-center gap-4">
         <Link to="/" className="inline-flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <img src="/icons/favicon-48.png" alt="" width={26} height={26} className="size-[26px] rounded-lg shadow-[0_0_18px_-4px_var(--primary)]" />
+          <img src="/icons/favicon-48.png" alt="" width={26} height={26} className="size-[26px] rounded-lg shadow-[0_0_20px_-3px_var(--primary)]" />
           {t('brand')}
         </Link>
         <Link to="/pricing" className="hidden text-sm text-muted-foreground hover:text-foreground sm:inline">
