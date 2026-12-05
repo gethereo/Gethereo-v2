@@ -68,10 +68,10 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
           <button
             type="button"
             onClick={() => setPublishOpen(true)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 btn-premium rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 btn-premium rounded-md px-2.5 text-sm font-medium sm:px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Rocket aria-hidden className="size-4" />
-            {pub.published && pub.updateAvailable ? t('publish.update') : t('publish.open_btn')}
+            <span className="hidden sm:inline">{pub.published && pub.updateAvailable ? t('publish.update') : t('publish.open_btn')}</span>
           </button>
           <PublishDialog open={publishOpen} onClose={() => setPublishOpen(false)} projectId={project.id} projectName={project.name} state={pub} onChanged={refreshPub} />
         </>

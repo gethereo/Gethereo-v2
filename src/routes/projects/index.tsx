@@ -112,7 +112,7 @@ function Projects() {
       <Header signedIn balance={balance} />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-6 sm:pt-10">
         <section className="group/hero studio-glow relative z-10 mx-auto max-w-2xl pt-2 text-center sm:pt-12">
-          <h1 className="relative text-3xl font-semibold tracking-tight transition-all group-has-[textarea:focus]/hero:text-2xl sm:text-4xl">{t('home.title')}</h1>
+          <h1 className="text-titanium relative text-3xl font-semibold tracking-tight transition-all group-has-[textarea:focus]/hero:text-2xl sm:text-4xl">{t('home.title')}</h1>
           <p className="relative mt-2 text-muted-foreground group-has-[textarea:focus]/hero:hidden sm:group-has-[textarea:focus]/hero:block">{t('home.subtitle')}</p>
           <IdeaStarter idea={idea} setIdea={setIdea} busy={busy} message={message} onCreate={(text, start) => void onCreate(text, start)} />
         </section>

@@ -58,6 +58,21 @@ function Landing() {
           </form>
           <p className="mt-3 text-center text-sm text-muted-foreground">{t('idea.cost')}</p>
         </section>
+        <a
+          href="/s/dis-klinigi-dentara"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t('land.show.3.t')}
+          className="glass group mx-auto mt-14 block max-w-4xl overflow-hidden rounded-t-2xl [mask-image:linear-gradient(to_bottom,black_60%,transparent)]"
+        >
+          <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5" aria-hidden>
+            <span className="size-2.5 rounded-full bg-white/15" />
+            <span className="size-2.5 rounded-full bg-white/15" />
+            <span className="size-2.5 rounded-full bg-white/15" />
+            <span className="num ml-3 truncate rounded-md bg-white/5 px-3 py-0.5 text-[11px] text-muted-foreground">beta.gethereo.com/s/dis-klinigi-dentara</span>
+          </div>
+          <img src="/showcase/dis-klinigi-dentara.jpg" alt="" width={1280} height={800} className="aspect-[8/4] w-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.015]" />
+        </a>
         <AgentFlow />
         <Showcase />
         <Ownership />
