@@ -28,11 +28,12 @@ export function AgentFlow() {
   const t = useT()
   return (
     <section aria-labelledby="flow-title" className="mt-24">
-      <h2 id="flow-title" className="text-titanium text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t('land.flow.title')}</h2>
+      <p className="eyebrow text-center">I</p>
+      <h2 id="flow-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.flow.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.flow.sub')}</p>
       <ol className="mt-10 grid gap-4 md:grid-cols-4">
         {FLOW.map(({ icon: Icon, k }, idx) => (
-          <li key={k} className="relative glass glass-hover rounded-2xl p-5">
+          <li key={k} className="relative glass ornate glass-hover rounded-2xl p-5">
             <span className="num absolute right-4 top-4 text-xs text-muted-foreground">0{k}</span>
             <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon aria-hidden className="size-5" /></span>
             <h3 className="mt-4 text-base font-semibold">{t(`land.flow.${k}.t` as MessageKey)}</h3>
@@ -62,12 +63,13 @@ export function Showcase() {
   const t = useT()
   return (
     <section aria-labelledby="show-title" className="mt-24">
-      <h2 id="show-title" className="text-titanium text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t('land.show.title')}</h2>
+      <p className="eyebrow text-center">II</p>
+      <h2 id="show-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.show.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.show.sub')}</p>
       <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {SHOWCASE.map(({ slug, k }) => (
           <li key={slug}>
-            <a href={`/s/${slug}`} target="_blank" rel="noopener noreferrer" className="glass glass-hover group block overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <a href={`/s/${slug}`} target="_blank" rel="noopener noreferrer" className="glass ornate glass-hover group block overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <img src={`/showcase/${slug}.jpg`} alt={t(`land.show.${k}.t` as MessageKey)} loading="lazy" width={1280} height={800} className="aspect-[8/5] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
               <div className="p-4">
                 <h3 className="text-base font-semibold">{t(`land.show.${k}.t` as MessageKey)}</h3>
@@ -88,11 +90,12 @@ export function Ownership() {
   const t = useT()
   return (
     <section aria-labelledby="own-title" className="mt-24">
-      <h2 id="own-title" className="text-titanium text-center text-2xl font-semibold tracking-tight sm:text-3xl">{t('land.own.title')}</h2>
+      <p className="eyebrow text-center">III</p>
+      <h2 id="own-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.own.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.own.sub')}</p>
       <ul className="mt-10 grid gap-4 md:grid-cols-3">
         {OWN.map(({ icon: Icon, k }) => (
-          <li key={k} className="glass glass-hover rounded-2xl p-5">
+          <li key={k} className="glass ornate glass-hover rounded-2xl p-5">
             <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon aria-hidden className="size-5" /></span>
             <h3 className="mt-4 text-base font-semibold">{t(`land.own.${k}.t` as MessageKey)}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{t(`land.own.${k}.b` as MessageKey)}</p>
@@ -106,7 +109,7 @@ export function Ownership() {
 export function PlatformStatus() {
   const t = useT()
   return (
-    <section aria-labelledby="status-title" className="glass mt-24 rounded-2xl p-6 sm:p-8">
+    <section aria-labelledby="status-title" className="glass ornate mt-24 rounded-2xl p-6 sm:p-8">
       <div className="flex items-center gap-2.5">
         <span aria-hidden className="relative flex size-2.5"><span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" /><span className="relative inline-flex size-2.5 rounded-full bg-success" /></span>
         <h2 id="status-title" className="text-lg font-semibold">{t('land.status.title')} · <span className="text-success">{t('land.status.live')}</span></h2>

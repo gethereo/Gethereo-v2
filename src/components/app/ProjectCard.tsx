@@ -26,7 +26,7 @@ export function ProjectCard({ project: p, onRename, onDuplicate, onDelete }: { p
   const built = Boolean(p.current_version_id)
   const host = typeof window === 'undefined' ? 'beta.gethereo.com' : window.location.host
   return (
-    <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl focus-within:border-primary/50">
+    <article className="glass ornate glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl focus-within:border-primary/50">
       <div className="flex items-center justify-between gap-2 border-b border-white/5 bg-gradient-to-br from-primary/10 via-transparent to-transparent px-4 py-3">
         <span className="inline-flex items-center gap-2 text-xs font-medium text-primary">
           <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/10"><Icon aria-hidden className="size-4" /></span>

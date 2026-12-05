@@ -47,7 +47,7 @@ export function IdeaStarter({ idea, setIdea, busy, message, onCreate }: Props) {
 
   return (
     <form onSubmit={submit} className="relative mt-8 text-left">
-      <div className="studio-panel rounded-3xl p-2 focus-within:ring-2 focus-within:ring-ring">
+      <div className="studio-panel ornate rounded-3xl p-2 focus-within:ring-2 focus-within:ring-ring">
         <Label htmlFor="new-idea" className="sr-only">{t('idea.label')}</Label>
         <textarea
           ref={field}

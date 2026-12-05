@@ -23,14 +23,14 @@ export const Route = createRootRoute({
         { title: translate(locale, 'meta.title') },
         { name: 'description', content: translate(locale, 'meta.description') },
         // installable app: opens without the browser bar when added to the home screen (iOS and Android)
-        { name: 'theme-color', content: '#0B0A12' },
+        { name: 'theme-color', content: '#0A0907' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
         { name: 'apple-mobile-web-app-title', content: 'Gethereo' },
       ],
       // the colour of the first paint: no white flash before the stylesheet arrives (also the colour behind the iOS status bar)
-      styles: [{ children: 'html,body{background:#0B0A12}' }],
+      styles: [{ children: 'html,body{background:#0A0907}' }],
       links: [
         { rel: 'stylesheet', href: appCss },
         { rel: 'manifest', href: '/manifest.webmanifest' },
@@ -47,7 +47,7 @@ export const Route = createRootRoute({
 function RootComponent() {
   const { locale } = Route.useRouteContext()
   return (
-    <html lang={locale} data-theme="dark" style={{ backgroundColor: '#0B0A12' }}>
+    <html lang={locale} data-theme="dark" style={{ backgroundColor: '#0A0907' }}>
       <head>
         <HeadContent />
       </head>

@@ -60,7 +60,7 @@ export function ProcessMonitor(props: {
   const overall: StepState = active ? 'running' : build.status === 'succeeded' ? 'passed' : 'failed'
 
   return (
-    <div className="studio-panel w-full max-w-full overflow-x-hidden rounded-xl p-3" data-testid="process-monitor" aria-live="polite">
+    <div className="studio-panel ornate w-full max-w-full overflow-x-hidden rounded-xl p-3" data-testid="process-monitor" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <StateIcon state={overall} stopped={stopped} className="size-5" />
