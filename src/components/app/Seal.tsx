@@ -29,8 +29,8 @@ export function Seal({ label, className = '' }: { label: string; className?: str
         <line key={i} x1="160" y1="6" x2="160" y2={i % 6 === 0 ? 16 : 11} stroke="#e3c378" strokeWidth={i % 6 === 0 ? 1.2 : 0.6} opacity={i % 6 === 0 ? 0.9 : 0.5} transform={`rotate(${i * 5} 160 160)`} />
       ))}
       <g className="seal-ring">
-        <text fill="#e3c378" fontSize="10.5" letterSpacing="5.2" fontFamily="'JetBrains Mono Variable', monospace" opacity="0.95">
-          <textPath href={`#${id}-p`}>{text.toUpperCase()}</textPath>
+        <text fill="#e3c378" fontSize="9.5" fontFamily="'JetBrains Mono Variable', monospace" opacity="0.95">
+          <textPath href={`#${id}-p`} textLength="738" lengthAdjust="spacing">{text.toUpperCase()}</textPath>
         </text>
       </g>
       <circle cx="160" cy="160" r="100" fill={`url(#${id}-d)`} stroke={`url(#${id}-g)`} strokeWidth="1.4" />
