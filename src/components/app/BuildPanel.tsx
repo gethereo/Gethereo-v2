@@ -597,7 +597,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
 
 function UserBubble({ children }: { children: React.ReactNode }) {
   return (
-    <div className="ml-auto max-w-[88%] break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-primary-foreground">
+    <div className="bubble-user ml-auto max-w-[88%] break-words rounded-2xl rounded-br-md px-3.5 py-2 text-sm">
       <span className="line-clamp-4">{children}</span>
     </div>
   )
@@ -605,7 +605,7 @@ function UserBubble({ children }: { children: React.ReactNode }) {
 
 function Assistant({ children, copyText }: { children: React.ReactNode; copyText?: string }) {
   return (
-    <div className="group relative max-w-full rounded-lg rounded-bl-sm border bg-card p-3">
+    <div className="glass group relative max-w-full rounded-2xl rounded-bl-md border-l-2 border-l-primary/50 p-3.5">
       {children}
       {copyText && (
         // on a computer it appears on hover; on a phone it is always there, but quiet

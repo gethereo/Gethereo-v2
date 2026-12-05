@@ -26,7 +26,7 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
     if (versionId) refreshPub()
   }, [versionId, refreshPub])
   return (
-    <header className="relative z-20 flex min-h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header className="hairline-b relative z-20 flex min-h-14 shrink-0 items-center gap-2 border-b-0 bg-background/70 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <Link to="/projects" aria-label={t('project.back')} className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
         <ChevronLeft aria-hidden className="size-5" />
       </Link>
@@ -68,7 +68,7 @@ export function WorkspaceHeader({ project, versionId, version, balance }: { proj
           <button
             type="button"
             onClick={() => setPublishOpen(true)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground shadow-[0_0_20px_-4px_var(--primary)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 btn-premium rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Rocket aria-hidden className="size-4" />
             {pub.published && pub.updateAvailable ? t('publish.update') : t('publish.open_btn')}

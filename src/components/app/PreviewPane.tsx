@@ -72,8 +72,8 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
 
   return (
     <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-background' : 'flex h-full flex-col'}>
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2">
-        <div role="group" aria-label={t('preview.device')} className="hidden rounded-md border bg-card p-0.5 md:flex">
+      <div className="hairline-b flex shrink-0 items-center justify-between gap-2 border-b-0 bg-background/50 px-3 py-2 backdrop-blur-xl">
+        <div role="group" aria-label={t('preview.device')} className="glass hidden rounded-lg p-0.5 md:flex">
           {DEVICES.map((d) => {
             const Icon = ICONS[d.id]
             return (
@@ -83,15 +83,15 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
                 aria-pressed={device === d.id}
                 aria-label={t(`preview.device.${d.id}` as 'preview.device.phone')}
                 onClick={() => setDevice(d.id)}
-                className={`inline-flex size-8 items-center justify-center rounded ${device === d.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`inline-flex size-8 items-center justify-center rounded ${device === d.id ? 'btn-premium' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <Icon aria-hidden className="size-4" />
               </button>
             )
           })}
         </div>
-        <span className="inline-flex min-w-0 items-center gap-2 rounded-full border bg-card/60 px-3 py-1 text-xs text-muted-foreground">
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success" />
+        <span className="glass inline-flex min-w-0 items-center gap-2 rounded-full px-3 py-1 text-xs text-muted-foreground">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
           <span className="truncate">{t('preview.live')}</span>
         </span>
         <div className="flex items-center gap-1">
@@ -114,11 +114,11 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           </Button>
         </div>
       </div>
-      <div ref={area} className="min-h-0 flex-1 overflow-hidden bg-surface-subtle">
+      <div ref={area} className="dot-grid min-h-0 flex-1 overflow-hidden bg-surface-subtle/40 md:p-4">
         {fit.native || size.h === 0 ? (
-          <div className="h-full w-full overflow-hidden bg-white">{frame}</div>
+          <div className="h-full w-full overflow-hidden bg-white md:rounded-xl md:shadow-2xl md:ring-1 md:ring-white/10">{frame}</div>
         ) : (
-          <div className="mx-auto h-full overflow-hidden bg-white shadow-xl transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: Math.round(virtualWidth * fit.scale) }}>
+          <div className="mx-auto h-full overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-white/10 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: Math.round(virtualWidth * fit.scale) }}>
             <div style={{ width: virtualWidth, height: Math.ceil(size.h / fit.scale), transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{frame}</div>
           </div>
         )}

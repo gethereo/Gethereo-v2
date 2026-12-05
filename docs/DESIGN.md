@@ -250,3 +250,17 @@ Supersedes the colour values and the paper look of the Build Receipt above where
 - **Process monitor** replaces the paper receipt on screen: header with spinner and token count, three phases (plan and component tree, code and state, build and verification) with icon and status badge, a thin sapphire progress bar made from real steps, a terminal section for details. A failure shows one terminal-style danger line. Cost stays visible in a compact footer. The plain-text receipt is still available through Copy receipt.
 - **Prompt dock** (project chat): floating translucent capsule, auto-growing field, working voice input (hidden when the browser has no speech recognition), round send button, quick suggestion chips above. No attach button until file upload really exists.
 - **Home prompt box:** centred, one glass field, soft sapphire glow behind the heading, no extra notes.
+
+## 13. Ultra-premium layer (current)
+
+Builds on section 9 (still dark only, still titanium and sapphire). It adds depth, never new loud colours.
+
+- **Aurora backdrop:** the page background carries two very soft glows, sapphire at the top and iris at the bottom right (`--aurora-1`, `--aurora-2`), fixed behind the content. They are felt, not seen: at most 9% opacity.
+- **Glass surfaces** (`.glass`, and `.studio-panel` which now uses it): a faint top-to-bottom light gradient, a 1 px hairline, an inner top highlight (`inset 0 1px 0`) and a soft drop shadow. Cards, the chat, the monitor, the dock and the preview toolbar share this one recipe.
+- **Primary button:** a deep sapphire gradient (`--btn` to `--btn-deep`), a lit top edge and a faint sapphire glow. Pressed: 1 px down. One recipe for every filled button.
+- **Titanium type:** large headings use `.text-titanium` (white to silver, top to bottom). Never a bright gradient on words.
+- **Iris accent** (`--iris`): only for the second stop of a glow or a sector chip. Never for text or buttons.
+- **Chat:** your message is a sapphire gradient bubble with a lit edge; the assistant is a glass card with a sapphire hairline on its left edge. Pictures and code keep their own contrast.
+- **Preview stage:** the live page floats on a quiet dotted grid with a rounded frame, a ring and a deep shadow, and its width change animates (300 ms).
+- **Motion:** 200 ms ease-out lifts and fades only; everything respects `prefers-reduced-motion`.
+- **Header:** sticky glass bar with a hairline, the Gethereo mark next to the name.

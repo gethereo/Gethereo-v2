@@ -26,7 +26,7 @@ export function ProjectCard({ project: p, onRename, onDuplicate, onDelete }: { p
   const built = Boolean(p.current_version_id)
   const host = typeof window === 'undefined' ? 'beta.gethereo.com' : window.location.host
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-card/70 transition-all duration-200 hover:border-primary/40 hover:shadow-[0_0_32px_-12px_var(--primary)] focus-within:border-primary/50">
+    <article className="glass glass-hover group relative flex h-full flex-col overflow-hidden rounded-2xl focus-within:border-primary/50">
       <div className="flex items-center justify-between gap-2 border-b border-white/5 bg-gradient-to-br from-primary/10 via-transparent to-transparent px-4 py-3">
         <span className="inline-flex items-center gap-2 text-xs font-medium text-primary">
           <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/10"><Icon aria-hidden className="size-4" /></span>
@@ -69,7 +69,7 @@ export function ProjectCard({ project: p, onRename, onDuplicate, onDelete }: { p
               <ExternalLink aria-hidden className="size-3 opacity-60" />
             </a>
           )}
-          <Link to="/projects/$id" params={{ id: p.id }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 border-t-white/25 bg-btn text-xs font-medium text-white hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Link to="/projects/$id" params={{ id: p.id }} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg btn-premium text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <Pencil aria-hidden className="size-3.5" />
             {t('card.edit')}
           </Link>

@@ -191,7 +191,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
             aria-busy={sending}
             disabled={sending || empty}
             onClick={onSend}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-white/10 border-t-white/25 bg-btn text-white transition-colors hover:bg-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            className="inline-flex size-10 shrink-0 items-center justify-center btn-premium rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           >
             <ArrowUp aria-hidden className="size-5" />
           </button>
