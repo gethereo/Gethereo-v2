@@ -83,11 +83,11 @@ describe('AI build', () => {
     expect(s.store.events.some((e) => String(e.payload.detail).includes('[write (second try)]'))).toBe(true)
   })
 
-  it('a cut-off first answer from the code writer is retried once, smaller, and the build goes on', async () => {
+  it('a cut-off first answer is finished file by file by the cheap model, and the build goes on', async () => {
     const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 500, completionTokens: 16000, costUsd: 0.02 })
     const s = setup({ answers: [SPEC, cut, filesJson({ 'src/App.tsx': APP_V1 })] })
     expect(await s.run()).toMatchObject({ status: 'succeeded' })
-    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'build/m'])
+    expect(s.calls.map((c) => c.model)).toEqual(['arch/m', 'build/m', 'work/m'])
     expect(s.store.settled[0]?.breakdown).toMatchObject({ tokensOut: expect.any(Number) })
   })
 

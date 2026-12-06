@@ -168,49 +168,52 @@ Your answer has a hard length limit and a cut-off answer is a failed build. HARD
     return merged.files
   }
   /**
-   * A big idea can need more than one answer can hold. When an answer is cut off, the files that were already complete
-   * in it are KEPT and the writer is asked only for the files that are still missing, up to three passes in all.
+   * The safety net for an answer that was cut off (a big idea needs more than one answer can hold). The files that were
+   * already complete in the cut answer are KEPT; every file that is still missing is written ON ITS OWN by the cheap,
+   * fast worker model, one small answer per file, so no single answer can hit the output limit again.
    */
-  const continueWriting = async (partialText: string): Promise<SandboxFile[] | null> => {
-    const have = new Map(completeFilesFromPartial(partialText).map((f) => [f.path, f]))
-    if (have.size === 0) return null
-    for (let pass = 0; pass < 3; pass++) {
-      const wanted = [...new Set([...spec.files.map((f) => f.path), 'src/App.tsx'])]
-      const missing = wanted.filter((p) => !have.has(p))
-      if (missing.length === 0) {
-        const merged = mergeFiles(starter, { files: [...have.values()] })
-        if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
-        return merged.files
+  const writeOneByOne = async (partialText: string | undefined): Promise<SandboxFile[]> => {
+    const have = new Map((partialText ? completeFilesFromPartial(partialText) : []).map((f) => [f.path, f]))
+    const rank = (path: string) => (path === 'src/App.tsx' ? 9 : /types\.ts$/.test(path) ? 0 : /data\.ts$/.test(path) ? 1 : 5)
+    const missing = [...new Set([...spec.files.map((f) => f.path), 'src/App.tsx'])].filter((p) => !have.has(p) && isWritablePath(p)).sort((x, y) => rank(x) - rank(y))
+    for (const path of missing) {
+      let got: SandboxFile | undefined
+      let last: unknown
+      for (let attempt = 0; attempt < 2 && !got; attempt++) {
+        const note = `Write ONLY the file ${path} now, as the complete file, compact (at most about ${path === 'src/App.tsx' ? 220 : 160} lines)${attempt ? ', and clearly SHORTER than your last try' : ''}. These files are already written and final (import from them, never rewrite them):\n${filesForPrompt([...have.values()])}`
+        try {
+          const { data } = await call(ctx, ctx.models.worker, system, user(spec, note), 8_000)
+          const parsed = filesAnswerSchema.safeParse(data)
+          got = parsed.success ? parsed.data.files.find((f) => f.path === path) : undefined
+          if (!got) last = new AiError('ai_bad_output', undefined, `files rejected: ${path} missing from the answer`)
+        } catch (err) {
+          if (!(err instanceof AiError && (err.code === 'ai_truncated' || err.code === 'ai_bad_output'))) throw err
+          last = err
+        }
       }
-      const note = `The first answer was cut off. These files are already written and final (import from them, do not rewrite them):\n${filesForPrompt([...have.values()])}\nWrite ONLY the missing files now: ${missing.join(', ')}. Keep them compact${missing.includes('src/App.tsx') ? ' and write src/App.tsx last' : ''}.`
-      try {
-        const { data } = await call(ctx, ctx.models.builder, system, user(spec, note), LIMITS.ai.coderMaxOutputTokens)
-        const more = filesAnswerSchema.safeParse(data)
-        if (!more.success || more.data.files.some((f) => !isWritablePath(f.path))) throw new AiError('ai_bad_output', undefined, 'files rejected: bad_shape')
-        for (const f of more.data.files) have.set(f.path, f)
-      } catch (err) {
-        if (!(err instanceof AiError && err.code === 'ai_truncated' && err.partial)) throw err
-        const before = have.size
-        for (const f of completeFilesFromPartial(err.partial)) have.set(f.path, f)
-        if (have.size === before) throw err // no progress: stop instead of paying for the same cut again
-      }
+      if (!got) throw last
+      have.set(path, got)
     }
-    return null
+    const merged = mergeFiles(starter, { files: [...have.values()] })
+    if (!merged.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
+    return merged.files
   }
   try {
     return await attempt(spec)
   } catch (err) {
     const truncated = err instanceof AiError && err.code === 'ai_truncated'
-    const retryable = err instanceof AiError && (truncated || err.code === 'ai_bad_output')
-    if (!retryable) throw withStage('write', ctx.models.builder, LIMITS.ai.coderMaxOutputTokens, err)
-    try {
-      if (truncated && err.partial) {
-        const kept = await continueWriting(err.partial)
-        if (kept) return kept
+    if (truncated) {
+      try {
+        return await writeOneByOne(err.partial)
+      } catch (second) {
+        throw withStage('write (file by file)', ctx.models.worker, 8_000, second)
       }
-      // nothing usable survived the cut (or the answer was malformed): one more try with a smaller job
+    }
+    if (!(err instanceof AiError && err.code === 'ai_bad_output')) throw withStage('write', ctx.models.builder, LIMITS.ai.coderMaxOutputTokens, err)
+    try {
+      // a malformed answer: one more try with a smaller job
       const smaller: Spec = { ...spec, files: spec.files.slice(0, LIMITS.ai.minPlannedFiles) }
-      return await attempt(smaller, 'IMPORTANT: your previous answer was cut off or unusable. Write a SMALLER version now: only the files in this plan, as short as possible, but a complete working app.')
+      return await attempt(smaller, 'IMPORTANT: your previous answer was unusable. Write a SMALLER version now: only the files in this plan, as short as possible, but a complete working app.')
     } catch (second) {
       throw withStage('write (second try)', ctx.models.builder, LIMITS.ai.coderMaxOutputTokens, second)
     }

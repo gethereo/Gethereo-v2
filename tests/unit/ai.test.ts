@@ -393,17 +393,18 @@ describe('architect and worker', () => {
     await expect(writeProject(c, JSON.parse(SPEC), 'x', starter)).rejects.toMatchObject({ code: 'ai_bad_output', detail: expect.stringContaining('[write (second try)]') })
     expect(calls).toHaveLength(2)
   })
-  it('a cut-off answer is retried ONCE with only the first planned files and a request to be short', async () => {
-    const files = Array.from({ length: 6 }, (_, i) => ({ path: `src/c${i}.tsx`, purpose: 'p' }))
-    const spec = { ...JSON.parse(SPEC), files }
-    const { ctx: c, calls } = ctx([new AiError('ai_truncated', undefined, 'cut', { promptTokens: 100, completionTokens: 16000, costUsd: 0.02 }), filesJson({ 'src/App.tsx': 'export default function App() { return null }' })])
+  it('a cut-off answer with nothing usable is rewritten file by file, by the cheap worker, data first and App last', async () => {
+    const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/App.tsx', purpose: 'main' }, { path: 'src/lib/data.ts', purpose: 'data' }] }
+    const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 100, completionTokens: 16000, costUsd: 0.02 })
+    const { ctx: c, calls } = ctx([cut, filesJson({ 'src/lib/data.ts': 'export const items = [1]' }), filesJson({ 'src/App.tsx': "import { items } from './lib/data'\nexport default function App() { return <p>{items.length}</p> }" })])
     const out = await writeProject(c, spec, 'x', starter)
-    expect(out.some((f) => f.path === 'src/App.tsx')).toBe(true)
-    expect(calls).toHaveLength(2)
-    const second = calls[1]?.messages[1]?.content ?? ''
-    expect(second).toContain('previous answer was cut off')
-    expect(second).toContain('src/c1.tsx')
-    expect(second).not.toContain('src/c2.tsx')
+    expect(calls).toHaveLength(3)
+    expect(calls.map((x) => x.model)).toEqual(['build/m', 'work/m', 'work/m'])
+    expect(calls[1]?.messages[1]?.content).toContain('Write ONLY the file src/lib/data.ts')
+    const last = calls[2]?.messages[1]?.content as string
+    expect(last).toContain('Write ONLY the file src/App.tsx')
+    expect(last).toContain('export const items')
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toContain('items.length')
     expect(c.meter.totalTokens).toBeGreaterThanOrEqual(16100) // the cut-off call is still counted
   })
   it('errors that retrying cannot fix (quota, bad key) are not retried, and name the stage', async () => {
@@ -541,27 +542,24 @@ describe('a big idea whose answer is cut off keeps the finished files', () => {
     expect(got[0]!.content).toContain('export const b = 1')
     expect(completeFilesFromPartial('not json at all')).toEqual([])
   })
-  it('asks only for the missing files and joins the two answers', async () => {
+  it('keeps the finished files of the cut answer and writes only the missing ones, with the cheap model', async () => {
     const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/lib/data.ts', purpose: 'data' }, { path: 'src/App.tsx', purpose: 'main' }] }
     const partial = '{"files": [{"path":"src/lib/data.ts","content":"export const items = [1, 2, 3]"},{"path":"src/App.tsx","content":"export default fun'
     const cut = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 100, completionTokens: 16000, costUsd: 0.2 }, partial)
     const { ctx: c, calls } = ctx([cut, filesJson({ 'src/App.tsx': "import { items } from './lib/data'\nexport default function App() { return <p>{items.length}</p> }" })])
     const out = await writeProject(c, spec, 'x', starter)
-    expect(calls).toHaveLength(2)
+    expect(calls.map((x) => x.model)).toEqual(['build/m', 'work/m'])
     const second = calls[1]?.messages[1]?.content as string
-    expect(second).toContain('already written')
+    expect(second).toContain('Write ONLY the file src/App.tsx')
     expect(second).toContain('export const items')
-    expect(second).toContain('Write ONLY the missing files now: src/App.tsx')
     expect(out.find((f) => f.path === 'src/lib/data.ts')?.content).toContain('items')
     expect(out.find((f) => f.path === 'src/App.tsx')?.content).toContain('items.length')
-    expect(c.meter.totalTokens).toBeGreaterThanOrEqual(16100)
   })
-  it('stops instead of paying again when a pass brings nothing new', async () => {
-    const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/lib/data.ts', purpose: 'data' }, { path: 'src/App.tsx', purpose: 'main' }] }
-    const first = '{"files": [{"path":"src/lib/data.ts","content":"export const a = 1"},{"path":"src/App.tsx","content":"export de'
-    const cutAgain = new AiError('ai_truncated', undefined, 'cut', { promptTokens: 10, completionTokens: 16000, costUsd: 0.2 }, '{"files": [{"path":"src/App.tsx","content":"export de')
-    const { ctx: c, calls } = ctx([new AiError('ai_truncated', undefined, 'cut', { promptTokens: 10, completionTokens: 16000, costUsd: 0.2 }, first), cutAgain])
-    await expect(writeProject(c, spec, 'x', starter)).rejects.toMatchObject({ code: 'ai_truncated' })
-    expect(calls).toHaveLength(2)
+  it('gives up with a clear error when even a single small file is cut off twice', async () => {
+    const spec = { ...JSON.parse(SPEC), files: [{ path: 'src/App.tsx', purpose: 'main' }] }
+    const cutAgain = () => new AiError('ai_truncated', undefined, 'cut', { promptTokens: 10, completionTokens: 8000, costUsd: 0.01 })
+    const { ctx: c, calls } = ctx([cutAgain(), cutAgain(), cutAgain()])
+    await expect(writeProject(c, spec, 'x', starter)).rejects.toMatchObject({ code: 'ai_truncated', detail: expect.stringContaining('[write (file by file)]') })
+    expect(calls).toHaveLength(3)
   })
 })
