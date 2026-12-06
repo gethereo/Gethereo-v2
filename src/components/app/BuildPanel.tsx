@@ -1,6 +1,8 @@
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { setLiveBuild } from '~/lib/live-build'
+import { sectorOf } from '~/lib/project'
 import { Burst } from '~/components/app/Burst'
 import { CopyButton } from '~/components/app/CopyButton'
 import { Orb } from '~/components/app/Orb'
@@ -68,6 +70,15 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   const notify = useToast()
 
   const active = build ? !isFinalStatus(build.status) && stoppedId !== build.id : false
+  // while the first build runs, the preview panel sketches the site in the architect's colours
+  const planned = lastBlueprint(events)
+  const planKey = planned ? `${planned.name}|${planned.palette.join(',')}|${planned.mood ?? ''}` : ''
+  useEffect(() => {
+    if (active && !initial.hasVersion && planned) setLiveBuild({ name: planned.name, mood: planned.mood, palette: planned.palette, sector: sectorOf(`${build?.prompt ?? ''} ${planned.name}`) })
+    else setLiveBuild(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, planKey, initial.hasVersion])
+  useEffect(() => () => setLiveBuild(null), [])
   // a build that finishes while you watch ends with a small celebration
   useEffect(() => {
     const now = build?.status

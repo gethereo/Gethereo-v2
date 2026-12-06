@@ -207,3 +207,11 @@ textarea, input { scroll-margin-top: 6rem; scroll-margin-bottom: 8rem; }
 }
 .gh-confetti > span { position: absolute; top: 0; width: 7px; height: 12px; border-radius: 2px; animation: gh-confetti-fall 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 @media (prefers-reduced-motion: reduce) { .gh-confetti { display: none; } }
+
+/* page changes: the new page opens as a circle from where you pressed */
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: gh-circle 650ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes gh-circle { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 40%)); } to { clip-path: circle(150% at var(--vt-x, 50%) var(--vt-y, 40%)); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+@keyframes gh-scan { from { transform: translateY(-10%); } to { transform: translateY(110%); } }
+.scanline { background: linear-gradient(180deg, transparent, oklch(0.91 0.2 125 / 0.35), transparent); animation: gh-scan 2.6s ease-in-out infinite alternate; }

@@ -578,5 +578,17 @@
   "land.vibe.rose": "gül pembesi",
   "land.live.note": "Taslak tahmin, yazdıkça değişir",
   "land.stats.built": "başarılı build",
-  "land.stats.live": "yayında site"
+  "land.stats.live": "yayında site",
+  "stage.writing": "Siten yazılıyor…",
+  "land.voice.talk": "Sesle anlat",
+  "land.voice.stop": "Durdur",
+  "palette.title": "Hızlı işlemler",
+  "palette.placeholder": "Bir komut veya proje adı yaz…",
+  "palette.empty": "Eşleşen bir şey yok",
+  "palette.home": "Ana sayfa",
+  "palette.newproject": "Yeni proje",
+  "palette.language": "Dili değiştir",
+  "palette.group.go": "Git",
+  "palette.group.do": "Yap",
+  "palette.group.projects": "Proje"
 }

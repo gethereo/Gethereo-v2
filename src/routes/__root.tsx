@@ -9,6 +9,7 @@ import { ToastProvider } from '~/components/ui/toast'
 import { OfflineBanner } from '~/components/app/OfflineBanner'
 import { SessionKeeper } from '~/components/app/SessionKeeper'
 import { PointerGlow } from '~/components/app/PointerGlow'
+import { CommandPalette } from '~/components/app/CommandPalette'
 
 export const Route = createRootRoute({
   beforeLoad: async () => {
@@ -46,7 +47,7 @@ export const Route = createRootRoute({
 })
 
 function RootComponent() {
-  const { locale } = Route.useRouteContext()
+  const { locale, session } = Route.useRouteContext()
   return (
     <html lang={locale} data-theme="dark" style={{ backgroundColor: '#07080F' }}>
       <head>
@@ -58,6 +59,7 @@ function RootComponent() {
             <OfflineBanner />
             <SessionKeeper />
             <PointerGlow />
+            <CommandPalette signedIn={Boolean(session.user)} />
             <Outlet />
           </ToastProvider>
         </LocaleProvider>

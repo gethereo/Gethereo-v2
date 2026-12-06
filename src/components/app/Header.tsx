@@ -29,6 +29,14 @@ export function Header({ signedIn = false, balance = null }: Props) {
         </Link>
       </div>
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event('gh:palette'))}
+          aria-label={t('palette.title')}
+          className="num hidden h-9 items-center gap-1.5 rounded-md border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+        >
+          <span aria-hidden>⌘</span>K
+        </button>
         <LanguageSwitch />
         {signedIn ? (
           <>

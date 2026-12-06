@@ -2,6 +2,8 @@ import { ExternalLink, Maximize2, Minimize2, MonitorSmartphone, RefreshCw, Smart
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/i18n/context'
+import { BuildStage } from '~/components/app/BuildStage'
+import { useLiveBuild } from '~/lib/live-build'
 import { extractPalette } from '~/lib/palette'
 import { DEVICES, PREVIEW_SANDBOX, buildSrcDoc, previewFit, type DeviceId } from '~/lib/preview'
 import { getVersionPreview } from '~/server/builds'
@@ -19,6 +21,7 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
   const [full, setFull] = useState(false)
   const [nonce, setNonce] = useState(0)
   const [revealKey, setRevealKey] = useState(0)
+  const live = useLiveBuild()
   const seenVersion = useRef(versionId)
   // a new version appears like a curtain going up
   useEffect(() => {
@@ -63,6 +66,7 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
   }, [state, full])
   const fit = previewFit(size.w, virtualWidth)
 
+  if ((!hasVersion || state === 'none') && live) return <BuildStage live={live} />
   if (!hasVersion || state === 'none') return <Empty title={t('preview.empty.title')} body={t('preview.empty.body')} />
   if (state === 'loading') return <div className="flex h-full items-center justify-center p-6 text-sm text-muted-foreground" aria-busy="true">{t('preview.loading')}</div>
   if (state === 'error') return <Empty title={t('preview.error.title')} body={t('preview.error.body')} action={<Button variant="outline" onClick={() => setNonce((n) => n + 1)}>{t('error.retry')}</Button>} />

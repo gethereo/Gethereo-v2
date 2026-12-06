@@ -4,7 +4,7 @@ import { sectorOf, type SectorKey } from '~/lib/project'
 
 type Layout = 'showcase' | 'dashboard' | 'list' | 'gallery'
 /** A first guess at the look of a field: its paper, its ink and its two accents. Only a sketch while the person types. */
-const THEMES: Record<SectorKey, { bg: string; ink: string; a: string; b: string; layout: Layout }> = {
+export const THEMES: Record<SectorKey, { bg: string; ink: string; a: string; b: string; layout: Layout }> = {
   realestate: { bg: '#F6F1E8', ink: '#1B2A30', a: '#0E5E6F', b: '#C9A24D', layout: 'showcase' },
   health: { bg: '#F2FAF8', ink: '#0F3D3A', a: '#12A594', b: '#7FD6C8', layout: 'showcase' },
   fintech: { bg: '#0E0B1F', ink: '#E8E4FF', a: '#7C5CFF', b: '#3BF0A6', layout: 'dashboard' },
@@ -84,7 +84,7 @@ function Gallery() {
   )
 }
 
-const BODY: Record<Layout, () => React.ReactElement> = { showcase: Showcase, dashboard: Dashboard, list: List, gallery: Gallery }
+export const BODY: Record<Layout, () => React.ReactElement> = { showcase: Showcase, dashboard: Dashboard, list: List, gallery: Gallery }
 
 /**
  * A sketch of the site that is built from what the person is typing, redrawn as the words change: the field decides the
@@ -118,4 +118,11 @@ export function IdeaLive({ idea }: { idea: string }) {
       </div>
     </div>
   )
+}
+
+/** The same sketch, but in colours the architect actually chose (background, surface, accent, text, muted). */
+export function themeFromPalette(sector: SectorKey, palette: string[]): (typeof THEMES)[SectorKey] {
+  const base = THEMES[sector]
+  if (palette.length < 3) return base
+  return { bg: palette[0]!, ink: palette[3] ?? palette[1] ?? base.ink, a: palette[2] ?? base.a, b: palette[4] ?? palette[2] ?? base.b, layout: base.layout }
 }

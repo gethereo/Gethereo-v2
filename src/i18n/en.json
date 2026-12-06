@@ -578,5 +578,17 @@
   "land.vibe.rose": "rose",
   "land.live.note": "A draft guess, it changes as you type",
   "land.stats.built": "successful builds",
-  "land.stats.live": "sites live"
+  "land.stats.live": "sites live",
+  "stage.writing": "Writing your site…",
+  "land.voice.talk": "Say it",
+  "land.voice.stop": "Stop",
+  "palette.title": "Quick actions",
+  "palette.placeholder": "Type a command or a project name…",
+  "palette.empty": "Nothing matches",
+  "palette.home": "Home",
+  "palette.newproject": "New project",
+  "palette.language": "Switch language",
+  "palette.group.go": "Go to",
+  "palette.group.do": "Do",
+  "palette.group.projects": "Project"
 }

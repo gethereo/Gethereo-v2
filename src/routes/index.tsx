@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
 import { getPublicStats } from '~/server/stats'
+import { VoiceButton } from '~/components/app/VoiceButton'
 import { IdeaLive } from '~/components/app/IdeaLive'
 import { AgentFlow, FieldsTicker, SiteFan, StatsStrip, Ownership, PlatformStatus, Showcase, SiteFooter, useRotatingWord } from '~/components/app/LandingSections'
 import { Label, Textarea } from '~/components/ui/input'
@@ -79,6 +80,7 @@ function Landing() {
                     style={{ background: v.hue == null ? 'conic-gradient(#7ee8ff, #aa6eff, #ff78be, #c9f23f, #7ee8ff)' : `oklch(0.82 0.19 ${v.hue})` }}
                   />
                 ))}
+                <VoiceButton value={idea} onChange={setIdea} />
               </div>
               <Button type="submit" size="lg" className="rounded-2xl">
                 {t('idea.submit')}
