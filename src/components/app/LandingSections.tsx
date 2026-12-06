@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, Download, GitBranch, Database, Layers, PenTool, Rocket, ShieldCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LanguageSwitch } from '~/components/app/LanguageSwitch'
 import { useT } from '~/i18n/context'
 import type { MessageKey } from '~/i18n'
@@ -178,8 +178,25 @@ const FAN = [
 /** Three real sites made by the engine, in three different worlds, fanned out and floating. Each opens the live site. */
 export function SiteFan() {
   const t = useT()
+  const ref = useRef<HTMLDivElement>(null)
+  // the whole fan leans towards the pointer, like a held object
+  const lean = (e: React.PointerEvent) => {
+    const el = ref.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    el.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 12}deg`)
+    el.style.setProperty('--rx', `${-((e.clientY - r.top) / r.height - 0.5) * 9}deg`)
+  }
   return (
-    <div className="relative mx-auto aspect-[5/5.2] w-full max-w-md lg:max-w-none">
+    <div
+      ref={ref}
+      onPointerMove={lean}
+      onPointerLeave={() => {
+        ref.current?.style.setProperty('--ry', '0deg')
+        ref.current?.style.setProperty('--rx', '0deg')
+      }}
+      className="relative mx-auto aspect-[5/5.2] w-full max-w-md transition-transform duration-200 ease-out [transform-style:preserve-3d] [transform:perspective(1100px)_rotateX(var(--rx,0deg))_rotateY(var(--ry,0deg))] lg:max-w-none"
+    >
       <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(closest-side,oklch(0.66_0.25_305/0.28),transparent_72%)]" />
       {FAN.map(({ slug, k, cls, z }) => (
         <a
@@ -199,5 +216,56 @@ export function SiteFan() {
         </a>
       ))}
     </div>
+  )
+}
+
+/** A number that counts up once when it scrolls into view (at once for reduced motion). */
+function CountUp({ to }: { to: number }) {
+  const [n, setN] = useState(0)
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setN(to)
+      return
+    }
+    let raf = 0
+    const io = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      io.disconnect()
+      const t0 = performance.now()
+      const step = (now: number) => {
+        const k = Math.min(1, (now - t0) / 1400)
+        setN(Math.round(to * (1 - Math.pow(1 - k, 3))))
+        if (k < 1) raf = requestAnimationFrame(step)
+      }
+      raf = requestAnimationFrame(step)
+    })
+    io.observe(el)
+    return () => {
+      io.disconnect()
+      cancelAnimationFrame(raf)
+    }
+  }, [to])
+  return <span ref={ref}>{n.toLocaleString()}</span>
+}
+
+/** Two real totals from the platform: successful builds and live sites. Hidden while there is nothing to count. */
+export function StatsStrip({ stats }: { stats: { built: number; live: number } | null }) {
+  const t = useT()
+  if (!stats || stats.built < 1) return null
+  return (
+    <dl className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-6 text-center">
+      {[
+        { n: stats.built, label: t('land.stats.built') },
+        { n: stats.live, label: t('land.stats.live') },
+      ].map((s) => (
+        <div key={s.label}>
+          <dd className="text-gilded font-display text-4xl font-semibold tracking-tight sm:text-6xl"><CountUp to={s.n} /></dd>
+          <dt className="eyebrow mt-2">{s.label}</dt>
+        </div>
+      ))}
+    </dl>
   )
 }

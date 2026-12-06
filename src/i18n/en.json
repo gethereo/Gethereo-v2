@@ -575,5 +575,8 @@
   "land.vibe.coral": "coral",
   "land.vibe.cyan": "cyan",
   "land.vibe.amber": "amber",
-  "land.vibe.rose": "rose"
+  "land.vibe.rose": "rose",
+  "land.live.note": "A draft guess, it changes as you type",
+  "land.stats.built": "successful builds",
+  "land.stats.live": "sites live"
 }

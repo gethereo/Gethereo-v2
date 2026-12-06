@@ -575,5 +575,8 @@
   "land.vibe.coral": "mercan",
   "land.vibe.cyan": "camgöbeği",
   "land.vibe.amber": "kehribar",
-  "land.vibe.rose": "gül pembesi"
+  "land.vibe.rose": "gül pembesi",
+  "land.live.note": "Taslak tahmin, yazdıkça değişir",
+  "land.stats.built": "başarılı build",
+  "land.stats.live": "yayında site"
 }

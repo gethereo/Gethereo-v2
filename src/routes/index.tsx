@@ -2,7 +2,9 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
-import { AgentFlow, FieldsTicker, SiteFan, Ownership, PlatformStatus, Showcase, SiteFooter, useRotatingWord } from '~/components/app/LandingSections'
+import { getPublicStats } from '~/server/stats'
+import { IdeaLive } from '~/components/app/IdeaLive'
+import { AgentFlow, FieldsTicker, SiteFan, StatsStrip, Ownership, PlatformStatus, Showcase, SiteFooter, useRotatingWord } from '~/components/app/LandingSections'
 import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { useTypedPlaceholder } from '~/lib/use-typed-placeholder'
@@ -10,12 +12,16 @@ import { saveDraft } from '~/lib/draft'
 import { VIBES, vibeSentence, vibeVars, type VibeId } from '~/lib/vibes'
 import type { MessageKey } from '~/i18n'
 
-export const Route = createFileRoute('/')({ component: Landing })
+export const Route = createFileRoute('/')({
+  loader: async () => ({ stats: await getPublicStats().catch(() => null) }),
+  component: Landing,
+})
 
 function Landing() {
   const t = useT()
   const navigate = useNavigate()
   const { session } = Route.useRouteContext()
+  const { stats } = Route.useLoaderData()
   const signedIn = Boolean(session.user)
   const [idea, setIdea] = useState('')
   const [focused, setFocused] = useState(false)
@@ -80,9 +86,10 @@ function Landing() {
             </form>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground">{t('idea.cost')}</p>
           </div>
-          <SiteFan />
+          {idea.trim().length >= 3 ? <IdeaLive idea={idea} /> : <SiteFan />}
         </section>
         <FieldsTicker />
+        <StatsStrip stats={stats} />
         <AgentFlow />
         <Showcase />
         <Ownership />

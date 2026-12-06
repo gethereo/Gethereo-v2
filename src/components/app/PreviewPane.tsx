@@ -18,6 +18,13 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
   const [device, setDevice] = useState<DeviceId>('desktop')
   const [full, setFull] = useState(false)
   const [nonce, setNonce] = useState(0)
+  const [revealKey, setRevealKey] = useState(0)
+  const seenVersion = useRef(versionId)
+  // a new version appears like a curtain going up
+  useEffect(() => {
+    if (versionId && seenVersion.current !== versionId) setRevealKey((k) => k + 1)
+    seenVersion.current = versionId
+  }, [versionId])
 
   useEffect(() => {
     if (!versionId) {
@@ -122,9 +129,9 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-700" style={{ background: `radial-gradient(62% 58% at 50% 108%, ${tint[0]}99, transparent 72%), radial-gradient(48% 44% at 4% -4%, ${tint[1] ?? tint[0]}70, transparent 72%), radial-gradient(40% 40% at 100% 0%, ${tint[0]}48, transparent 72%)` }} />
         )}
         {fit.native || size.h === 0 ? (
-          <div className="h-full w-full overflow-hidden bg-white md:rounded-xl md:shadow-2xl md:ring-1 md:ring-foil/40">{frame}</div>
+          <div key={`n-${revealKey}`} className={`h-full w-full overflow-hidden bg-white md:rounded-xl md:shadow-2xl md:ring-1 md:ring-foil/40 ${revealKey > 0 ? 'reveal-in' : ''}`}>{frame}</div>
         ) : (
-          <div className="mx-auto h-full overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-foil/40 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: Math.round(virtualWidth * fit.scale) }}>
+          <div key={`s-${revealKey}`} className={`mx-auto h-full overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-foil/40 transition-[width] duration-300 ease-out motion-reduce:transition-none ${revealKey > 0 ? 'reveal-in' : ''}`} style={{ width: Math.round(virtualWidth * fit.scale) }}>
             <div style={{ width: virtualWidth, height: Math.ceil(size.h / fit.scale), transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{frame}</div>
           </div>
         )}

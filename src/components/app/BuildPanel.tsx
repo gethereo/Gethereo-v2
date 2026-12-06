@@ -1,6 +1,7 @@
 import { useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
+import { Burst } from '~/components/app/Burst'
 import { CopyButton } from '~/components/app/CopyButton'
 import { Orb } from '~/components/app/Orb'
 import { Typed } from '~/components/app/Typed'
@@ -61,10 +62,18 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   const [stoppedId, setStoppedId] = useState<string | null>(null)
   const turn = useRef(0)
   const [freshId, setFreshId] = useState<string | null>(null)
+  const [burst, setBurst] = useState(false)
+  const prevStatus = useRef(initial.builds[0]?.status)
   const pending = useRef<{ id: string; override: string | undefined; value: string; files: Attachment[] } | null>(null)
   const notify = useToast()
 
   const active = build ? !isFinalStatus(build.status) && stoppedId !== build.id : false
+  // a build that finishes while you watch ends with a small celebration
+  useEffect(() => {
+    const now = build?.status
+    if (prevStatus.current && !isFinalStatus(prevStatus.current) && now === 'succeeded') setBurst(true)
+    prevStatus.current = now
+  }, [build?.status])
   const eventCount = events.length
   const buildId = build?.id
   const status = build?.status
@@ -479,6 +488,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
 
   return (
     <section className="flex h-full min-h-0 w-full max-w-full flex-col overflow-x-hidden" aria-label={t(chatMode ? 'chat.title' : isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}>
+      {burst && <Burst onDone={() => setBurst(false)} />}
       <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3">
         <h2 className="text-lg font-semibold">{t(chatMode ? 'chat.title' : isChange ? 'build.title.change' : initial.aiReady ? 'build.title.ai' : 'build.title')}</h2>
         <Badge tone="accent">{t(chatMode ? 'chat.badge' : initial.aiReady ? 'build.badge.ai' : 'build.badge.test')}</Badge>
