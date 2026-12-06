@@ -74,11 +74,21 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
     if (!buildId || !active) return
     let cancelled = false
     let busy = false
+    let advancing = false
+    // The step that pushes the build forward can take over a minute (the model is writing). It runs on its own, so the
+    // screen keeps refreshing from the live record every few seconds and shows the real stage the whole time.
+    const push = () => {
+      if (advancing || cancelled) return
+      advancing = true
+      void advanceProjectBuild({ data: { id: buildId } }).catch(() => undefined).finally(() => {
+        advancing = false
+      })
+    }
     const tick = async () => {
       if (busy || cancelled) return
       busy = true
       try {
-        await advanceProjectBuild({ data: { id: buildId } })
+        push()
         const live = await getBuildLive({ data: { id: buildId } })
         if (live && !cancelled) {
           setBuild(live.build)
