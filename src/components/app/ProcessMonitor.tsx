@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle, Loader2, Square, XCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { ForgeVisual } from '~/components/app/ForgeVisual'
 import { Badge, toneForStatus } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import type { MessageKey } from '~/i18n'
@@ -78,13 +79,15 @@ export function ProcessMonitor(props: {
         </Badge>
       </div>
 
+      <ForgeVisual phases={phases} palette={blueprint?.palette ?? []} />
+
       <div
         role="progressbar"
         aria-label={t('monitor.progress')}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress}
-        className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        className="mt-4 h-1 w-full overflow-hidden rounded-full bg-muted"
       >
         <div
           className="h-full rounded-full bg-gradient-to-r from-primary/60 via-primary to-foil transition-[width] duration-700 ease-out motion-reduce:transition-none"

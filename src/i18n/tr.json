@@ -561,5 +561,19 @@
   "chat.stop": "Durdur",
   "legal.privacy": "Gizlilik",
   "legal.terms": "Şartlar",
-  "land.eyebrow": "Fikirler, canlı inşa · Beta"
+  "land.eyebrow": "Fikirler, canlı inşa · Beta",
+  "forge.label": "Build aşamaları",
+  "forge.plan": "Plan",
+  "forge.design": "Tasarım",
+  "forge.write": "Kod",
+  "forge.verify": "Önizleme",
+  "land.vibe.title": "Sitenin rengi",
+  "land.vibe.prefix": "Renk paleti:",
+  "land.vibe.auto": "Gethereo karar versin",
+  "land.vibe.lime": "limon yeşili",
+  "land.vibe.violet": "mor",
+  "land.vibe.coral": "mercan",
+  "land.vibe.cyan": "camgöbeği",
+  "land.vibe.amber": "kehribar",
+  "land.vibe.rose": "gül pembesi"
 }

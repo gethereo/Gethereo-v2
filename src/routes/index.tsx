@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
 import { Button } from '~/components/ui/button'
 import { AgentFlow, FieldsTicker, SiteFan, Ownership, PlatformStatus, Showcase, SiteFooter, useRotatingWord } from '~/components/app/LandingSections'
@@ -7,6 +7,8 @@ import { Label, Textarea } from '~/components/ui/input'
 import { useT } from '~/i18n/context'
 import { useTypedPlaceholder } from '~/lib/use-typed-placeholder'
 import { saveDraft } from '~/lib/draft'
+import { VIBES, vibeSentence, vibeVars, type VibeId } from '~/lib/vibes'
+import type { MessageKey } from '~/i18n'
 
 export const Route = createFileRoute('/')({ component: Landing })
 
@@ -19,15 +21,17 @@ function Landing() {
   const [focused, setFocused] = useState(false)
   const placeholder = useTypedPlaceholder([t('hint.1'), t('hint.2'), t('hint.3')], !focused && idea === '')
 
+  const [vibe, setVibe] = useState<VibeId>('auto')
+
   function onSubmit(e: FormEvent) {
     e.preventDefault()
-    saveDraft(idea)
+    saveDraft(`${idea}${vibeSentence(vibe, t(`land.vibe.${vibe}` as MessageKey), t('land.vibe.prefix'))}`)
     void navigate({ to: signedIn ? '/projects' : '/login' })
   }
 
   const word = useRotatingWord([t('land.word.1'), t('land.word.2'), t('land.word.3'), t('land.word.4')])
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col" style={vibeVars(vibe) as CSSProperties}>
       <Header signedIn={signedIn} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-8 pt-10 sm:pt-16">
         <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
@@ -54,6 +58,22 @@ function Landing() {
                 placeholder={placeholder}
                 className="border-0 bg-transparent focus-visible:ring-0"
               />
+              <div role="group" aria-label={t('land.vibe.title')} className="flex flex-wrap items-center gap-2 px-1">
+                <span className="mr-1 text-xs text-muted-foreground">{t('land.vibe.title')}</span>
+                {VIBES.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setVibe(v.id)}
+                    aria-pressed={vibe === v.id}
+                    aria-label={t(`land.vibe.${v.id}` as MessageKey)}
+                    title={t(`land.vibe.${v.id}` as MessageKey)}
+                    className={`size-7 rounded-full border-2 transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${vibe === v.id ? 'scale-110 border-white' : 'border-white/20'}`}
+                    style={{ background: v.hue == null ? 'conic-gradient(#7ee8ff, #aa6eff, #ff78be, #c9f23f, #7ee8ff)' : `oklch(0.82 0.19 ${v.hue})` }}
+                  />
+                ))}
+              </div>
               <Button type="submit" size="lg" className="rounded-2xl">
                 {t('idea.submit')}
               </Button>

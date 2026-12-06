@@ -2,6 +2,7 @@ import { ExternalLink, Maximize2, Minimize2, MonitorSmartphone, RefreshCw, Smart
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { useT } from '~/i18n/context'
+import { extractPalette } from '~/lib/palette'
 import { DEVICES, PREVIEW_SANDBOX, buildSrcDoc, previewFit, type DeviceId } from '~/lib/preview'
 import { getVersionPreview } from '~/server/builds'
 
@@ -41,6 +42,7 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
   }, [full])
 
   const doc = useMemo(() => (typeof state === 'object' && state.html ? buildSrcDoc(state.html) : null), [state])
+  const tint = useMemo(() => (typeof state === 'object' && state.html ? extractPalette(state.html) : []), [state])
   const virtualWidth = DEVICES.find((d) => d.id === device)?.width ?? 1280
   // measure the area, so the page can be laid out at a real screen width and scaled to fit it
   const area = useRef<HTMLDivElement>(null)
@@ -114,7 +116,11 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           </Button>
         </div>
       </div>
-      <div ref={area} className="dot-grid min-h-0 flex-1 overflow-hidden bg-surface-subtle/40 md:p-4">
+      <div ref={area} className="dot-grid relative isolate min-h-0 flex-1 overflow-hidden bg-surface-subtle/40 md:p-4">
+        {tint.length > 0 && (
+          // the room is lit in the colours of the site that stands in it
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-700" style={{ background: `radial-gradient(62% 58% at 50% 108%, ${tint[0]}66, transparent 70%), radial-gradient(48% 44% at 4% -4%, ${tint[1] ?? tint[0]}4d, transparent 70%), radial-gradient(40% 40% at 100% 0%, ${tint[0]}2e, transparent 70%)` }} />
+        )}
         {fit.native || size.h === 0 ? (
           <div className="h-full w-full overflow-hidden bg-white md:rounded-xl md:shadow-2xl md:ring-1 md:ring-foil/40">{frame}</div>
         ) : (

@@ -2,6 +2,8 @@ import { useRouter } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import { CopyButton } from '~/components/app/CopyButton'
+import { Orb } from '~/components/app/Orb'
+import { Typed } from '~/components/app/Typed'
 import { ProcessMonitor } from '~/components/app/ProcessMonitor'
 import { PromptDock } from '~/components/app/PromptDock'
 import { MAX_IMAGES, readAttachment, type Attachment } from '~/lib/attachments'
@@ -58,6 +60,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
   const [showJump, setShowJump] = useState(false)
   const [stoppedId, setStoppedId] = useState<string | null>(null)
   const turn = useRef(0)
+  const [freshId, setFreshId] = useState<string | null>(null)
   const pending = useRef<{ id: string; override: string | undefined; value: string; files: Attachment[] } | null>(null)
   const notify = useToast()
 
@@ -108,6 +111,19 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
     if (stick.current) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
     else setShowJump(true)
   }, [build?.id, build?.status, eventCount, msgs.length, sending])
+
+  useEffect(() => {
+    if (!freshId) return
+    const id = window.setInterval(() => {
+      const el = threadRef.current
+      if (el && stick.current) el.scrollTo({ top: el.scrollHeight })
+    }, 120)
+    const stop = window.setTimeout(() => window.clearInterval(id), 6000)
+    return () => {
+      window.clearInterval(id)
+      window.clearTimeout(stop)
+    }
+  }, [freshId])
 
   function onThreadScroll() {
     const el = threadRef.current
@@ -196,6 +212,8 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
       if (turn.current !== myTurn) return // cancelled meanwhile: the screen is already idle, the late answer is ignored
       if (res.ok) {
         setMsgs((m) => [...m.filter((x) => x.id !== temp.id), ...res.messages])
+        const reply = res.messages.find((x) => x.role === 'assistant')
+        if (reply) setFreshId(reply.id)
       } else {
         const base = t(`chat.error.${res.code}` as MessageKey)
         setChatError(res.code === 'rate_limited' && res.retryAfterSeconds ? `${base} ${res.retryAfterSeconds} ${t('build.seconds')}` : base)
@@ -437,7 +455,7 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
               <UserBubble>{m.content}</UserBubble>
             ) : (
               <Assistant copyText={m.content}>
-                <p className="whitespace-pre-wrap break-words text-sm">{m.content}</p>
+                <p className="whitespace-pre-wrap break-words text-sm"><Typed text={m.content} animate={m.id === freshId} /></p>
                 {actionCard(m)}
               </Assistant>
             ),
@@ -494,13 +512,8 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
         {chatMode && entries.map((e) => <Fragment key={e.key}>{e.node}</Fragment>)}
         {chatMode && openingText && <UserBubble>{openingText}</UserBubble>}
         {chatMode && sending && (
-          <Assistant>
-            <p className="flex items-center gap-1 text-sm text-muted-foreground" aria-live="polite">
-              <span className="sr-only">{t('chat.thinking')}</span>
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current motion-reduce:animate-none" />
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:150ms] motion-reduce:animate-none" />
-              <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-current [animation-delay:300ms] motion-reduce:animate-none" />
-            </p>
+          <Assistant thinking>
+            <p className="shimmer text-sm font-medium" aria-live="polite">{t('chat.thinking')}</p>
           </Assistant>
         )}
 
@@ -603,9 +616,15 @@ function UserBubble({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Assistant({ children, copyText }: { children: React.ReactNode; copyText?: string }) {
+function Assistant({ children, copyText, thinking = false }: { children: React.ReactNode; copyText?: string; thinking?: boolean }) {
   return (
     <div className="glass group relative max-w-full rounded-2xl rounded-bl-md border-l-2 border-l-primary/50 p-3.5">
+      {(copyText || thinking) && (
+        <div className="mb-2 flex items-center gap-2">
+          <Orb active={thinking} />
+          <span className="eyebrow !tracking-[0.2em]">Gethereo</span>
+        </div>
+      )}
       {children}
       {copyText && (
         // on a computer it appears on hover; on a phone it is always there, but quiet

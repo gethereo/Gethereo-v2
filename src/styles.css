@@ -158,6 +158,14 @@ main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .btn-premium:hover { filter: brightness(1.06) saturate(1.1); }
 .btn-premium:active { transform: translateY(1px); filter: brightness(0.95); }
 .bubble-user { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid oklch(0.97 0.15 125 / 0.5); color: var(--primary-foreground); font-weight: 500; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 26px -12px oklch(0.91 0.2 125 / 0.6); }
+.forge-flow { background-image: linear-gradient(90deg, rgb(255 255 255 / 0.1) 20%, var(--primary) 50%, rgb(255 255 255 / 0.1) 80%); background-size: 200% 100%; animation: gh-flow 1.5s linear infinite; }
+@keyframes gh-flow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes gh-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
+.shimmer { background-image: linear-gradient(90deg, var(--muted-foreground) 30%, #fff 50%, var(--muted-foreground) 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gh-flow 2s linear infinite; }
+.orb { background: conic-gradient(from 0deg, var(--foil), var(--foil-violet), var(--foil-rose), var(--primary), var(--foil)); box-shadow: 0 0 14px -2px var(--foil-violet); }
+.orb::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: oklch(0.13 0.03 268); }
+@keyframes gh-orb { to { transform: rotate(360deg); } }
+.orb-active { animation: gh-orb 1.2s linear infinite; }
 .dot-grid { background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px); background-size: 22px 22px; }
 .hairline-b { border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, transparent, var(--foil), var(--foil-violet), var(--foil-rose), transparent) 1; border-image-slice: 1; }
 .eyebrow { font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--foil); }

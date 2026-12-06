@@ -561,5 +561,19 @@
   "chat.stop": "Stop",
   "legal.privacy": "Privacy",
   "legal.terms": "Terms",
-  "land.eyebrow": "Ideas, built live · Beta"
+  "land.eyebrow": "Ideas, built live · Beta",
+  "forge.label": "Build stages",
+  "forge.plan": "Plan",
+  "forge.design": "Design",
+  "forge.write": "Code",
+  "forge.verify": "Preview",
+  "land.vibe.title": "Colour of your site",
+  "land.vibe.prefix": "Colour palette:",
+  "land.vibe.auto": "Let Gethereo decide",
+  "land.vibe.lime": "lime",
+  "land.vibe.violet": "violet",
+  "land.vibe.coral": "coral",
+  "land.vibe.cyan": "cyan",
+  "land.vibe.amber": "amber",
+  "land.vibe.rose": "rose"
 }
