@@ -222,13 +222,22 @@ Your answer has a hard length limit and a cut-off answer is a failed build. HARD
 
 /** Asks the worker for an edit and applies it. If a patch does not match exactly, asks ONCE for whole files instead. */
 async function editWithRetry(ctx: Ctx, system: string, user: string, current: SandboxFile[], maxTokens: number, ignore: readonly string[] = []): Promise<SandboxFile[]> {
-  const first = await call(ctx, ctx.models.worker, system, user, maxTokens)
+  // a cheap model sometimes answers with prose instead of JSON: ask once more, saying exactly what is wanted
+  const ask = async (prompt: string) => {
+    try {
+      return await call(ctx, ctx.models.worker, system, prompt, maxTokens)
+    } catch (err) {
+      if (!(err instanceof AiError && err.code === 'ai_bad_output')) throw err
+      return await call(ctx, ctx.models.worker, system, `${prompt}\n\nYour previous answer was not valid JSON. Answer with ONE JSON object only, nothing before it and nothing after it.`, maxTokens)
+    }
+  }
+  const first = await ask(user)
   const merged = mergeEdit(current, first.data, { ignore })
   if (merged.ok) return merged.files
   const retryable = merged.reason.startsWith('patch_failed') || merged.reason.startsWith('bad_shape')
   if (!retryable) throw new AiError('ai_bad_output', undefined, `files rejected: ${merged.reason}`)
   const why = merged.reason.startsWith('bad_shape') ? 'had the wrong shape' : 'did not match the file text exactly'
-  const again = await call(ctx, ctx.models.worker, system, `${user}\n\nYour previous answer ${why} (${merged.reason}). Answer again with ONE JSON object using ONLY "files": [{"path": "src/...", "content": "FULL file text"}] with the FULL content of every file you change, at least one file.`, maxTokens)
+  const again = await ask(`${user}\n\nYour previous answer ${why} (${merged.reason}). Answer again with ONE JSON object using ONLY "files": [{"path": "src/...", "content": "FULL file text"}] with the FULL content of every file you change, at least one file.`)
   const second = mergeEdit(current, again.data, { ignore })
   if (!second.ok) throw new AiError('ai_bad_output', undefined, `files rejected: ${second.reason}`)
   return second.files

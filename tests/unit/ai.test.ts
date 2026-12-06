@@ -563,3 +563,15 @@ describe('a big idea whose answer is cut off keeps the finished files', () => {
     expect(calls).toHaveLength(3)
   })
 })
+
+describe('a repair answer that is not JSON is asked for once more', () => {
+  it('retries with a clear instruction and then succeeds', async () => {
+    const failing = [{ step: 'typecheck', log: 'src/App.tsx(1,1): error TS2304: Cannot find name x' }]
+    const { ctx: c, calls } = ctx(['Sure! Here is the fix: change x to y.', filesJson({ 'src/App.tsx': 'export default function App() { return null }' })])
+    const out = await fixProject(c, failing, starter, 1)
+    expect(out.find((f) => f.path === 'src/App.tsx')?.content).toContain('return null')
+    expect(calls).toHaveLength(2)
+    expect(calls[1]?.messages[1]?.content).toContain('not valid JSON')
+    expect(calls.every((x) => x.model === 'work/m')).toBe(true)
+  })
+})
