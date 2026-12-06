@@ -7,7 +7,7 @@ const entries = [...src.matchAll(/^\s{2}(\w+): \[(.*)\],$/gm)].map((m) => ({ cat
 
 describe('starter image catalog', () => {
   it('has the categories the prompt promises, each with several photos', () => {
-    const wanted = ['cars', 'food', 'realestate', 'people', 'tech', 'business', 'fashion', 'health', 'travel', 'fitness', 'education', 'finance', 'music', 'nature', 'interior', 'shoes', 'culture', 'pets', 'logistics']
+    const wanted = ['cars', 'food', 'realestate', 'people', 'tech', 'business', 'fashion', 'health', 'travel', 'fitness', 'education', 'finance', 'music', 'nature', 'interior', 'shoes', 'culture', 'pets', 'logistics', 'flowers']
     expect(entries.map((e) => e.category).sort()).toEqual(wanted.sort())
     for (const e of entries) expect(e.ids.length).toBeGreaterThanOrEqual(3)
   })

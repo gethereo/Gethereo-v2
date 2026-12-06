@@ -21,6 +21,7 @@ export type PhotoCategory =
   | 'culture'
   | 'pets'
   | 'logistics'
+  | 'flowers'
 
 const IDS: Record<PhotoCategory, readonly string[]> = {
   cars: ['photo-1494976388531-d1058494cdd8', 'photo-1503376780353-7e6692767b70', 'photo-1555215695-3004980ad54e', 'photo-1542362567-b07e54358753', 'photo-1583121274602-3e2820c69888', 'photo-1492144534655-ae79c964c9d7'],
@@ -42,6 +43,7 @@ const IDS: Record<PhotoCategory, readonly string[]> = {
   culture: ['photo-1641128324972-af3212f0f6bd', 'photo-1507608616759-54f48f0af0ee', 'photo-1524231757912-21f4fe3a7200', 'photo-1541432901042-2d8bd64b4a9b', 'photo-1527838832700-5059252407fa', 'photo-1589561454226-796a8aa89b05', 'photo-1467269204594-9661b134dd2b', 'photo-1513326738677-b964603b136d'],
   pets: ['photo-1628009368231-7bb7cfcb0def', 'photo-1587300003388-59208cc962cb', 'photo-1548199973-03cce0bbc87b', 'photo-1583511655857-d19b40a7a54e', 'photo-1514888286974-6c03e2ca1dba', 'photo-1450778869180-41d0601e046e', 'photo-1576201836106-db1758fd1c97', 'photo-1543466835-00a7907e9de1'],
   logistics: ['photo-1586528116311-ad8dd3c8310d', 'photo-1601584115197-04ecc0da31d7', 'photo-1553413077-190dd305871c', 'photo-1519003722824-194d4455a60c', 'photo-1580674285054-bed31e145f59', 'photo-1566576721346-d4a3b4eaeb55', 'photo-1578575437130-527eed3abbec', 'photo-1494412574643-ff11b0a5c1c3'],
+  flowers: ['photo-1487530811176-3780de880c2d', 'photo-1561181286-d3fee7d55364', 'photo-1455659817273-f96807779a8a', 'photo-1526047932273-341f2a7631f9', 'photo-1468327768560-75b778cbb551', 'photo-1519378058457-4c29a0a2efac', 'photo-1563241527-3004b7be0ffd', 'photo-1490750967868-88aa4486c946'],
 }
 
 /** A ready-to-use image address. The index wraps around, so photo('cars', 7) is always valid. */
