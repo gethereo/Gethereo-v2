@@ -590,5 +590,11 @@
   "palette.language": "Switch language",
   "palette.group.go": "Go to",
   "palette.group.do": "Do",
-  "palette.group.projects": "Project"
+  "palette.group.projects": "Project",
+  "workspace.stage": "Stage",
+  "workspace.split": "Split",
+  "chat.show": "Chat",
+  "chat.hide": "Hide chat",
+  "timeline.label": "Versions",
+  "timeline.latest": "Latest"
 }

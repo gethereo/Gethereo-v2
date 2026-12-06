@@ -590,5 +590,11 @@
   "palette.language": "Dili değiştir",
   "palette.group.go": "Git",
   "palette.group.do": "Yap",
-  "palette.group.projects": "Proje"
+  "palette.group.projects": "Proje",
+  "workspace.stage": "Sahne",
+  "workspace.split": "Bölünmüş",
+  "chat.show": "Sohbet",
+  "chat.hide": "Sohbeti gizle",
+  "timeline.label": "Sürümler",
+  "timeline.latest": "En yeni"
 }
