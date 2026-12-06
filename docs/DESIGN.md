@@ -275,3 +275,15 @@ The owner asked for a different colour identity everywhere. Structure, glass, de
 - **Aurora:** violet at the top left, warm gold at the bottom right, at most 11% opacity.
 - **Semantic colours** (success, warning, danger) are unchanged.
 - **Icon:** an amethyst G with a champagne bar on obsidian.
+
+## 15. Ink and Foil (current, replaces sections 13 and 14 for colour, type and shape)
+
+A complete change of identity at the owner's request: nothing gold, nothing serif, nothing sharp-cornered any more.
+
+- **Ground:** midnight ink `oklch(0.12 0.03 268)` (`#07080F`, also the PWA colour). Three slowly drifting auras: cyan, violet and a trace of lime.
+- **Primary: acid lime** `oklch(0.91 0.2 125)` with dark text. It is the one loud colour and is only for what you press and what is alive (buttons, your message, progress, live dots).
+- **Holographic foil:** cyan `--foil`, violet `--foil-violet`, rose `--foil-rose`. Used as a one-pixel conic edge (`.ornate`) that turns when you point at it and always on the hero box (`.foil-live`), as the headline gradient (white to lime to cyan) and as small accents. Never as body text or fills.
+- **Type:** Unbounded (wide, geometric) for h1 and h2, Inter for everything else, JetBrains Mono for labels and numbers.
+- **Shape:** soft and large: radii 16 to 32 px. Cards are glass with a foil edge.
+- **Signature interactions:** the light that follows the pointer across a card (`PointerGlow`, `.glass-hover`), the floating fan of three real sites on the home page, and the slow marquee of fields.
+- **Motion:** slow and ambient (aura drift 26 s, foil 9 s, marquee 38 s, float 6 s), 240 ms for hovers. `prefers-reduced-motion` turns them all off.

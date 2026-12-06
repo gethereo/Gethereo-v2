@@ -29,7 +29,7 @@ export function AgentFlow() {
   return (
     <section aria-labelledby="flow-title" className="mt-24">
       <p className="eyebrow text-center">I</p>
-      <h2 id="flow-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.flow.title')}</h2>
+      <h2 id="flow-title" className="text-titanium mt-3 text-center text-2xl tracking-tight sm:text-4xl">{t('land.flow.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.flow.sub')}</p>
       <ol className="mt-10 grid gap-4 md:grid-cols-4">
         {FLOW.map(({ icon: Icon, k }, idx) => (
@@ -64,7 +64,7 @@ export function Showcase() {
   return (
     <section aria-labelledby="show-title" className="mt-24">
       <p className="eyebrow text-center">II</p>
-      <h2 id="show-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.show.title')}</h2>
+      <h2 id="show-title" className="text-titanium mt-3 text-center text-2xl tracking-tight sm:text-4xl">{t('land.show.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.show.sub')}</p>
       <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {SHOWCASE.map(({ slug, k }) => (
@@ -91,7 +91,7 @@ export function Ownership() {
   return (
     <section aria-labelledby="own-title" className="mt-24">
       <p className="eyebrow text-center">III</p>
-      <h2 id="own-title" className="text-gilded mt-3 text-center text-3xl tracking-tight sm:text-5xl">{t('land.own.title')}</h2>
+      <h2 id="own-title" className="text-titanium mt-3 text-center text-2xl tracking-tight sm:text-4xl">{t('land.own.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.own.sub')}</p>
       <ul className="mt-10 grid gap-4 md:grid-cols-3">
         {OWN.map(({ icon: Icon, k }) => (
@@ -142,5 +142,62 @@ export function SiteFooter({ signedIn }: { signedIn: boolean }) {
         </nav>
       </div>
     </footer>
+  )
+}
+
+const FIELDS = ['fintech', 'realestate', 'health', 'food', 'fitness', 'education', 'travel', 'commerce', 'creative', 'saas', 'auto'] as const
+
+/** A slow band of the fields people build in. Decorative, so hidden from screen readers. */
+export function FieldsTicker() {
+  const t = useT()
+  const row = FIELDS.map((f) => t(`sector.${f}` as MessageKey))
+  return (
+    <div aria-hidden className="relative mt-16 overflow-hidden border-y border-white/10 py-4 [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
+      <div className="marquee-track">
+        {[0, 1].map((k) => (
+          <div key={k} className="flex shrink-0 items-center">
+            {row.map((name) => (
+              <span key={`${k}-${name}`} className="flex items-center">
+                <span className="num px-7 text-sm uppercase tracking-[0.3em] text-muted-foreground">{name}</span>
+                <span className="size-1.5 rotate-45 bg-primary/70" />
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const FAN = [
+  { slug: 'luks-bodrum-villalari-icin', k: 1, cls: 'left-0 top-[14%] w-[62%] [--r:-9deg] [animation-delay:-2s] hover:-translate-x-2 hover:-translate-y-2', z: 'z-10' },
+  { slug: 'fitness-studyo-pulse', k: 6, cls: 'right-0 top-[4%] w-[62%] [--r:8deg] [animation-delay:-4s] hover:translate-x-2 hover:-translate-y-2', z: 'z-10' },
+  { slug: 'finans-panel-nova', k: 4, cls: 'left-[19%] top-[40%] w-[66%] [--r:-1.5deg]', z: 'z-20' },
+] as const
+
+/** Three real sites made by the engine, in three different worlds, fanned out and floating. Each opens the live site. */
+export function SiteFan() {
+  const t = useT()
+  return (
+    <div className="relative mx-auto aspect-[5/5.2] w-full max-w-md lg:max-w-none">
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(closest-side,oklch(0.66_0.25_305/0.28),transparent_72%)]" />
+      {FAN.map(({ slug, k, cls, z }) => (
+        <a
+          key={slug}
+          href={`/s/${slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={t(`land.show.${k}.t` as MessageKey)}
+          className={`fan-card glass ornate glass-hover absolute ${z} ${cls} block overflow-hidden rounded-2xl shadow-2xl`}
+        >
+          <div className="flex items-center gap-1.5 border-b border-white/10 bg-black/30 px-3 py-2" aria-hidden>
+            <span className="size-1.5 rounded-full bg-[#ff6b8b]" />
+            <span className="size-1.5 rounded-full bg-[#ffd166]" />
+            <span className="size-1.5 rounded-full bg-primary" />
+          </div>
+          <img src={`/showcase/${slug}.jpg`} alt="" width={1280} height={800} className="aspect-[8/5.4] w-full object-cover object-top" />
+        </a>
+      ))}
+    </div>
   )
 }
