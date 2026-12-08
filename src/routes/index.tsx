@@ -41,19 +41,19 @@ function Landing() {
     <div className="flex min-h-dvh flex-col" style={vibeVars(vibe) as CSSProperties}>
       <Header signedIn={signedIn} />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-8 pt-10 sm:pt-16">
-        <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
-          <div>
+        <section className="flex flex-col items-center gap-12">
+          <div className="flex w-full flex-col items-center text-center">
             <p className="eyebrow flex items-center gap-3">
               <span aria-hidden className="size-2 rotate-45 bg-primary shadow-[0_0_14px_var(--primary)]" />
               {t('land.eyebrow')}
             </p>
-            <h1 className="text-gilded mt-6 text-[2rem] leading-[1.08] sm:text-5xl lg:text-[3.4rem]">{t('land.hero.title')}</h1>
-            <p className="mt-7 flex flex-wrap items-center gap-3 text-sm text-muted-foreground" aria-live="off">
+            <h1 className="text-gilded mt-6 max-w-4xl text-[2.1rem] leading-[1.06] sm:text-6xl lg:text-[4.6rem]">{t('land.hero.title')}</h1>
+            <p className="mt-7 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground" aria-live="off">
               <span>{t('land.hero.lead')}</span>
               <span key={word} className="num inline-flex min-w-0 items-center rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs tracking-wide text-primary animate-[gh-rise_300ms_ease-out_both] motion-reduce:animate-none">{word}</span>
             </p>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('land.hero.sub')}</p>
-            <form onSubmit={onSubmit} className="glass ornate foil-live mt-9 flex max-w-xl flex-col gap-3 rounded-3xl p-3.5 text-left">
+            <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">{t('land.hero.sub')}</p>
+            <form onSubmit={onSubmit} className="glass ornate foil-live mt-10 flex w-full max-w-3xl flex-col gap-3 rounded-[2rem] p-4 text-left shadow-[0_30px_90px_-30px_var(--primary)]">
               <Label htmlFor="idea" className="sr-only">{t('idea.label')}</Label>
               <Textarea
                 id="idea"
@@ -65,7 +65,7 @@ function Landing() {
                 placeholder={placeholder}
                 className="border-0 bg-transparent focus-visible:ring-0"
               />
-              <div role="group" aria-label={t('land.vibe.title')} className="flex flex-wrap items-center gap-2 px-1">
+              <div role="group" aria-label={t('land.vibe.title')} className="flex flex-wrap items-center justify-center gap-2 px-1 sm:justify-start">
                 <span className="mr-1 text-xs text-muted-foreground">{t('land.vibe.title')}</span>
                 {VIBES.map((v) => (
                   <button
@@ -77,7 +77,7 @@ function Landing() {
                     aria-label={t(`land.vibe.${v.id}` as MessageKey)}
                     title={t(`land.vibe.${v.id}` as MessageKey)}
                     className={`size-7 rounded-full border-2 transition-transform duration-200 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${vibe === v.id ? 'scale-110 border-white' : 'border-white/20'}`}
-                    style={{ background: v.hue == null ? 'conic-gradient(#7ee8ff, #aa6eff, #ff78be, #c9f23f, #7ee8ff)' : `oklch(0.82 0.19 ${v.hue})` }}
+                    style={{ background: v.hue == null ? 'conic-gradient(#ff8fa3, #aa6eff, #ffb36b, #7ee8ff, #ff8fa3)' : `oklch(0.82 0.19 ${v.hue})` }}
                   />
                 ))}
                 <VoiceButton value={idea} onChange={setIdea} />
@@ -88,7 +88,7 @@ function Landing() {
             </form>
             <p className="mt-3 max-w-xl text-sm text-muted-foreground">{t('idea.cost')}</p>
           </div>
-          {idea.trim().length >= 3 ? <IdeaLive idea={idea} /> : <SiteFan />}
+          <div className="w-full max-w-xl">{idea.trim().length >= 3 ? <IdeaLive idea={idea} /> : <SiteFan />}</div>
         </section>
         <FieldsTicker />
         <StatsStrip stats={stats} />

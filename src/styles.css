@@ -7,34 +7,34 @@
 
 /* Ink and Foil: midnight ink, acid lime, holographic foil. One theme: dark. */
 :root {
-  --background: oklch(0.12 0.03 268);
+  --background: oklch(0.13 0.045 292);
   --foreground: oklch(0.97 0.006 260);
-  --card: oklch(0.17 0.032 268);
+  --card: oklch(0.18 0.05 292);
   --card-foreground: oklch(0.97 0.006 260);
-  --surface-subtle: oklch(0.21 0.036 268);
+  --surface-subtle: oklch(0.22 0.055 292);
   /* acid lime: the one loud colour, used for what you press and what is alive */
-  --primary: oklch(0.91 0.2 125);
-  --primary-foreground: oklch(0.2 0.05 130);
-  --btn: oklch(0.93 0.2 125);
-  --btn-deep: oklch(0.8 0.2 132);
-  --btn-hover: oklch(0.96 0.19 125);
+  --primary: oklch(0.75 0.19 14);
+  --primary-foreground: oklch(0.17 0.05 12);
+  --btn: oklch(0.8 0.17 22);
+  --btn-deep: oklch(0.68 0.21 10);
+  --btn-hover: oklch(0.85 0.15 28);
   /* holographic foil: cyan, violet, rose. Borders, glows and small accents only */
-  --foil: oklch(0.86 0.13 205);
-  --foil-violet: oklch(0.66 0.25 305);
+  --foil: oklch(0.86 0.12 60);
+  --foil-violet: oklch(0.62 0.24 295);
   --foil-rose: oklch(0.76 0.21 352);
-  --aurora-1: oklch(0.8 0.14 205 / 0.1);
+  --aurora-1: oklch(0.72 0.19 14 / 0.13);
   --aurora-2: oklch(0.6 0.25 305 / 0.12);
-  --aurora-3: oklch(0.9 0.2 125 / 0.045);
-  --accent-subtle: oklch(0.91 0.2 125 / 0.13);
-  --secondary: oklch(0.21 0.036 268);
+  --aurora-3: oklch(0.84 0.14 65 / 0.07);
+  --accent-subtle: oklch(0.75 0.19 14 / 0.14);
+  --secondary: oklch(0.22 0.055 292);
   --secondary-foreground: oklch(0.97 0.006 260);
-  --muted: oklch(0.21 0.036 268);
+  --muted: oklch(0.22 0.055 292);
   --muted-foreground: oklch(0.73 0.03 265);
-  --accent: oklch(0.91 0.2 125 / 0.11);
+  --accent: oklch(0.75 0.19 14 / 0.12);
   --accent-foreground: oklch(0.97 0.006 260);
   --border: oklch(1 0 0 / 0.1);
   --input: oklch(1 0 0 / 0.16);
-  --ring: oklch(0.91 0.2 125);
+  --ring: oklch(0.75 0.19 14);
   --success: oklch(0.79 0.16 155);
   --success-subtle: oklch(0.79 0.16 155 / 0.13);
   --warning: oklch(0.83 0.14 80);
@@ -100,7 +100,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  html { background: #07080F; }
+  html { background: #0D0719; }
   html, body { overflow-x: clip; overscroll-behavior: none; }
   h1, h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.03em; }
   h3 { font-weight: 650; letter-spacing: -0.01em; }
@@ -142,22 +142,22 @@ main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes gh-foil { to { --foil-a: 360deg; } }
 @layer components { .ornate, .glass-hover { position: relative; } }
 .ornate::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: 0.5;
-  background: conic-gradient(from var(--foil-a), var(--foil), var(--foil-violet), var(--foil-rose), oklch(0.91 0.2 125), var(--foil));
+  background: conic-gradient(from var(--foil-a), var(--foil), var(--foil-violet), var(--foil-rose), var(--primary), var(--foil));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   animation: gh-foil 9s linear infinite paused; transition: opacity 240ms ease-out; }
 .ornate:hover::before, .ornate:focus-within::before, .foil-live::before { opacity: 1; animation-play-state: running; }
 /* the light that follows your pointer across a card (the position is set by PointerGlow) */
 .glass-hover { transition: transform 240ms ease-out, box-shadow 240ms ease-out; }
 .glass-hover::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 240ms ease-out;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), oklch(0.91 0.2 125 / 0.13), transparent 62%); }
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--primary) 16%, transparent), transparent 62%); }
 .glass-hover:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 26px 50px -20px rgb(0 0 0 / 0.9), 0 0 50px -22px var(--foil); }
 .glass-hover:hover::after { opacity: 1; }
 .text-gilded { background-image: linear-gradient(100deg, #ffffff 18%, var(--primary) 58%, var(--foil) 108%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .text-titanium { background-image: linear-gradient(180deg, #ffffff 25%, #b9bdf0 120%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.btn-premium { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid oklch(0.97 0.15 125 / 0.6); border-top-color: oklch(1 0.1 125 / 0.95); color: var(--primary-foreground); font-weight: 700; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 30px -10px oklch(0.91 0.2 125 / 0.75); transition: filter 160ms ease-out, transform 160ms ease-out; }
+.btn-premium { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid color-mix(in oklab, var(--btn) 60%, white); border-top-color: color-mix(in oklab, var(--btn) 40%, white); color: var(--primary-foreground); font-weight: 700; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 10px 30px -10px color-mix(in oklab, var(--primary) 75%, transparent); transition: filter 160ms ease-out, transform 160ms ease-out; }
 .btn-premium:hover { filter: brightness(1.06) saturate(1.1); }
 .btn-premium:active { transform: translateY(1px); filter: brightness(0.95); }
-.bubble-user { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid oklch(0.97 0.15 125 / 0.5); color: var(--primary-foreground); font-weight: 500; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 26px -12px oklch(0.91 0.2 125 / 0.6); }
+.bubble-user { background-image: linear-gradient(180deg, var(--btn), var(--btn-deep)); border: 1px solid color-mix(in oklab, var(--btn) 50%, white); color: var(--primary-foreground); font-weight: 500; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 26px -12px color-mix(in oklab, var(--primary) 60%, transparent); }
 .forge-flow { background-image: linear-gradient(90deg, rgb(255 255 255 / 0.1) 20%, var(--primary) 50%, rgb(255 255 255 / 0.1) 80%); background-size: 200% 100%; animation: gh-flow 1.5s linear infinite; }
 @keyframes gh-flow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes gh-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -166,7 +166,7 @@ main > * { animation: gh-rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes gh-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: scale(1); } }
 .shimmer { background-image: linear-gradient(90deg, var(--muted-foreground) 30%, #fff 50%, var(--muted-foreground) 70%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: gh-flow 2s linear infinite; }
 .orb { background: conic-gradient(from 0deg, var(--foil), var(--foil-violet), var(--foil-rose), var(--primary), var(--foil)); box-shadow: 0 0 14px -2px var(--foil-violet); }
-.orb::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: oklch(0.13 0.03 268); }
+.orb::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: oklch(0.13 0.045 292); }
 @keyframes gh-orb { to { transform: rotate(360deg); } }
 .orb-active { animation: gh-orb 1.2s linear infinite; }
 .dot-grid { background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1px); background-size: 22px 22px; }
@@ -214,4 +214,4 @@ textarea, input { scroll-margin-top: 6rem; scroll-margin-bottom: 8rem; }
 @keyframes gh-circle { from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 40%)); } to { clip-path: circle(150% at var(--vt-x, 50%) var(--vt-y, 40%)); } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 @keyframes gh-scan { from { transform: translateY(-10%); } to { transform: translateY(110%); } }
-.scanline { background: linear-gradient(180deg, transparent, oklch(0.91 0.2 125 / 0.35), transparent); animation: gh-scan 2.6s ease-in-out infinite alternate; }
+.scanline { background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--primary) 35%, transparent), transparent); animation: gh-scan 2.6s ease-in-out infinite alternate; }

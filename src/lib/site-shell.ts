@@ -16,13 +16,13 @@ export function buildSiteShell(o: { title: string; appSrc: string; badge: string
 <meta name="robots" content="noindex">
 <title>${escape(o.title)}</title>
 <style>
-html,body{height:100%;margin:0;background:#07080f}
+html,body{height:100%;margin:0;background:#0d0719}
 body{display:flex;flex-direction:column;height:100dvh}
 iframe{flex:1;min-height:0;width:100%;border:0;background:#fff}
-footer{flex:none;display:flex;justify-content:flex-end;align-items:center;height:30px;padding:0 12px calc(env(safe-area-inset-bottom,0px));box-sizing:content-box;background:#07080f;border-top:1px solid rgba(255,255,255,.08)}
+footer{flex:none;display:flex;justify-content:flex-end;align-items:center;height:30px;padding:0 12px calc(env(safe-area-inset-bottom,0px));box-sizing:content-box;background:#0d0719;border-top:1px solid rgba(255,255,255,.08)}
 a{display:inline-flex;align-items:center;gap:6px;color:#9aa4b2;font:12px/1 system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;opacity:.85}
 a:hover{opacity:1}
-i{width:6px;height:6px;border-radius:50%;background:#c9f23f;display:inline-block}
+i{width:6px;height:6px;border-radius:50%;background:#ff8fa3;display:inline-block}
 </style>
 </head>
 <body>

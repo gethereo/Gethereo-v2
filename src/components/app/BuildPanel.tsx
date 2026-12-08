@@ -641,28 +641,26 @@ export function BuildPanel({ projectId, initial, onOpenPreview, autostart = fals
 
 function UserBubble({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bubble-user ml-auto max-w-[88%] break-words rounded-2xl rounded-br-md px-3.5 py-2 text-sm">
+    <div className="bubble-user ml-auto max-w-[88%] break-words rounded-[1.4rem] rounded-br-lg px-4 py-2.5 text-[15px]">
       <span className="line-clamp-4">{children}</span>
     </div>
   )
 }
 
 function Assistant({ children, copyText, thinking = false }: { children: React.ReactNode; copyText?: string; thinking?: boolean }) {
+  // an open stream: no card, just a small orb and the words
   return (
-    <div className="glass group relative max-w-full rounded-2xl rounded-bl-md border-l-2 border-l-primary/50 p-3.5">
-      {(copyText || thinking) && (
-        <div className="mb-2 flex items-center gap-2">
-          <Orb active={thinking} />
-          <span className="eyebrow !tracking-[0.2em]">Gethereo</span>
-        </div>
-      )}
-      {children}
-      {copyText && (
-        // on a computer it appears on hover; on a phone it is always there, but quiet
-        <div className="mt-1 flex justify-end [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-1 [@media(hover:hover)]:right-1 [@media(hover:hover)]:mt-0">
-          <CopyButton text={copyText} className="opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />
-        </div>
-      )}
+    <div className="group relative flex max-w-full gap-2.5">
+      <span className="mt-0.5 shrink-0"><Orb active={thinking} /></span>
+      <div className="min-w-0 flex-1 text-[15px] leading-relaxed text-foreground/95">
+        {children}
+        {copyText && (
+          // on a computer it appears on hover; on a phone it is always there, but quiet
+          <div className="mt-1 flex justify-end [@media(hover:hover)]:absolute [@media(hover:hover)]:bottom-0 [@media(hover:hover)]:right-0 [@media(hover:hover)]:mt-0">
+            <CopyButton text={copyText} className="opacity-60 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" />
+          </div>
+        )}
+      </div>
     </div>
   )
 }

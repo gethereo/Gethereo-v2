@@ -287,3 +287,9 @@ A complete change of identity at the owner's request: nothing gold, nothing seri
 - **Shape:** soft and large: radii 16 to 32 px. Cards are glass with a foil edge.
 - **Signature interactions:** the light that follows the pointer across a card (`PointerGlow`, `.glass-hover`), the floating fan of three real sites on the home page, and the slow marquee of fields.
 - **Motion:** slow and ambient (aura drift 26 s, foil 9 s, marquee 38 s, float 6 s), 240 ms for hovers. `prefers-reduced-motion` turns them all off.
+
+## 16. Ember Night (colour and layout reset)
+
+The identity moved from lime on ink to **night indigo + coral rose**. Ground `--background` is indigo (hue 292), the one loud colour `--primary` is coral rose (hue 14, `--btn`/`--btn-deep` gradient), foil is peach `--foil`, violet and rose. Launch colour is `#0D0719` everywhere (meta theme-color, manifest, publish shell, icons). Nothing hard-codes the accent: glows and borders use `color-mix` on `var(--primary)`.
+
+Layout: the home page is centred (huge headline, wide command bar, stage below). Chat is an open stream (orb + words, no card per message; the user's bubble is the only filled shape), the dock is a pill. The preview toolbar is floating glass pills over the stage and the frame has a large radius. The build screen shows an orbit ring: the arc is the real progress, four nodes sit on it, the centre shows the percentage and the current stage.

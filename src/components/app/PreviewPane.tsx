@@ -85,8 +85,8 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
 
   return (
     <div className={full ? 'fixed inset-0 z-50 flex flex-col bg-background' : 'flex h-full flex-col'}>
-      <div className="hairline-b flex shrink-0 items-center justify-between gap-2 border-b-0 bg-background/50 px-3 py-2 backdrop-blur-xl">
-        <div role="group" aria-label={t('preview.device')} className="glass hidden rounded-lg p-0.5 md:flex">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-3 py-2.5">
+        <div role="group" aria-label={t('preview.device')} className="glass hidden rounded-full p-1 md:flex">
           {DEVICES.map((d) => {
             const Icon = ICONS[d.id]
             return (
@@ -96,7 +96,7 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
                 aria-pressed={device === d.id}
                 aria-label={t(`preview.device.${d.id}` as 'preview.device.phone')}
                 onClick={() => setDevice(d.id)}
-                className={`inline-flex size-8 items-center justify-center rounded ${device === d.id ? 'btn-premium' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`inline-flex size-8 items-center justify-center rounded-full ${device === d.id ? 'btn-premium' : 'text-muted-foreground hover:text-foreground'}`}
               >
                 <Icon aria-hidden className="size-4" />
               </button>
@@ -107,14 +107,14 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-success shadow-[0_0_8px_var(--success)]" />
           <span className="truncate">{t('preview.live')}</span>
         </span>
-        <div className="flex items-center gap-1">
+        <div className="glass flex items-center gap-0.5 rounded-full p-1">
           {versionId && (
             <a
               href={`/preview/${versionId}`}
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t('preview.newtab')}
-              className="inline-flex h-9 items-center justify-center rounded-md px-3 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 items-center justify-center rounded-full px-3 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ExternalLink aria-hidden className="size-4" />
             </a>
@@ -133,9 +133,9 @@ export function PreviewPane({ versionId, hasVersion }: { versionId?: string; has
           <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-700" style={{ background: `radial-gradient(62% 58% at 50% 108%, ${tint[0]}99, transparent 72%), radial-gradient(48% 44% at 4% -4%, ${tint[1] ?? tint[0]}70, transparent 72%), radial-gradient(40% 40% at 100% 0%, ${tint[0]}48, transparent 72%)` }} />
         )}
         {fit.native || size.h === 0 ? (
-          <div key={`n-${revealKey}`} className={`h-full w-full overflow-hidden bg-white md:rounded-xl md:shadow-2xl md:ring-1 md:ring-foil/40 ${revealKey > 0 ? 'reveal-in' : ''}`}>{frame}</div>
+          <div key={`n-${revealKey}`} className={`h-full w-full overflow-hidden bg-white md:rounded-[1.75rem] md:shadow-[0_40px_100px_-30px_var(--primary)] md:ring-1 md:ring-foil/40 ${revealKey > 0 ? 'reveal-in' : ''}`}>{frame}</div>
         ) : (
-          <div key={`s-${revealKey}`} className={`mx-auto h-full overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-foil/40 transition-[width] duration-300 ease-out motion-reduce:transition-none ${revealKey > 0 ? 'reveal-in' : ''}`} style={{ width: Math.round(virtualWidth * fit.scale) }}>
+          <div key={`s-${revealKey}`} className={`mx-auto h-full overflow-hidden rounded-[1.75rem] bg-white shadow-[0_40px_100px_-30px_var(--primary)] ring-1 ring-foil/40 transition-[width] duration-300 ease-out motion-reduce:transition-none ${revealKey > 0 ? 'reveal-in' : ''}`} style={{ width: Math.round(virtualWidth * fit.scale) }}>
             <div style={{ width: virtualWidth, height: Math.ceil(size.h / fit.scale), transform: `scale(${fit.scale})`, transformOrigin: 'top left' }}>{frame}</div>
           </div>
         )}

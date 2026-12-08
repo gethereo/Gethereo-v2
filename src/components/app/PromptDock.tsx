@@ -108,13 +108,13 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
               onChange(appendDictation(value, c))
               ref.current?.focus()
             }}
-            className="num inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md border border-white/10 bg-card/60 px-2.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="num inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-card/60 px-3 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {c}
           </button>
         ))}
       </div>
-      <div className={cn('studio-panel flex items-end gap-1.5 rounded-xl p-1.5 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/40', dragging && 'border-primary ring-2 ring-primary/50')}>
+      <div className={cn('studio-panel flex items-end gap-1.5 rounded-[1.75rem] p-1.5 focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-ring/40', dragging && 'border-primary ring-2 ring-primary/50')}>
         {onAttach && (
           <>
             <input
@@ -140,7 +140,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
             </button>
           </>
         )}
-        <span aria-hidden className="num select-none self-start pl-2.5 pt-2.5 text-sm text-primary">›</span>
+        <span aria-hidden className="w-2" />
         <label htmlFor="chat-input" className="sr-only">{t('chat.label')}</label>
         <textarea
           ref={ref}
@@ -156,7 +156,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
               onSend()
             }
           }}
-          className="num max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2 text-[16px] outline-none placeholder:text-muted-foreground md:text-sm"
+          className="max-h-40 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2 text-[16px] outline-none placeholder:text-muted-foreground md:text-sm"
         />
         {micOk && (
           <button
@@ -191,7 +191,7 @@ export function PromptDock({ value, onChange, onSend, sending, error, chips, att
             aria-busy={sending}
             disabled={sending || empty}
             onClick={onSend}
-            className="inline-flex size-10 shrink-0 items-center justify-center btn-premium rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+            className="inline-flex size-10 shrink-0 items-center justify-center btn-premium rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
           >
             <ArrowUp aria-hidden className="size-5" />
           </button>
