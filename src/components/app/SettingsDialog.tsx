@@ -25,7 +25,7 @@ export function SettingsDialog({ open, onClose, project, startTab }: { open: boo
   const [tab, setTab] = useState<Tab>(startTab ?? 'general')
   return (
     <Dialog open={open} onClose={onClose} title={t('settings.title')}>
-      <div role="tablist" aria-label={t('settings.title')} className="-mx-1 flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label={t('settings.title')} className="-mx-1 flex gap-1 overflow-x-auto pb-1 [mask-image:linear-gradient(90deg,black_86%,transparent)] [scrollbar-width:none]">
         {TABS.map((k) => (
           <button
             key={k}

@@ -2,6 +2,7 @@ import { Link, createFileRoute, redirect, useNavigate, useRouter } from '@tansta
 import { AlertCircle, Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Header } from '~/components/app/Header'
+import { SiteFan } from '~/components/app/LandingSections'
 import { Button } from '~/components/ui/button'
 import { Card, CardContent } from '~/components/ui/card'
 import { Input, Label } from '~/components/ui/input'
@@ -56,7 +57,8 @@ function Login() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Header />
-      <main className="studio-glow mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 pb-16">
+      <main className="studio-glow mx-auto grid w-full max-w-5xl flex-1 items-center gap-14 px-4 pb-16 lg:grid-cols-[26rem_minmax(0,1fr)]">
+        <div className="flex flex-col">
         <h1 className="text-center text-3xl font-bold tracking-tight">{t(signup ? 'login.title.signup' : 'login.title.signin')}</h1>
         <p className="mt-2 text-center text-muted-foreground">{t(signup ? 'login.subtitle.signup' : 'login.subtitle.signin')}</p>
 
@@ -146,6 +148,10 @@ function Login() {
         <Link to="/" className="mt-6 text-center text-sm text-muted-foreground underline">
           {t('login.back')}
         </Link>
+        </div>
+        <div className="hidden lg:block">
+          <SiteFan />
+        </div>
       </main>
     </div>
   )
