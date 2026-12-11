@@ -66,10 +66,10 @@ export function Showcase() {
       <p className="eyebrow text-center">II</p>
       <h2 id="show-title" className="text-titanium mt-3 text-center text-2xl tracking-tight sm:text-4xl">{t('land.show.title')}</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-muted-foreground">{t('land.show.sub')}</p>
-      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="-mx-5 mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-6 [scrollbar-width:none]">
         {SHOWCASE.map(({ slug, k }) => (
-          <li key={slug}>
-            <a href={`/s/${slug}`} target="_blank" rel="noopener noreferrer" className="glass ornate glass-hover group block overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <li key={slug} className="w-[82%] shrink-0 snap-center sm:w-[26rem]">
+            <a href={`/s/${slug}`} target="_blank" rel="noopener noreferrer" className="glass ornate glass-hover group block overflow-hidden rounded-[1.75rem] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <img src={`/showcase/${slug}.jpg`} alt={t(`land.show.${k}.t` as MessageKey)} loading="lazy" width={1280} height={800} className="aspect-[8/5] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]" />
               <div className="p-4">
                 <h3 className="text-base font-semibold">{t(`land.show.${k}.t` as MessageKey)}</h3>

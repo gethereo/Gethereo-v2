@@ -17,8 +17,8 @@ export function Header({ signedIn = false, balance = null }: Props) {
   }
 
   return (
-    <header className="hairline-b sticky top-0 z-30 border-b-0 bg-background/70 backdrop-blur-xl">
-    <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+    <header className="sticky top-0 z-30 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
+    <div className="glass ornate mx-auto flex w-full max-w-5xl items-center justify-between gap-3 rounded-full py-2 pl-4 pr-2.5">
       <div className="flex items-center gap-4">
         <Link to="/" className="inline-flex items-center gap-2.5 font-display text-[13px] font-semibold uppercase tracking-[0.22em]">
           <img src="/icons/favicon-48.png" alt="" width={26} height={26} className="size-[26px] rounded-lg shadow-[0_0_20px_-3px_var(--primary)]" />
@@ -33,7 +33,7 @@ export function Header({ signedIn = false, balance = null }: Props) {
           type="button"
           onClick={() => window.dispatchEvent(new Event('gh:palette'))}
           aria-label={t('palette.title')}
-          className="num hidden h-9 items-center gap-1.5 rounded-md border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+          className="num hidden h-9 items-center gap-1.5 rounded-full border bg-card/60 px-3 text-xs text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
         >
           <span aria-hidden>⌘</span>K
         </button>
@@ -44,7 +44,7 @@ export function Header({ signedIn = false, balance = null }: Props) {
               <Link
                 to="/credits"
                 aria-label={`${t('nav.credits')}: ${balance}`}
-                className="num inline-flex h-9 items-center gap-1.5 rounded-md border bg-card px-3 text-sm font-medium"
+                className="num inline-flex h-9 items-center gap-1.5 rounded-full border bg-card/60 px-3.5 text-sm font-medium"
               >
                 <span aria-hidden className="size-2 rounded-full bg-primary" />
                 {balance}
